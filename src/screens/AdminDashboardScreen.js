@@ -461,7 +461,7 @@ export default function AdminDashboardScreen({ navigation }) {
                                                 >
                                                     <Ionicons name={isCheckedIn ? "checkmark" : "finger-print"} size={16} color="#ffffff" />
                                                     <Text style={styles.checkInActionText}>
-                                                        {isCheckedIn ? 'ĐÃ VÀO SÂN' : 'CHECK-IN 1 CHẠM'}
+                                                        {isCheckedIn ? 'ĐÃ VÀO SÂN' : 'XÁC NHẬN VÀO SÂN'}
                                                     </Text>
                                                 </TouchableOpacity>
 

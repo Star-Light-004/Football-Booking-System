@@ -126,9 +126,13 @@ export default function MaintenanceScreen({ navigation }) {
     // Tab chính: "board" (Sân & Thiết bị) | "stats" (Thống kê)
     const [activeMainTab, setActiveMainTab] = useState('board');
 
+    // Sub-filter trong Tab Sân & Thiết bị: 'all' | 'issue' | 'locked'
+    const [boardSubTab, setBoardSubTab] = useState('all');
+
     // Thống kê bộ lọc
     const [statsRange, setStatsRange] = useState('day'); // 'day' | 'week' | 'month' | 'all'
     const [statsFieldFilter, setStatsFieldFilter] = useState('all');
+    const [showFieldSelectModal, setShowFieldSelectModal] = useState(false);
 
     // Modal Tạo mới
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -548,6 +552,16 @@ export default function MaintenanceScreen({ navigation }) {
     // Thống kê tính toán
     const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
 
+    const rangeTitle = useMemo(() => {
+        switch (statsRange) {
+            case 'day': return 'Hôm nay';
+            case 'week': return 'Tuần này (7 ngày gần nhất)';
+            case 'month': return 'Tháng này';
+            case 'all': return 'Toàn thời gian';
+            default: return 'Kỳ báo cáo';
+        }
+    }, [statsRange]);
+
     const dateFilteredIssues = useMemo(() => {
         return issues.filter((item) => {
             if (statsRange === 'all') return true;
@@ -586,16 +600,50 @@ export default function MaintenanceScreen({ navigation }) {
         return { total, done, pending, actualCost, estCost, rate };
     }, [statsHistory]);
 
-    // Lọc sân theo tìm kiếm
+    // Thống kê sự cố theo từng sân bóng (Bảng tiến độ & chi phí)
+    const pitchStats = useMemo(() => {
+        return fields.map((field) => {
+            const fieldIssues = dateFilteredIssues.filter((i) => {
+                const pName = String(field.field_name || '').toLowerCase().trim();
+                const matchName = String(i.fieldName || i.field_name || '').toLowerCase().trim() === pName;
+                const matchId = String(i.field || '') === String(field.id);
+                return matchName || matchId;
+            });
+            const totalCount = fieldIssues.length;
+            const doneCount = fieldIssues.filter((i) => i.status === 'done' || i.status === 'resolved').length;
+            const activeCount = fieldIssues.filter((i) => i.status !== 'done' && i.status !== 'resolved').length;
+            const actualCost = fieldIssues.reduce((sum, i) => sum + (parseFloat(i.cost) || 0), 0);
+            const percentage = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 100;
+
+            return {
+                field,
+                totalCount,
+                doneCount,
+                activeCount,
+                actualCost,
+                percentage
+            };
+        });
+    }, [fields, dateFilteredIssues]);
+
+    // Lọc sân theo tìm kiếm và sub-filter tab board
     const filteredFields = useMemo(() => {
-        if (!searchQuery.trim()) return fields;
-        const q = searchQuery.toLowerCase().trim();
-        return fields.filter(
-            (f) =>
-                (f.field_name || '').toLowerCase().includes(q) ||
-                (f.field_type || '').toLowerCase().includes(q)
-        );
-    }, [fields, searchQuery]);
+        return fields.filter((field) => {
+            const matchQuery =
+                !searchQuery.trim() ||
+                (field.field_name || '').toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+                (field.field_type || '').toLowerCase().includes(searchQuery.toLowerCase().trim());
+            if (!matchQuery) return false;
+
+            if (boardSubTab === 'issue') {
+                return getPitchActiveIssues(field).length > 0;
+            }
+            if (boardSubTab === 'locked') {
+                return field.is_available === false;
+            }
+            return true;
+        });
+    }, [fields, searchQuery, boardSubTab, issues]);
 
     // KPI tổng quan tab board
     const totalLockedPitches = useMemo(() => {
@@ -605,6 +653,14 @@ export default function MaintenanceScreen({ navigation }) {
     const totalActiveIssues = useMemo(() => {
         return issues.filter((i) => i.status !== 'done' && i.status !== 'resolved').length;
     }, [issues]);
+
+    const fieldsWithIssueCount = useMemo(() => {
+        return fields.filter((f) => getPitchActiveIssues(f).length > 0).length;
+    }, [fields, issues]);
+
+    const operationalCount = useMemo(() => {
+        return Math.max(0, fields.length - totalLockedPitches);
+    }, [fields, totalLockedPitches]);
 
     const totalActiveEstCost = useMemo(() => {
         return issues
@@ -742,40 +798,78 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                         )}
                     </View>
 
-                    {/* 3 KPI Cards */}
-                    <View style={styles.kpiRow}>
-                        <View style={[styles.kpiCard, { borderColor: '#fca5a5' }]}>
-                            <View style={styles.kpiTop}>
-                                <Text style={styles.kpiLabel}>Sân đang khóa</Text>
-                                <Ionicons name="lock-closed" size={16} color="#dc2626" />
+                    {/* 3 KPI STAT CARDS (2 hàng chuẩn đồng nhất với trang Vệ Sinh Sân và Doanh Thu) */}
+                    <View style={styles.statsGrid}>
+                        {/* Thẻ 1: Sân hoạt động tốt */}
+                        <View style={styles.statCard}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#dcfce7' }]}>
+                                    <Ionicons name="shield-checkmark" size={18} color="#15803d" />
+                                </View>
+                                <View style={styles.statBadgeGreen}>
+                                    <Text style={styles.statBadgeGreenText}>Sẵn sàng</Text>
+                                </View>
                             </View>
-                            <Text style={[styles.kpiValue, { color: '#dc2626' }]}>
-                                {totalLockedPitches}
+                            <Text style={styles.statLabel}>Sân hoạt động bình thường</Text>
+                            <Text style={styles.statValue}>
+                                {operationalCount} <Text style={styles.statUnit}>/ {fields.length} sân</Text>
                             </Text>
-                            <Text style={styles.kpiSub}>Cần bảo trì</Text>
                         </View>
 
-                        <View style={[styles.kpiCard, { borderColor: '#fde047' }]}>
-                            <View style={styles.kpiTop}>
-                                <Text style={styles.kpiLabel}>Sự cố đang xử lý</Text>
-                                <Ionicons name="alert-circle" size={16} color="#d97706" />
+                        {/* Thẻ 2: Sự cố đang xử lý */}
+                        <View style={styles.statCard}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#fef3c7' }]}>
+                                    <Ionicons name="alert-circle" size={18} color="#d97706" />
+                                </View>
+                                <View style={[styles.statBadgeGreen, { backgroundColor: '#fef3c7' }]}>
+                                    <Text style={[styles.statBadgeGreenText, { color: '#b45309' }]}>Cần sửa</Text>
+                                </View>
                             </View>
-                            <Text style={[styles.kpiValue, { color: '#d97706' }]}>
-                                {totalActiveIssues}
+                            <Text style={styles.statLabel}>Sự cố đang xử lý</Text>
+                            <Text style={[styles.statValue, { color: '#d97706' }]}>
+                                {totalActiveIssues} <Text style={styles.statUnit}>sự cố</Text>
                             </Text>
-                            <Text style={styles.kpiSub}>Đang hỏng</Text>
                         </View>
 
-                        <View style={[styles.kpiCard, { borderColor: '#a7f3d0' }]}>
-                            <View style={styles.kpiTop}>
-                                <Text style={styles.kpiLabel}>Chi phí dự kiến</Text>
-                                <Ionicons name="cash-outline" size={16} color="#006b2c" />
+                        {/* Thẻ 3: Sân đang khóa bảo trì */}
+                        <View style={[styles.statCard, { width: '100%' }]}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#fee2e2' }]}>
+                                    <Ionicons name="lock-closed" size={18} color="#b91c1c" />
+                                </View>
+                                <View style={styles.statBadgeRed}>
+                                    <Text style={styles.statBadgeRedText}>Cần bảo trì</Text>
+                                </View>
                             </View>
-                            <Text style={[styles.kpiValue, { color: '#006b2c', fontSize: 15 }]}>
-                                {formatCurrency(totalActiveEstCost)} đ
+                            <Text style={styles.statLabel}>Sân đang khóa bảo trì</Text>
+                            <Text style={[styles.statValue, { color: '#dc2626' }]}>
+                                {totalLockedPitches} <Text style={styles.statUnit}>sân khóa • Dự kiến: {formatCurrency(totalActiveEstCost)} đ</Text>
                             </Text>
-                            <Text style={styles.kpiSub}>Tổng chi</Text>
                         </View>
+                    </View>
+
+                    {/* SUB-TABS FILTER (Tất cả sân / Có sự cố / Đang khóa) */}
+                    <View style={styles.tabsWrap}>
+                        {[
+                            { key: 'all', label: `Tất cả sân (${fields.length})` },
+                            { key: 'issue', label: `Có sự cố (${fieldsWithIssueCount})` },
+                            { key: 'locked', label: `Đang khóa (${totalLockedPitches})` },
+                        ].map((tab) => {
+                            const isSel = boardSubTab === tab.key;
+                            return (
+                                <TouchableOpacity
+                                    key={tab.key}
+                                    style={[styles.tabBtn, isSel && styles.tabBtnActive]}
+                                    onPress={() => setBoardSubTab(tab.key)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={[styles.tabBtnText, isSel && styles.tabBtnTextActive]}>
+                                        {tab.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
                     </View>
 
                     {/* Danh sách thẻ sân */}
@@ -982,6 +1076,18 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                         />
                     }
                 >
+                    {/* Control Card Header */}
+                    <View style={styles.statsControlCard}>
+                        <View style={styles.statsBadgeTag}>
+                            <Ionicons name="construct" size={12} color="#006b2c" />
+                            <Text style={styles.statsBadgeTagText}>BÁO CÁO NĂNG SUẤT BẢO TRÌ</Text>
+                        </View>
+                        <Text style={styles.statsControlTitle}>Thống kê sự cố & chi phí thiết bị</Text>
+                        <Text style={styles.statsControlDesc}>
+                            Theo dõi chi phí sửa chữa, số ca khắc phục và tỷ lệ hoàn thành bảo dưỡng sân theo <Text style={{ fontWeight: '700', color: '#0f172a' }}>{rangeTitle}</Text>.
+                        </Text>
+                    </View>
+
                     {/* Bộ lọc thời gian */}
                     <View style={styles.filterGroup}>
                         <Text style={styles.filterGroupLabel}>Khoảng thời gian:</Text>
@@ -1014,81 +1120,115 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                         </View>
                     </View>
 
-                    {/* Bộ lọc sân */}
+                    {/* Bộ lọc sân bóng */}
                     <View style={styles.filterGroup}>
                         <Text style={styles.filterGroupLabel}>Lọc theo sân:</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                            <TouchableOpacity
-                                style={[
-                                    styles.fieldPill,
-                                    statsFieldFilter === 'all' && styles.fieldPillActive
-                                ]}
-                                onPress={() => setStatsFieldFilter('all')}
-                            >
+                        <TouchableOpacity
+                            style={styles.fieldDropdownBtn}
+                            onPress={() => setShowFieldSelectModal(true)}
+                            activeOpacity={0.8}
+                        >
+                            <View style={styles.fieldDropdownLeft}>
+                                <Ionicons
+                                    name="football-outline"
+                                    size={16}
+                                    color={statsFieldFilter !== 'all' ? '#006b2c' : '#475569'}
+                                />
                                 <Text
                                     style={[
-                                        styles.fieldPillText,
-                                        statsFieldFilter === 'all' && styles.fieldPillTextActive
+                                        styles.fieldDropdownText,
+                                        statsFieldFilter !== 'all' && styles.fieldDropdownTextActive
                                     ]}
+                                    numberOfLines={1}
                                 >
-                                    Tất cả sân ({issues.length})
+                                    {statsFieldFilter === 'all'
+                                        ? `Tất cả sân bóng (${fields.length} sân)`
+                                        : statsFieldFilter}
                                 </Text>
-                            </TouchableOpacity>
-                            {fields.map((f) => {
-                                const cnt = getPitchIssues(f).length;
-                                const isSel = statsFieldFilter === f.field_name || statsFieldFilter === String(f.id);
-                                return (
+                            </View>
+                            <View style={styles.fieldDropdownRight}>
+                                {statsFieldFilter !== 'all' && (
                                     <TouchableOpacity
-                                        key={f.id}
-                                        style={[styles.fieldPill, isSel && styles.fieldPillActive]}
-                                        onPress={() => setStatsFieldFilter(f.field_name)}
+                                        onPress={() => setStatsFieldFilter('all')}
+                                        style={{ marginRight: 6 }}
+                                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                     >
-                                        <Text
-                                            style={[
-                                                styles.fieldPillText,
-                                                isSel && styles.fieldPillTextActive
-                                            ]}
-                                        >
-                                            {f.field_name} ({cnt})
-                                        </Text>
+                                        <Ionicons name="close-circle" size={16} color="#94a3b8" />
                                     </TouchableOpacity>
-                                );
-                            })}
-                        </View>
+                                )}
+                                <Ionicons name="chevron-down" size={16} color="#64748b" />
+                            </View>
+                        </TouchableOpacity>
                     </View>
 
-                    {/* 4 KPI Cards Thống Kê */}
+                    {/* 4 KPI Cards Thống Kê (2x2 grid chuẩn đồng nhất) */}
                     <View style={styles.statsKpiGrid}>
-                        <View style={[styles.statsKpiCard, { borderColor: '#a7f3d0' }]}>
-                            <Text style={styles.statsKpiLabel}>Chi phí thực tế</Text>
-                            <Text style={[styles.statsKpiValue, { color: '#006b2c' }]}>
-                                {formatCurrency(statsKPIs.actualCost)} đ
+                        {/* KPI 1: Chi phí thực tế */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#86efac', backgroundColor: '#f0fdf4' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#dcfce7' }]}>
+                                    <Ionicons name="cash-outline" size={15} color="#15803d" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#dcfce7' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#15803d' }]}>Đã chi</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#15803d' }]}>
+                                {formatCurrency(statsKPIs.actualCost)} <Text style={{ fontSize: 13, fontWeight: '600' }}>đ</Text>
                             </Text>
-                            <Text style={styles.statsKpiSub}>Đã chi hoàn tất</Text>
+                            <Text style={styles.statsKpiLabel}>Chi phí thực tế hoàn tất</Text>
+                            <Text style={styles.statsKpiSub}>Theo kỳ: {rangeTitle}</Text>
                         </View>
 
-                        <View style={[styles.statsKpiCard, { borderColor: '#fed7aa' }]}>
-                            <Text style={styles.statsKpiLabel}>Chi phí dự kiến</Text>
+                        {/* KPI 2: Chi phí dự kiến */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#fed7aa', backgroundColor: '#fff7ed' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#ffedd5' }]}>
+                                    <Ionicons name="calculator-outline" size={15} color="#ea580c" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#ffedd5' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#c2410c' }]}>Dự kiến</Text>
+                                </View>
+                            </View>
                             <Text style={[styles.statsKpiValue, { color: '#ea580c' }]}>
-                                {formatCurrency(statsKPIs.estCost)} đ
+                                {formatCurrency(statsKPIs.estCost)} <Text style={{ fontSize: 13, fontWeight: '600' }}>đ</Text>
                             </Text>
-                            <Text style={styles.statsKpiSub}>Kế hoạch bảo trì</Text>
+                            <Text style={styles.statsKpiLabel}>Chi phí kế hoạch dự kiến</Text>
+                            <Text style={styles.statsKpiSub}>Cho các sự cố trong kỳ</Text>
                         </View>
 
-                        <View style={[styles.statsKpiCard, { borderColor: '#bae6fd' }]}>
-                            <Text style={styles.statsKpiLabel}>Đã sửa / Tổng</Text>
+                        {/* KPI 3: Đã sửa / Tổng */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#bae6fd', backgroundColor: '#f0f9ff' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#e0f2fe' }]}>
+                                    <Ionicons name="checkmark-done-circle-outline" size={15} color="#0284c7" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#e0f2fe' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#0369a1' }]}>Tiến độ</Text>
+                                </View>
+                            </View>
                             <Text style={[styles.statsKpiValue, { color: '#0284c7' }]}>
-                                {statsKPIs.done} / {statsKPIs.total}
+                                {statsKPIs.done} / {statsKPIs.total} <Text style={{ fontSize: 13, fontWeight: '600' }}>phiếu</Text>
                             </Text>
-                            <Text style={styles.statsKpiSub}>Phiếu hoàn thành</Text>
+                            <Text style={styles.statsKpiLabel}>Phiếu sửa chữa hoàn thành</Text>
+                            <Text style={styles.statsKpiSub}>Còn {statsKPIs.pending} sự cố đang sửa</Text>
                         </View>
 
-                        <View style={[styles.statsKpiCard, { borderColor: '#bbf7d0' }]}>
-                            <Text style={styles.statsKpiLabel}>Tỷ lệ thành công</Text>
-                            <Text style={[styles.statsKpiValue, { color: '#16a34a' }]}>
+                        {/* KPI 4: Tỷ lệ hoàn thành */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#c084fc', backgroundColor: '#faf5ff' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#f3e8ff' }]}>
+                                    <Ionicons name="trending-up-outline" size={15} color="#9333ea" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#f3e8ff' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#7e22ce' }]}>Hiệu suất</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#7e22ce' }]}>
                                 {statsKPIs.rate}%
                             </Text>
-                            <Text style={styles.statsKpiSub}>Đúng tiến độ</Text>
+                            <Text style={styles.statsKpiLabel}>Tỷ lệ hoàn thành bảo dưỡng</Text>
+                            <Text style={styles.statsKpiSub}>Đạt chuẩn quy chuẩn sân</Text>
                         </View>
                     </View>
 
@@ -1099,8 +1239,75 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                         activeOpacity={0.8}
                     >
                         <Ionicons name="share-social-outline" size={17} color="#ffffff" />
-                        <Text style={styles.shareReportBtnText}>Chia sẻ báo cáo thống kê</Text>
+                        <Text style={styles.shareReportBtnText}>Chia sẻ báo cáo thống kê bảo trì</Text>
                     </TouchableOpacity>
+
+                    {/* BẢNG THỐNG KÊ SỰ CỐ THEO TỪNG SÂN BÓNG */}
+                    <View style={styles.statsSectionCard}>
+                        <View style={styles.statsSectionHeader}>
+                            <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Ionicons name="list" size={16} color="#006b2c" />
+                                    <Text style={styles.statsSectionTitle}>Thống kê sự cố theo từng sân</Text>
+                                </View>
+                                <Text style={styles.statsSectionSub}>
+                                    Khối lượng sự cố và chi phí sửa chữa giữa các sân trong {rangeTitle}
+                                </Text>
+                            </View>
+                            <View style={styles.sectionBadgeCount}>
+                                <Text style={styles.sectionBadgeCountText}>{pitchStats.length} sân</Text>
+                            </View>
+                        </View>
+
+                        {pitchStats.map((item) => (
+                            <View key={item.field.id} style={styles.statsPitchRow}>
+                                <View style={styles.statsPitchTop}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                                        <View style={styles.statsPitchIconBox}>
+                                            <Ionicons name="football" size={15} color="#006b2c" />
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.statsPitchName}>{item.field.field_name}</Text>
+                                            <Text style={styles.statsPitchType}>{item.field.field_type || 'Sân cỏ nhân tạo'}</Text>
+                                        </View>
+                                    </View>
+
+                                    <View style={styles.statsPitchCountBadge}>
+                                        <Ionicons name="checkmark-done" size={13} color="#006b2c" />
+                                        <Text style={styles.statsPitchCountText}>
+                                            <Text style={{ fontWeight: '800', color: '#006b2c' }}>{item.doneCount}/{item.totalCount}</Text> ca
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                {/* Progress bar % */}
+                                <View style={styles.statsPitchProgressWrap}>
+                                    <View style={styles.statsPitchProgressBar}>
+                                        <View style={[styles.statsPitchProgressFill, { width: `${item.percentage}%` }]} />
+                                    </View>
+                                    <Text style={styles.statsPitchProgressText}>{item.percentage}%</Text>
+                                </View>
+
+                                {/* Sub details row */}
+                                <View style={styles.statsPitchTagsRow}>
+                                    <Text style={{ fontSize: 11, color: '#64748b' }}>
+                                        Chi phí: <Text style={{ fontWeight: '700', color: '#006b2c' }}>{formatCurrency(item.actualCost)} đ</Text>
+                                    </Text>
+                                    <View style={[
+                                        styles.statsPitchStatusPill,
+                                        item.activeCount > 0 ? { backgroundColor: '#fee2e2', borderColor: '#fca5a5' } : { backgroundColor: '#dcfce7', borderColor: '#bbf7d0' }
+                                    ]}>
+                                        <Text style={[
+                                            styles.statsPitchStatusText,
+                                            item.activeCount > 0 ? { color: '#b91c1c' } : { color: '#15803d' }
+                                        ]}>
+                                            {item.activeCount > 0 ? `${item.activeCount} sự cố cần sửa` : 'Hoạt động tốt'}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </View>
+                        ))}
+                    </View>
 
                     {/* Danh sách nhật ký phiếu bảo trì trong kỳ */}
                     <View style={styles.sectionHeaderRow}>
@@ -1696,6 +1903,129 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                     </View>
                 </View>
             </Modal>
+            {/* ================= MODAL 5: CHỌN SÂN BÓNG CHO BỘ LỌC THỐNG KÊ ================= */}
+            <Modal
+                visible={showFieldSelectModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowFieldSelectModal(false)}
+            >
+                <TouchableOpacity
+                    style={styles.fieldModalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowFieldSelectModal(false)}
+                >
+                    <View style={styles.fieldModalContent} onStartShouldSetResponder={() => true}>
+                        <View style={styles.fieldModalHeader}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <View style={styles.fieldModalIconBox}>
+                                    <Ionicons name="football" size={18} color="#006b2c" />
+                                </View>
+                                <View>
+                                    <Text style={styles.fieldModalTitle}>Chọn sân bóng</Text>
+                                    <Text style={styles.fieldModalSub}>Lọc dữ liệu thống kê sự cố theo sân</Text>
+                                </View>
+                            </View>
+                            <TouchableOpacity
+                                style={styles.fieldModalCloseBtn}
+                                onPress={() => setShowFieldSelectModal(false)}
+                            >
+                                <Ionicons name="close" size={20} color="#64748b" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+                            {/* Option: Tất cả sân bóng */}
+                            <TouchableOpacity
+                                style={[
+                                    styles.fieldOptionItem,
+                                    statsFieldFilter === 'all' && styles.fieldOptionItemActive
+                                ]}
+                                onPress={() => {
+                                    setStatsFieldFilter('all');
+                                    setShowFieldSelectModal(false);
+                                }}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.fieldOptionLeft}>
+                                    <View style={[
+                                        styles.fieldOptionIconWrap,
+                                        statsFieldFilter === 'all' && styles.fieldOptionIconWrapActive
+                                    ]}>
+                                        <Ionicons
+                                            name="apps-outline"
+                                            size={18}
+                                            color={statsFieldFilter === 'all' ? '#006b2c' : '#64748b'}
+                                        />
+                                    </View>
+                                    <View>
+                                        <Text style={[
+                                            styles.fieldOptionName,
+                                            statsFieldFilter === 'all' && styles.fieldOptionNameActive
+                                        ]}>
+                                            Tất cả sân bóng
+                                        </Text>
+                                        <Text style={styles.fieldOptionDesc}>
+                                            Toàn bộ {fields.length} sân trong hệ thống ({issues.length} sự cố)
+                                        </Text>
+                                    </View>
+                                </View>
+                                {statsFieldFilter === 'all' && (
+                                    <Ionicons name="checkmark-circle" size={20} color="#006b2c" />
+                                )}
+                            </TouchableOpacity>
+
+                            {/* Option: Từng sân bóng cụ thể */}
+                            {fields.map((f) => {
+                                const isSelected = statsFieldFilter === f.field_name || statsFieldFilter === String(f.id);
+                                const pIssues = getPitchIssues(f);
+                                const pActive = getPitchActiveIssues(f);
+                                return (
+                                    <TouchableOpacity
+                                        key={f.id}
+                                        style={[
+                                            styles.fieldOptionItem,
+                                            isSelected && styles.fieldOptionItemActive
+                                        ]}
+                                        onPress={() => {
+                                            setStatsFieldFilter(f.field_name);
+                                            setShowFieldSelectModal(false);
+                                        }}
+                                        activeOpacity={0.7}
+                                    >
+                                        <View style={styles.fieldOptionLeft}>
+                                            <View style={[
+                                                styles.fieldOptionIconWrap,
+                                                isSelected && styles.fieldOptionIconWrapActive
+                                            ]}>
+                                                <Ionicons
+                                                    name="football-outline"
+                                                    size={18}
+                                                    color={isSelected ? '#006b2c' : '#64748b'}
+                                                />
+                                            </View>
+                                            <View>
+                                                <Text style={[
+                                                    styles.fieldOptionName,
+                                                    isSelected && styles.fieldOptionNameActive
+                                                ]}>
+                                                    {f.field_name}
+                                                </Text>
+                                                <Text style={styles.fieldOptionDesc}>
+                                                    {f.field_type || 'Sân cỏ nhân tạo'} • {pIssues.length} phiếu{pActive.length > 0 ? ` (${pActive.length} chưa sửa)` : ''}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                        {isSelected && (
+                                            <Ionicons name="checkmark-circle" size={20} color="#006b2c" />
+                                        )}
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -1857,6 +2187,103 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: '#0f172a',
         padding: 0
+    },
+    statsGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 10,
+        marginBottom: 14,
+    },
+    statCard: {
+        width: '48.5%',
+        backgroundColor: '#ffffff',
+        borderRadius: 12,
+        padding: 12,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    statCardHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+    statIcon: {
+        width: 26,
+        height: 26,
+        borderRadius: 6,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    statBadgeGreen: {
+        backgroundColor: '#dcfce7',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    statBadgeGreenText: {
+        fontSize: 9,
+        fontWeight: '700',
+        color: '#15803d',
+    },
+    statBadgeRed: {
+        backgroundColor: '#fee2e2',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    statBadgeRedText: {
+        fontSize: 9,
+        fontWeight: '700',
+        color: '#b91c1c',
+    },
+    statLabel: {
+        fontSize: 11,
+        color: '#64748b',
+        fontWeight: '600',
+    },
+    statValue: {
+        fontSize: 17,
+        fontWeight: '900',
+        color: '#0f172a',
+        marginTop: 2,
+    },
+    statUnit: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#64748b',
+    },
+    tabsWrap: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginBottom: 12,
+    },
+    tabBtn: {
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 20,
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+    },
+    tabBtnActive: {
+        backgroundColor: '#006b2c',
+        borderColor: '#006b2c',
+    },
+    tabBtnText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    tabBtnTextActive: {
+        color: '#ffffff',
+        fontWeight: '700',
     },
     kpiRow: {
         flexDirection: 'row',
@@ -2171,6 +2598,50 @@ const styles = StyleSheet.create({
         color: '#006b2c',
         fontWeight: '700'
     },
+    /* Stats Header Banner */
+    statsControlCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        marginBottom: 14,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    statsBadgeTag: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        backgroundColor: '#f0fdf4',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 6,
+        alignSelf: 'flex-start',
+        borderWidth: 1,
+        borderColor: '#bbf7d0',
+        marginBottom: 6,
+    },
+    statsBadgeTagText: {
+        fontSize: 10,
+        fontWeight: '800',
+        color: '#15803d',
+        letterSpacing: 0.5,
+    },
+    statsControlTitle: {
+        fontSize: 15,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsControlDesc: {
+        fontSize: 12,
+        color: '#64748b',
+        lineHeight: 17,
+        marginTop: 4,
+    },
     statsKpiGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -2183,6 +2654,28 @@ const styles = StyleSheet.create({
         padding: 10,
         borderRadius: 12,
         borderWidth: 1
+    },
+    statsKpiTopRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+    statsKpiIconBox: {
+        width: 26,
+        height: 26,
+        borderRadius: 6,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    statsKpiTagChip: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 4,
+    },
+    statsKpiTagChipText: {
+        fontSize: 9,
+        fontWeight: '700',
     },
     statsKpiLabel: {
         fontSize: 11,
@@ -2197,6 +2690,274 @@ const styles = StyleSheet.create({
         fontSize: 10,
         color: '#94a3b8',
         marginTop: 2
+    },
+    /* Pitch Breakdown Progress Section */
+    statsSectionCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 14,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        marginBottom: 14,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    statsSectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+        paddingBottom: 10,
+        marginBottom: 12,
+    },
+    statsSectionTitle: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsSectionSub: {
+        fontSize: 11,
+        color: '#64748b',
+        marginTop: 2,
+    },
+    sectionBadgeCount: {
+        backgroundColor: '#f1f5f9',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 6,
+    },
+    sectionBadgeCountText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#475569',
+    },
+    statsPitchRow: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#f8fafc',
+        paddingVertical: 10,
+        gap: 6,
+    },
+    statsPitchTop: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    statsPitchIconBox: {
+        width: 28,
+        height: 28,
+        borderRadius: 6,
+        backgroundColor: '#ecfdf5',
+        borderWidth: 1,
+        borderColor: '#a7f3d0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    statsPitchName: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsPitchType: {
+        fontSize: 10,
+        color: '#64748b',
+    },
+    statsPitchCountBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        backgroundColor: '#f0fdf4',
+        paddingHorizontal: 7,
+        paddingVertical: 3,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: '#bbf7d0',
+    },
+    statsPitchCountText: {
+        fontSize: 11,
+        color: '#15803d',
+    },
+    statsPitchProgressWrap: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    statsPitchProgressBar: {
+        flex: 1,
+        height: 6,
+        backgroundColor: '#f1f5f9',
+        borderRadius: 3,
+        overflow: 'hidden',
+    },
+    statsPitchProgressFill: {
+        height: '100%',
+        backgroundColor: '#006b2c',
+        borderRadius: 3,
+    },
+    statsPitchProgressText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#006b2c',
+        width: 35,
+        textAlign: 'right',
+    },
+    statsPitchTagsRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 2,
+    },
+    statsPitchStatusPill: {
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 6,
+        borderWidth: 1,
+    },
+    statsPitchStatusText: {
+        fontSize: 10,
+        fontWeight: '700',
+    },
+    /* Field Dropdown Selector Styles */
+    fieldDropdownBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        marginTop: 4,
+    },
+    fieldDropdownLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        flex: 1,
+        marginRight: 8,
+    },
+    fieldDropdownText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#334155',
+    },
+    fieldDropdownTextActive: {
+        color: '#006b2c',
+        fontWeight: '700',
+    },
+    fieldDropdownRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    fieldModalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    fieldModalContent: {
+        width: '100%',
+        maxWidth: 400,
+        backgroundColor: '#ffffff',
+        borderRadius: 16,
+        padding: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 12,
+        elevation: 8,
+    },
+    fieldModalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+        paddingBottom: 12,
+        marginBottom: 10,
+    },
+    fieldModalIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 8,
+        backgroundColor: '#ecfdf5',
+        borderWidth: 1,
+        borderColor: '#a7f3d0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldModalTitle: {
+        fontSize: 15,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    fieldModalSub: {
+        fontSize: 11,
+        color: '#64748b',
+        marginTop: 1,
+    },
+    fieldModalCloseBtn: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: '#f1f5f9',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldOptionItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        marginBottom: 6,
+        backgroundColor: '#f8fafc',
+        borderWidth: 1,
+        borderColor: '#f1f5f9',
+    },
+    fieldOptionItemActive: {
+        backgroundColor: '#f0fdf4',
+        borderColor: '#86efac',
+    },
+    fieldOptionLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        flex: 1,
+    },
+    fieldOptionIconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldOptionIconWrapActive: {
+        backgroundColor: '#ecfdf5',
+        borderColor: '#a7f3d0',
+    },
+    fieldOptionName: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#334155',
+    },
+    fieldOptionNameActive: {
+        fontWeight: '800',
+        color: '#006b2c',
+    },
+    fieldOptionDesc: {
+        fontSize: 10,
+        color: '#64748b',
+        marginTop: 1,
     },
     shareReportBtn: {
         flexDirection: 'row',

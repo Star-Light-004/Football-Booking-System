@@ -45,7 +45,7 @@ export default function ProfileScreen({ navigation }) {
         {
             key: 'receptionist',
             title: 'Lễ Tân Tiếp Đón Quầy',
-            desc: 'Check-in khách, đặt sân trực tiếp & bán dịch vụ',
+            desc: 'Tiếp đón khách, đặt sân trực tiếp & bán dịch vụ',
             icon: 'person',
             color: '#b45309',
             bg: '#fef3c7',
@@ -68,7 +68,7 @@ export default function ProfileScreen({ navigation }) {
         },
         {
             key: 'cleaner',
-            title: 'Nhân Viên Vệ Sinh 5S',
+            title: 'Nhân Viên Dọn Dẹp Vệ Sinh',
             desc: 'Checklist dọn rác mặt sân & quản lý đồ thất lạc',
             icon: 'sparkles',
             color: '#059669',
@@ -223,7 +223,7 @@ export default function ProfileScreen({ navigation }) {
                             </View>
                             <View style={styles.actionTextWrap}>
                                 <Text style={styles.actionTitle}>Quản lý Đặt sân & Lịch thi đấu</Text>
-                                <Text style={styles.actionSubtitle}>Check-in vào sân, đặt tại quầy & đổi ca</Text>
+                                <Text style={styles.actionSubtitle}>Tiếp đón khách, đặt tại quầy & đổi ca</Text>
                             </View>
                             <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
                         </TouchableOpacity>
@@ -302,7 +302,7 @@ export default function ProfileScreen({ navigation }) {
                                 <Ionicons name="sparkles" size={18} color="#0f766e" />
                             </View>
                             <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Giám sát Vệ sinh 5S & Đồ Thất Lạc</Text>
+                                <Text style={styles.actionTitle}>Giám sát Vệ sinh & Đồ Thất Lạc</Text>
                                 <Text style={styles.actionSubtitle}>Quy trình dọn rác sân và kho đồ bỏ quên</Text>
                             </View>
                             <Ionicons name="chevron-forward" size={16} color="#9ca3af" />

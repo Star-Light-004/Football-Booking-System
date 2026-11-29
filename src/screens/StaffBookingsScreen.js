@@ -2088,7 +2088,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Text style={[styles.modalTitleText, { color: '#ffffff', fontSize: 16 }]}>Quét QR Check-in</Text>
-                                    <Text style={{ fontSize: 11, color: '#e0f2fe' }}>Tiếp đón khách • Xác nhận nhận sân 1 chạm</Text>
+                                    <Text style={{ fontSize: 11, color: '#e0f2fe' }}>Tiếp đón khách • Xác nhận nhận sân</Text>
                                 </View>
                             </View>
                             <TouchableOpacity onPress={() => setQrModalVisible(false)}>
@@ -2163,7 +2163,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                     >
                                         <Ionicons name="checkmark-done" size={18} color="#ffffff" />
                                         <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 14 }}>
-                                            XÁC NHẬN NHẬN SÂN (CHECK-IN 1 CHẠM)
+                                            XÁC NHẬN NHẬN SÂN
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
@@ -3522,7 +3522,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
                 </View>
             </Modal>
 
-            {/* MODAL: BÁO CẦN DỌN VỆ SINH SÂN 5S */}
+            {/* MODAL: BÁO CẦN DỌN VỆ SINH SÂN */}
             <Modal
                 visible={cleaningModalVisible}
                 transparent
@@ -3533,7 +3533,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
                     <View style={styles.modalContent}>
                         <View style={styles.modalHeader}>
                             <View>
-                                <Text style={[styles.modalTicketCode, { color: '#0f766e' }]}>VẬN HÀNH SÂN • DỌN DẸP 5S</Text>
+                                <Text style={[styles.modalTicketCode, { color: '#0f766e' }]}>VẬN HÀNH SÂN • DỌN DẸP SÂN</Text>
                                 <Text style={styles.modalPitchName}>Bàn Giao Vệ Sinh Ca Đá</Text>
                             </View>
                             <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setCleaningModalVisible(false)}>
@@ -3593,7 +3593,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                 ) : (
                                     <>
                                         <MaterialIcons name="cleaning-services" size={17} color="#ffffff" />
-                                        <Text style={styles.modalCheckinText}>BÁO CẦN DỌN 5S</Text>
+                                        <Text style={styles.modalCheckinText}>BÁO CẦN DỌN SÂN</Text>
                                     </>
                                 )}
                             </TouchableOpacity>

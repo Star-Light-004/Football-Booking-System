@@ -1,32 +1,31 @@
-# ⚽ Ứng dụng Di động Quản trị Sân Bóng Đá Hải Châu, Đà Nẵng
-
-Ứng dụng di động đặt sân bóng đá và quản trị thể thao thuộc đề tài **"Xây dựng hệ thống quản lý sân bóng đá nhân tạo Hải Châu, Đà Nẵng"**, được xây dựng trên nền tảng **React Native (Expo SDK 58)** kết nối trực tiếp với hệ thống **Django REST Framework Backend**.
+# ⚽ Ứng dụng Di Động Quản Trị & Vận Hành Sân Bóng Hải Châu, Đà Nẵng
+> **Cổng Điều Hành Di Động Nội Bộ (Management & Staff Mobile Console)** dành riêng cho Ban Quản Lý Cụm Sân, Chủ Sân & Nhân Viên Vận Hành Ca Trực, xây dựng trên nền tảng **React Native (Expo SDK 58)** kết nối trực tiếp với **Django REST Framework Backend**.
 
 ---
 
 ## 📑 Mục lục
-1. [Kiến trúc tổng quan hệ sinh thái](#1-kiến-trúc-tổng-quan-hệ-sinh-thái)
-2. [Cấu trúc thư mục dự án Mobile](#2-cấu-trúc-thư-mục-dự-án-mobile)
-3. [Tech Stack (Mobile & Backend)](#3-tech-stack-mobile--backend)
-4. [Hệ thống Backend & Cơ sở dữ liệu (10 Django Apps, 14 Models)](#4-hệ-thống-backend--cơ-sở-dữ-liệu-10-django-apps-14-models)
-5. [Hệ thống API Endpoints kết nối](#5-hệ-thống-api-endpoints-kết-nối)
-6. [Cơ chế Xác thực (Auth) & Phân quyền (RBAC)](#6-cơ-chế-xác-thực-auth--phân-quyền-rbac)
-7. [Các màn hình & Luồng nghiệp vụ trên Mobile App](#7-các-màn-hình--luồng-nghiệp-vụ-trên-mobile-app)
-8. [Cấu hình IP mạng & Kết nối Backend](#8-cấu-hình-ip-mạng--kết-nối-backend)
-9. [Quy trình từng bước xây dựng App từ đầu (Step-by-Step Development)](#9-quy-trình-từng-bước-xây-dựng-app-từ-đầu-step-by-step-development)
-10. [Hướng dẫn cài đặt & Chạy thử nghiệm (Development Mode)](#10-hướng-dẫn-cài-đặt--chạy-thử-nghiệm-development-mode)
-11. [Hướng dẫn đóng gói & Xuất bản App (Build APK / AAB / iOS)](#11-hướng-dẫn-đóng-gói--xuất-bản-app-build-apk--aab--ios)
+1. [Định vị & Kiến trúc hệ thống](#1-định-vị--kiến-trúc-hệ-thống)
+2. [Đánh giá cấu trúc cây thư mục dự án](#2-đánh-giá-cấu-trúc-cây-thư-mục-dự-án)
+3. [Cấu trúc mã nguồn chi tiết (100% khớp thực tế)](#3-cấu-trúc-mã-nguồn-chi-tiết-100-khớp-thực-tế)
+4. [Tech Stack & Thư viện sử dụng](#4-tech-stack--thư-viện-sử-dụng)
+5. [Hệ thống Ma trận Phân quyền RBAC (8 Vai trò Quản lý)](#5-hệ-thống-ma-trận-phân-quyền-rbac-8-vai-trò-quản-lý)
+6. [Hệ thống 15 Màn hình Chức năng Quản trị & Vận hành](#6-hệ-thống-15-màn-hình-chức-năng-quản-trị--vận-hành)
+7. [Hệ thống Module API Backend kết nối](#7-hệ-thống-module-api-backend-kết-nối)
+8. [Cấu hình Máy chủ & Mạng (src/config.js)](#8-cấu-hình-máy-chủ--mạng-srcconfigjs)
+9. [Hướng dẫn Cài đặt & Chạy ứng dụng](#9-hướng-dẫn-cài-đặt--chạy-ứng-dụng)
+10. [Hướng dẫn Đóng gói Xuất bản App (Build APK / AAB)](#10-hướng-dẫn-đóng-gói-xuất-bản-app-build-apk--aab)
 
 ---
 
-## 1. Kiến trúc tổng quan hệ sinh thái
+## 1. Định vị & Kiến trúc hệ thống
 
-Hệ thống **Sân Bóng Đá Hải Châu, Đà Nẵng** vận hành theo mô hình Client-Server đa nền tảng:
+Ứng dụng di động **Sân Bóng Hải Châu • Console** là phân hệ di động độc lập được thiết kế **dành riêng cho đội ngũ quản lý và nhân sự vận hành tại cụm sân**, không dành cho khách hàng đặt sân đại trà (khách hàng sử dụng giao diện Web Client):
 
 ```text
                ┌────────────────────────────────────────────────────────┐
                │        Django REST API Backend (Python 4.2.7)          │
                │   10 Apps - PostgreSQL - VietQR - Signals - Geocoding   │
+               │        Host Live: Render Cloud / Localhost:8000        │
                └───────────────────────┬────────────────────────────────┘
                                        │
                       ▲                │                ▲
@@ -35,386 +34,247 @@ Hệ thống **Sân Bóng Đá Hải Châu, Đà Nẵng** vận hành theo mô h
        ┌──────────────┴────────┐       │       ┌────────┴────────┐
        │     Web Frontend      │       │       │  SePay Webhook  │
        │   (React 18.2 SPA)    │       │       │ (Napas 24/7 QR) │
-       │  Client & Admin Web   │       │       └─────────────────┘
+       │  Khách hàng đặt sân   │       │       └─────────────────┘
        └───────────────────────┘       │
                                        ▼
                        ┌───────────────────────────────┐
-                       │     Mobile Application        │
+                       │      Mobile Application       │
                        │   (React Native Expo SDK 58)  │
-                       │    iOS & Android Smart App    │
+                       │ 🏢 Management & Staff Console  │
+                       │   8 Vai trò vận hành nội bộ   │
                        └───────────────────────────────┘
 ```
 
-- **Backend (`football-booking-system/backend`)**: Cung cấp 60+ REST APIs, lưu trữ cơ sở dữ liệu PostgreSQL, xử lý logic thanh toán VietQR / SePay, tự động phát thông báo & voucher qua Django Signals.
-- **Web Frontend (`football-booking-system/frontend`)**: Giao diện Web (React SPA) phục vụ đặt sân trực tuyến và hệ thống quản trị chuyên sâu (**Admin Console** 9 roles).
-- **Mobile App (`football-mobile-app`)**: Ứng dụng di động độc lập (iOS & Android) tối ưu hóa trải nghiệm khách hàng: tra cứu sân bóng nhanh, đặt lịch trực quan, xem lịch sử đặt sân, quản lý hồ sơ và thanh toán tức thì.
+- **Web Frontend**: Phục vụ người chơi thể thao tìm sân, đặt lịch và thanh toán trực tuyến.
+- **Mobile App**: Phục vụ ban quản lý, lễ tân, thu ngân, kho dịch vụ, lao công vệ sinh và kỹ thuật bảo trì điều phối vận hành trực tiếp ngay tại sân bóng.
 
 ---
 
-## 2. Cấu trúc thư mục dự án Mobile
+## 2. Cấu trúc cây thư mục tối ưu của dự án
+
+Cấu trúc dự án đã được dọn dẹp và tinh gọn tối đa, loại bỏ hoàn toàn các file rác và mockup thừa thãi, chỉ giữ lại các thư mục và tệp tin thực sự phục vụ quá trình phát triển và build ứng dụng (**Production-Ready Mobile App**):
 
 ```text
-football-mobile-app/
-├── assets/                       # Icon, splash screen, ảnh tĩnh
-├── src/
-│   ├── api/                      # 7 Module kết nối API Backend hoàn chỉnh
-│   │   ├── axiosClient.js        # Axios instance, BaseURL & tự động gắn headers (X-User-Role, X-User-Id)
-│   │   ├── authApi.js            # API Đăng nhập / Đăng ký
-│   │   ├── fieldsApi.js          # API Danh sách sân & Chi tiết sân bóng
-│   │   ├── timeslotsApi.js       # API Khung giờ trống theo ngày
-│   │   ├── servicesApi.js        # API Dịch vụ tiện ích (Nước uống, áo bib, giày)
-│   │   ├── vouchersApi.js        # API Danh sách voucher & Kiểm tra mã giảm giá
-│   │   ├── bookingsApi.js        # API Tạo đơn đặt sân, Lịch sử, Tra cứu & Check-in
-│   │   ├── paymentsApi.js        # API Sinh mã VietQR & Polling trạng thái thanh toán Napas 24/7
-│   │   └── facilityApi.js        # API Vận hành: Vệ sinh sân, Bảo trì sự cố & Đồ thất lạc
-│   ├── components/               # Component tái sử dụng
-│   ├── config.js                 # Cấu hình IP và BASE_URL kết nối Backend Django
-│   ├── context/
-│   │   └── AuthContext.js        # Quản lý phiên đăng nhập và định danh Role qua AsyncStorage
-│   ├── navigation/
-│   │   └── AppNavigator.js       # Điều hướng React Navigation (BottomTabs động theo Role + Stack Screens)
-│   └── screens/                  # 9 Màn hình chức năng hoàn chỉnh
-│       ├── HomeScreen.js         # Trang chủ: Banner, tìm kiếm, lọc loại sân, danh sách sân
-│       ├── FieldDetailScreen.js  # Chi tiết cụm sân: Album 4 ảnh, tiện ích, giờ mở cửa, giá thuê
-│       ├── BookingScreen.js      # Quy trình đặt sân: Chọn ngày, chọn khung giờ, thêm dịch vụ, voucher
-│       ├── PaymentScreen.js      # Thanh toán VietQR Napas 24/7, countdown 15p, Smart Polling 3s
-│       ├── LookupScreen.js       # Tra cứu đơn đặt sân nhanh qua SĐT/mã đơn + Mã QR check-in
-│       ├── BookingsScreen.js     # Lịch sử đặt sân của người dùng, lọc trạng thái, thanh toán lại
-│       ├── ProfileScreen.js      # Hồ sơ tài khoản, vai trò hệ thống, phím tắt vào trung tâm vận hành
-│       ├── CleaningScreen.js     # [Staff/Cleaner] Quản lý ca dọn sân, cập nhật trạng thái sạch sẽ
-│       ├── MaintenanceScreen.js  # [Staff/Maintenance] Báo cáo sự cố thiết bị & cập nhật tiến độ sửa
-│       ├── StaffBookingsScreen.js# [Staff/Lễ tân] Quản lý đơn sân, Check-in khách vào sân thi đấu
-│       ├── StaffOperationsScreen.js # [Staff Hub] Trung tâm điều phối tác vụ chuyên trách theo Role
-│       └── LoginScreen.js        # Modal đăng nhập nhanh bằng Email hoặc Số điện thoại
-├── App.js                        # Điểm khởi chạy chính (Root Component + AuthProvider)
-├── app.json                      # Cấu hình Expo Project & Package Name
-├── eas.json                      # Cấu hình build APK Android độc lập
-├── package.json                  # Khai báo Dependencies & Scripts
-└── README.md                     # Tài liệu hướng dẫn dự án
+football-mobile-app
+├── assets/                # [Tài nguyên] Đầy đủ icon, adaptive icon, splash screen
+├── node_modules/          # [Thư viện] Dependencies đã cài đặt
+├── src/                   # [Mã nguồn chính] Tổ chức chuẩn modular theo Best Practices
+│   ├── api/               # Tầng giao tiếp REST API Backend (12 modules)
+│   ├── components/        # UI Components tái sử dụng (BottomNav, ConfirmDialog)
+│   ├── context/           # Quản lý State toàn cục (AuthContext, DialogContext)
+│   ├── navigation/        # Bộ điều hướng React Navigation v7 theo Role
+│   ├── screens/           # 15 Màn hình chuyên trách cho 8 vai trò quản trị
+│   ├── utils/             # Bộ đệm SWR RAM Cache & tiện ích (apiCache)
+│   └── config.js          # Cấu hình máy chủ Live Render & Localhost
+├── .gitignore             # Khai báo loại trừ node_modules, cache build
+├── App.js                 # Root Component (SafeAreaProvider, Context Providers)
+├── app.json               # Cấu hình dự án Expo, Package ID, Splash & Plugins
+├── eas.json               # Cấu hình build file APK / AAB bằng EAS Build
+├── index.js               # Điểm khởi chạy của ứng dụng (registerRootComponent)
+├── LICENSE                # Giấy phép mã nguồn mở MIT
+├── package-lock.json      # Khóa phiên bản dependencies
+├── package.json           # Khai báo dependencies & build scripts
+└── README.md              # Tài liệu kỹ thuật chi tiết của dự án
 ```
 
 ---
 
-## 3. Tech Stack (Mobile & Backend)
+## 3. Cấu trúc mã nguồn chi tiết (100% khớp thực tế)
 
-### Mobile App (Client):
-- **Core Framework**: React Native `0.88.1`, React `19.3.0`
-- **Platform & Tooling**: Expo SDK `58.0.23` (Hỗ trợ Expo Go, EAS Build)
-- **Navigation**: React Navigation v7 (`@react-navigation/native`, `@react-navigation/bottom-tabs`, `@react-navigation/native-stack`)
-- **HTTP Client**: Axios `1.21.0` (kèm Interceptors chèn `X-User-Role` và `X-User-Id`)
-- **Local Storage**: `@react-native-async-storage/async-storage` (Lưu phiên đăng nhập và định danh người dùng)
-- **Icons & UI**: `@expo/vector-icons` (Ionicons), Safe Area Context, Screens
+Toàn bộ `src/` hiện có **34 file JavaScript** tinh gọn, chuẩn mực:
 
-### Backend API (Hệ thống kết nối):
-- **Framework**: Django `4.2.7`, Django REST Framework `3.16.1`
-- **Database**: PostgreSQL (kết nối qua `psycopg2-binary`, cấu hình `dj-database-url`)
-- **Thanh toán**: VietQR, SePay Webhook (Napas 24/7)
-- **Xử lý ảnh & QR**: Pillow `10.4.0`, qrcode `8.2`
-- **Địa lý & Tọa độ**: Nominatim Geocoding API, OpenStreetMap
-
----
-
-## 4. Hệ thống Backend & Cơ sở dữ liệu (10 Django Apps, 14 Models)
-
-Ứng dụng Mobile tương tác trực tiếp với 14 models trải dài trên 10 Django Apps:
-
-| Model | Bảng DB | Ứng dụng & Chức năng | Các trường chính |
-|---|---|---|---|
-| **Customers** | `customers` | Quản lý tài khoản khách hàng & nhân sự | `id (UUID)`, `full_name`, `phone`, `email`, `password_hash`, `role` (9 choices), `is_active` |
-| **Admin** | `admins` | Tài khoản quản trị cấp cao | `id (UUID)`, `phone`, `password_hash`, `role` |
-| **RolePermission** | `role_permissions` | Ma trận quyền động RBAC | `role`, `permissions (JSONField)`, `updated_at` |
-| **FieldTypes** | `field_types` | Phân loại sân (5 người, 7 người, 11 người) | `id (UUID)`, `name`, `description` |
-| **FootballFields** | `football_fields` | Thông tin cụm sân bóng, giá thuê, ảnh | `id (UUID)`, `field_name`, `field_type`, `location`, `address`, `lat/lng`, `price_per_hour`, `peak_price`, `off_peak_price`, `image`, `sub_image_1..3`, `is_available`, `rating_avg`, `open/close_time` |
-| **FieldSchedules**| `field_schedules` | Lịch mở cửa hoạt động theo ngày | `id (UUID)`, `field`, `work_date`, `start_time`, `end_time` |
-| **TimeSlots** | `time_slots` | Khung giờ chi tiết, trạng thái còn/hết | `id (UUID)`, `field`, `slot_date`, `start_time`, `end_time`, `price`, `status` (`available`/`booked`) |
-| **Bookings** | `bookings` | Đơn đặt sân bóng đá | `id (UUID)`, `customer`, `field`, `booking_date`, `start/end_time`, `total_price`, `discount_amount`, `voucher_code`, `status`, `notes` |
-| **BookingLogs** | `booking_logs` | Lịch sử nhật ký thay đổi đơn | `id (UUID)`, `booking`, `action`, `performed_by`, `old_value`, `new_value`, `timestamp` |
-| **TournamentRequests** | `tournament_requests` | Đăng ký tổ chức giải đấu trọn gói | `id (UUID)`, `customer`, `tournament_name`, `org`, `expected_teams`, `dates`, `budget`, `status`, `payment_method` |
-| **Payments** | `payments` | Giao dịch thanh toán VietQR / SePay | `id (UUID)`, `booking`, `customer`, `amount`, `payment_method`, `status`, `transaction_id`, `payment_date` |
-| **Voucher** | `vouchers` | Mã giảm giá & quà tặng | `id (UUID)`, `code`, `title`, `discount_type`, `discount_value`, `max_discount`, `min_booking_price`, `is_system_reward`, `is_active` |
-| **CustomerVoucher**| `customer_vouchers` | Ví voucher của khách hàng | `id (UUID)`, `customer`, `voucher`, `code`, `is_used`, `used_at`, `valid_until` |
-| **ServicesAdd** | `servicesadd` | Dịch vụ bán kèm (Nước uống, Áo bib, Giày) | `id (UUID)`, `name`, `price`, `description`, `image`, `category`, `stock`, `is_active` |
-| **BookingServices**| `booking_services` | Chi tiết dịch vụ đi kèm theo đơn | `id (UUID)`, `booking`, `service`, `quantity`, `total_price`, `shoe_size` |
-| **Reviews** | `reviews` | Đánh giá & nhận xét sau trận đấu | `id (Int)`, `user`, `field`, `booking`, `rating` (1-5 ⭐), `comment` |
-| **Notification** | `notifications` | Thông báo tự động đẩy từ Signals | `id (UUID)`, `user`, `booking`, `notification_type`, `title`, `message`, `is_read` |
-| **Facility Models**| `facility_*` | Vệ sinh, Bảo trì sự cố & Đồ thất lạc | `PitchCleaning`, `MaintenanceIssue`, `LostFoundItem` |
-
----
-
-## 5. Hệ thống API Endpoints kết nối
-
-Mobile App gọi tới các Endpoints của Backend thông qua `src/api/axiosClient.js`:
-
-### 👤 Xác thực & Tài khoản (`/api/users/`)
-- `POST /api/users/login/` — Đăng nhập bằng Email/SĐT + Mật khẩu
-- `POST /api/users/register/` — Đăng ký tài khoản mới
-- `POST /api/users/check-exists/` — Kiểm tra SĐT/Email đã tồn tại
-- `POST /api/users/create-guest/` — Tạo tài khoản khách (Guest) đặt sân nhanh
-- `GET /api/users/profile/` — Lấy thông tin tài khoản hiện tại
-
-### ⚽ Sân bóng & Lịch hoạt động (`/api/`)
-- `GET /api/football-fields/` — Lấy danh sách sân bóng (kèm bộ lọc địa điểm, loại sân)
-- `GET /api/football-fields/<uuid>/` — Chi tiết cụm sân (Ảnh, tiện ích, bản đồ tọa độ)
-- `GET /api/seed-field-types/` — Danh sách phân loại sân (5v5, 7v7, 11v11)
-- `GET /api/timeslots/field/<field_id>/date/<date>/` — Lấy danh sách khung giờ trống
-
-### 📅 Đặt sân & Lịch sử (`/api/bookings/`)
-- `POST /api/bookings/create/` — Tạo đơn đặt sân bóng mới
-- `GET /api/bookings/` — Lấy toàn bộ danh sách đơn đặt sân (hỗ trợ phân quyền)
-- `GET /api/bookings/user/<uuid>/` — Lịch sử đặt sân theo từng khách hàng
-- `GET /api/bookings/lookup/?phone=...&code=...` — Tra cứu đơn nhanh không cần đăng nhập
-- `GET /api/bookings/customer-limits/` — Kiểm tra giới hạn chống spam đơn đặt trong ngày
-
-### 💳 Thanh toán & Voucher (`/api/payments/`, `/api/vouchers/`)
-- `POST /api/payments/qr/create/` — Sinh mã VietQR thanh toán ngân hàng Napas 24/7
-- `GET /api/payments/status/<booking_id>/` — Kiểm tra trạng thái thanh toán đơn hàng
-- `GET /api/vouchers/` — Danh sách mã voucher khuyến mãi khả dụng
-- `POST /api/vouchers/validate/` — Kiểm tra & áp dụng mã voucher cho đơn đặt sân
+```text
+src/
+├── api/
+│   ├── authApi.js                # Đăng nhập nội bộ, xác thực tài khoản
+│   ├── axiosClient.js            # Axios client, timeout 60s, JWT Bearer, RBAC Headers, SWR Cache
+│   ├── bookingsApi.js            # Danh sách ca đấu, check-in, hủy đơn, thu ngân
+│   ├── facilityApi.js            # Vệ sinh sân bãi, sự cố bảo trì, đồ thất lạc
+│   ├── fieldsApi.js              # Quản lý cụm sân, loại sân, bảng giá giờ vàng (FormData)
+│   ├── paymentsApi.js            # Báo cáo doanh thu tài chính, thu tiền mặt, đối soát SePay
+│   ├── reviewsApi.js             # Theo dõi đánh giá và phản hồi của người chơi
+│   ├── servicesApi.js            # Quản lý kho hàng & F&B (Revive, nước, áo bib, giày)
+│   ├── timeslotsApi.js           # Quản lý khung giờ thi đấu, tạo slot hàng loạt, khóa slot
+│   ├── tournamentsApi.js         # Tiếp nhận, phê duyệt & điều phối giải đấu phong trào
+│   ├── usersApi.js               # Quản trị nhân sự, gán quyền ma trận RBAC, đặt lại mật khẩu
+│   └── vouchersApi.js            # Quản lý mã giảm giá và chiến dịch khuyến mãi
+├── components/
+│   ├── AdminBottomNav.js         # Thanh điều hướng Bottom Bar chân trang dành cho Ban Quản Lý
+│   └── AppConfirmDialog.js       # Modal xác nhận thao tác tùy biến đẹp mắt thay thế Alert native
+├── context/
+│   ├── AuthContext.js            # Phiên làm việc, AsyncStorage, RBAC 8 roles, Demo Fast-Login
+│   └── DialogContext.js          # Hệ thống Alert & Confirm Dialog toàn app
+├── navigation/
+│   └── AppNavigator.js           # Điều hướng động Bottom Tabs theo Role + Stack Screens
+├── screens/                      # 15 Màn hình chuyên trách cho 8 vai trò quản trị
+│   ├── AdminDashboardScreen.js   # Tổng quan KPI, doanh thu hôm nay, tỷ lệ lấp đầy sân, ca trực
+│   ├── AdminFieldsScreen.js      # Quản trị danh mục sân bãi, thêm/sửa/xóa sân, bảng giá
+│   ├── AdminRevenueScreen.js     # Báo cáo tài chính chuyên sâu, doanh thu theo sân/dịch vụ
+│   ├── AdminServicesScreen.js    # Quản lý kho hàng & F&B (Revive, nước suối, áo bib, giày)
+│   ├── AdminTimeslotsScreen.js   # Thiết lập khung giờ, tạo slot tự động, khóa slot khẩn cấp
+│   ├── AdminTournamentsScreen.js # Tiếp nhận & duyệt hồ sơ giải đấu, điều phối lịch đấu cúp
+│   ├── AdminUsersScreen.js       # Quản trị nhân sự & phân quyền ma trận 8 vai trò RBAC
+│   ├── AdminVouchersScreen.js    # Quản lý chiến dịch khuyến mãi & phát hành mã voucher
+│   ├── BookingDetailScreen.js    # Chi tiết đơn đặt sân, thông tin khách, dịch vụ đi kèm & hóa đơn
+│   ├── CleaningScreen.js         # [Cleaner] Giám sát vệ sinh sân bãi, nhận ca dọn, báo sạch
+│   ├── LoginScreen.js            # Cổng đăng nhập quản trị (kèm bàn phím chọn nhanh 8 Demo Role)
+│   ├── MaintenanceScreen.js      # [Maintenance] Quản lý sự cố kỹ thuật (mặt cỏ, đèn, lưới)
+│   ├── ProfileScreen.js          # Hồ sơ cá nhân, chức danh, đổi mật khẩu, đăng xuất an toàn
+│   ├── StaffBookingsScreen.js    # [Lễ tân/Thu ngân] Bàn điều phối ca thi đấu, tiếp đón nhận sân
+│   └── StaffOperationsScreen.js  # [Staff Hub] Trung tâm điều phối tác vụ chuyên trách theo Role
+├── utils/
+│   └── apiCache.js               # Bộ nhớ đệm SWR RAM Cache & tự động xóa cache khi có mutation
+└── config.js                     # Cấu hình máy chủ Live Render & Localhost LAN
+```
 
 ---
 
-## 6. Cơ chế Xác thực (Auth) & Phân quyền (RBAC)
+## 4. Tech Stack & Thư viện sử dụng
 
-1. **Quản lý phiên (Session Management)**:
-   - Thông tin người dùng sau khi đăng nhập thành công được lưu trữ an toàn trong **AsyncStorage** dưới khóa `user`.
-   - `AuthContext.js` cung cấp trạng thái `user`, `login()`, `logout()` cho toàn bộ màn hình ứng dụng.
-2. **Cơ chế xác thực qua Header**:
-   - `axiosClient.js` tự động đọc thông tin user từ `AsyncStorage`.
-   - Đính kèm 2 Headers vào mọi request gửi lên Backend:
-     - `X-User-Role`: Quyền của người dùng (`customer`, `admin`, `field_manager`...).
-     - `X-User-Id`: UUID của tài khoản.
-   - Giúp đồng bộ hoàn toàn với cơ chế bảo mật phân quyền RBAC `@permission_required` của Backend Django.
-
----
-
-## 7. Các màn hình & Luồng nghiệp vụ trên Mobile App
-
-### 🏠 1. Màn hình Trang chủ (HomeScreen)
-- **Hero Banner & Nút Tra cứu nhanh**: Chào mừng người chơi, nút tra cứu đơn nhanh trên đầu trang.
-- **Thanh tìm kiếm & Bộ lọc nhanh**: Lọc theo khu vực và loại sân (Sân 5, Sân 7, Sân 11).
-- **Danh sách sân bóng**: Hiển thị ảnh đại diện, tên sân, địa chỉ, giá/giờ, bấm thẻ để xem chi tiết hoặc bấm "Đặt ngay".
-
-### 🏟️ 2. Màn hình Chi tiết Sân bóng (FieldDetailScreen)
-- **Album Gallery 4 ảnh**: Xem ảnh chính và các góc sân phụ (`sub_image_1..3`).
-- **Thông tin chi tiết**: Loại sân, số lượt đặt, điểm đánh giá sao, địa chỉ đầy đủ, giờ mở/đóng cửa và hotline.
-- **Tiện ích sân**: Nước uống, thuê áo bib, thuê giày có size, bãi đỗ xe, wifi, đèn LED.
-- **Thanh đặt sân cố định**: Bấm "Đặt sân ngay" chuyển sang quy trình giữ chỗ.
-
-### ⚽ 3. Màn hình Đặt sân & Khung giờ (BookingScreen)
-- **Chọn ngày thi đấu**: Thanh cuộn chọn nhanh 10 ngày kế tiếp.
-- **Chọn khung giờ trống**: Tải khung giờ từ API theo ngày, chọn tối đa 3 slot/ngày, hiển thị slot đã đặt.
-- **Dịch vụ đi kèm**: Tăng giảm số lượng nước ngọt, nước khoáng, áo bib thi đấu, giày.
-- **Áp dụng Voucher**: Nhập mã giảm giá và kiểm tra tính hợp lệ qua API.
-- **Thông tin người đặt**: Tự động điền họ tên, số điện thoại từ tài khoản đăng nhập.
-- **Tổng kết tiền**: Tự động tính toán (Tiền sân + Dịch vụ - Voucher) và bấm "Thanh toán VietQR".
-
-### 💳 4. Màn hình Thanh toán VietQR Napas 24/7 (PaymentScreen)
-- **Mã QR động SePay**: Hiển thị mã VietQR chuẩn ngân hàng với số tiền và nội dung chuyển khoản tự động.
-- **Đồng hồ đếm ngược**: 15:00 phút trước khi đơn tự hủy.
-- **Smart Polling 3s**: Tự động lắng nghe tín hiệu chuyển khoản thành công từ ngân hàng và chuyển trang chúc mừng.
-
-### 🔍 5. Màn hình Tra cứu Đơn đặt (LookupScreen)
-- **Không cần đăng nhập**: Chỉ cần nhập số điện thoại hoặc mã đơn (ví dụ: `BK12345678`).
-- **Xem chi tiết & QR Check-in**: Xuất trình mã QR cho nhân viên lễ tân khi đến sân.
-- **Nút thanh toán tức thì**: Nếu đơn còn `Pending`, có thể bấm thanh toán ngay bằng VietQR.
-
-### 📅 6. Màn hình Lịch đặt của tôi (BookingsScreen)
-- Hiển thị danh sách các trận bóng đã đặt của người dùng.
-- Bộ lọc: Tất cả, Đã xác nhận (`confirmed`), Hoàn thành (`completed`), Chờ thanh toán (`pending`).
-- Kéo để làm mới (Pull-to-Refresh) và nút thanh toán nhanh.
-
-### 🧹 7. Màn hình Quản lý Vệ sinh Sân (CleaningScreen - Dành cho Cleaner / Staff)
-- Danh sách các ca dọn dẹp sân bãi sau khi trận đấu kết thúc.
-- Bộ lọc: Cần dọn (`needs_clean`), Đang dọn (`in_progress`), Đã sạch (`clean`).
-- Nút bấm thao tác 1 chạm: "Bắt đầu dọn", "Hoàn thành sạch sẽ", "Báo dọn lại".
-
-### 🛠️ 8. Màn hình Bảo trì Sự cố Thiết bị (MaintenanceScreen - Dành cho Kỹ thuật / Quản lý)
-- Danh sách sự cố mặt cỏ, khung thành, lưới, đèn chiếu sáng, cấp thoát nước.
-- Huy hiệu mức độ khẩn cấp: Khẩn cấp (Đỏ), Cao (Cam), Bình thường (Vàng), Thấp (Xám).
-- Modal tạo báo cáo sự cố mới kèm dự toán chi phí (VNĐ).
-- Cập nhật tiến độ: Bắt đầu sửa → Hoàn thành khắc phục.
-
-### 📋 9. Màn hình Lễ tân & Check-in Khách (StaffBookingsScreen - Dành cho Lễ tân / Thu ngân)
-- Tìm kiếm nhanh đơn đặt sân của khách theo tên, SĐT hoặc mã đơn.
-- Nút Check-in 1 chạm: Xác nhận khách đã đến sân, chuyển trạng thái "Đã xác nhận".
-- Xác nhận kết thúc trận đấu và hoàn thành đơn.
-
-### 🏢 10. Trung tâm Vận hành Tác vụ (StaffOperationsScreen)
-- Hub điều phối chuyên biệt hiển thị tự động trên thanh Bottom Tab khi đăng nhập tài khoản có Role nhân viên / quản trị.
-- Cung cấp phím tắt truy cập nhanh vào đúng các chức năng theo phân quyền của Role đó.
-
-### 👤 11. Màn hình Tài khoản (ProfileScreen) & Đăng nhập (LoginScreen)
-- Hiển thị thông tin người dùng, Huy hiệu Role chính thức, nút truy cập Trung tâm vận hành.
-- Modal đăng nhập bảo mật bằng Email hoặc Số điện thoại.
+- **Core Framework**: React Native `0.88.1`, React `19.3.0`.
+- **Nền tảng & Tooling**: Expo SDK `58.0.26` (Hermes Bytecode Engine, EAS Build).
+- **Hệ thống Điều hướng**: React Navigation v7:
+  - `@react-navigation/native`: `^7.5.1`
+  - `@react-navigation/bottom-tabs`: `^7.21.0`
+  - `@react-navigation/native-stack`: `^7.21.0`
+- **Giao tiếp Dữ liệu**:
+  - `axios`: `^1.21.0` (kèm Interceptor tự động chèn JWT Token, `X-User-Role`, `X-User-Id`).
+  - Timeout: 60,000ms (chống hiện tượng Cold Start của server Cloud Render).
+  - SWR RAM Cache (`apiCache.js`) tối ưu tốc độ phản hồi 0ms cho dữ liệu tĩnh.
+- **Lưu trữ Cục bộ**: `@react-native-async-storage/async-storage`: `~2.2.0`.
+- **Giao diện & UI Native**:
+  - `@expo/vector-icons`: `^15.1.1` (Bộ Ionicons).
+  - `react-native-safe-area-context`: `^5.11.1`.
+  - `react-native-screens`: `^4.30.1`.
+  - `expo-status-bar`: `~58.0.5`.
+  - `expo-font`: `~58.0.12`.
 
 ---
 
-## 8. Cấu hình IP mạng & Kết nối Backend
+## 5. Hệ thống Ma trận Phân quyền RBAC (8 Vai trò Quản lý)
 
-File cấu hình: `src/config.js`
+Ứng dụng **từ chối đăng nhập với tài khoản khách hàng thông thường** và chỉ cấp quyền truy cập cho 8 vai trò nội bộ:
+
+```javascript
+export const ADMIN_ROLES = [
+    'admin',          // Quản trị viên tối cao (Super Admin)
+    'field_owner',    // Chủ sân bóng đối tác
+    'field_manager',  // Quản lý cụm sân
+    'receptionist',   // Lễ tân tiếp đón & check-in
+    'cashier',        // Thu ngân quầy thanh toán
+    'service_staff',  // Nhân viên kho & F&B
+    'cleaner',        // Nhân viên dọn dẹp vệ sinh sân
+    'maintenance'     // Nhân viên kỹ thuật & bảo trì
+];
+```
+
+### Điều hướng Bottom Tabs tự động theo Role:
+1. **`cleaner`**: `Vệ sinh sân` | `Báo hỏng` | `Cá nhân`.
+2. **`maintenance`**: `Bảo trì sự cố` | `Vệ sinh` | `Cá nhân`.
+3. **`service_staff`**: `Kho & Dịch vụ` | `Lịch ca đấu` | `Cá nhân`.
+4. **`receptionist` / `cashier`**: `Lịch đặt sân` | `Vận hành quầy` | `Cá nhân`.
+5. **`admin` / `field_owner` / `field_manager`**: `Tổng quan Dashboard` | `Lịch ca` | `Sân bãi` | `Doanh thu` | `Trung tâm Vận hành`.
+
+> [!TIP]
+> **Demo Fast-Login tiện lợi**: Ngay tại màn hình `LoginScreen.js`, ứng dụng tích hợp sẵn thanh phím tắt truy cập nhanh cho cả 8 vai trò, cho phép chuyển đổi vai trò ngay lập tức để kiểm thử giao diện và quyền hạn mà không cần gõ mật khẩu.
+
+---
+
+## 6. Hệ thống 15 Màn hình Chức năng Quản trị & Vận hành
+
+1. **`LoginScreen.js` (Cổng Quản trị)**: Đăng nhập nội bộ dành riêng cho Ban Quản Lý & Nhân Viên, hỗ trợ đăng nhập nhanh 8 vai trò Demo.
+2. **`AdminDashboardScreen.js` (Tổng quan KPI)**: Doanh thu trong ngày, số ca thi đấu đang diễn ra, tỷ lệ lấp đầy sân, biểu đồ nhanh và cảnh báo sự cố khẩn cấp.
+3. **`StaffBookingsScreen.js` (Bàn Điều phối Lịch đấu)**: Tìm kiếm đơn theo tên/SĐT/mã đơn, tiếp đón nhận sân khi khách đến, xác nhận thu tiền mặt và hoàn tất ca thi đấu.
+4. **`BookingDetailScreen.js` (Chi tiết Đơn đặt sân)**: Thông tin chi tiết khách hàng, khung giờ thi đấu, chi tiết các món nước uống/áo bib/giày đi kèm và hóa đơn thanh toán.
+5. **`AdminFieldsScreen.js` (Quản lý Sân bãi)**: Danh sách cụm sân (sân 5, 7, 11), thêm mới sân kèm tải ảnh, cấu hình bảng giá giờ cao điểm/thấp điểm và bật/tắt sân.
+6. **`AdminTimeslotsScreen.js` (Quản lý Khung giờ thi đấu)**: Thiết lập slot giờ, tạo slot tự động hàng loạt theo tuần/tháng, điều chỉnh giá từng khung giờ, khóa slot khẩn cấp.
+7. **`AdminServicesScreen.js` (Quản lý Kho F&B & Phụ kiện)**: Quản lý danh mục nước Revive, nước suối, áo bib, giày đá bóng; cập nhật giá bán và điều chỉnh tồn kho tức thì.
+8. **`AdminRevenueScreen.js` (Báo cáo Doanh thu & Tài chính)**: Biểu đồ doanh thu trực quan, thống kê tỷ trọng nguồn thu (Tiền sân vs Dịch vụ), đối soát SePay VietQR và tiền mặt.
+9. **`AdminTournamentsScreen.js` (Quản lý & Duyệt Giải đấu)**: Tiếp nhận hồ sơ giải đấu phong trào, phê duyệt ngân sách, sắp xếp lịch thi đấu cúp bóng đá.
+10. **`AdminUsersScreen.js` (Quản trị Nhân sự & Phân quyền)**: Danh sách tài khoản nhân viên, gán quyền vai trò RBAC, kích hoạt/khóa tài khoản, đặt lại mật khẩu.
+11. **`CleaningScreen.js` (Giám sát Vệ sinh sân bãi)**: Danh sách các ca dọn dẹp sau trận đấu (`needs_clean`, `in_progress`, `clean`), nút bấm nhận ca dọn và xác nhận sân đã sạch.
+12. **`MaintenanceScreen.js` (Quản lý Bảo trì Sự cố)**: Theo dõi hỏng hóc mặt cỏ, dàn đèn LED, lưới khung thành; phân cấp độ ưu tiên; cập nhật tiến độ sửa chữa và nghiệm thu.
+13. **`StaffOperationsScreen.js` (Trung tâm Vận hành Tác vụ)**: Hub điều phối tổng hợp, tự động lọc các phím tắt truy cập chức năng phù hợp nhất với vai trò của nhân viên đang đăng nhập.
+14. **`ProfileScreen.js` (Hồ sơ Nhân sự)**: Xem chức danh, email, số điện thoại, đổi mật khẩu bảo mật và đăng xuất an toàn.
+
+---
+
+## 7. Hệ thống Module API Backend kết nối
+
+Mã nguồn tại `src/api/` được chuẩn hóa thành 12 module kết nối trực tiếp với Django Backend:
+- `authApi.js`: Xác thực tài khoản quản trị.
+- `fieldsApi.js`: Quản lý danh mục sân, loại sân, tải ảnh qua FormData.
+- `timeslotsApi.js`: Tạo khung giờ hàng loạt, khóa slot.
+- `bookingsApi.js`: Lịch đặt sân điều phối, check-in ca đấu.
+- `paymentsApi.js`: Báo cáo tài chính, doanh thu theo ngày/tháng, thu tiền mặt.
+- `servicesApi.js`: Quản lý kho hàng F&B, kiểm kê tồn kho.
+- `vouchersApi.js`: Quản lý voucher và mã giảm giá.
+- `facilityApi.js`: Vệ sinh sân bãi, sự cố thiết bị và đồ thất lạc.
+- `tournamentsApi.js`: Quản lý và duyệt giải đấu.
+- `usersApi.js`: Phân quyền RBAC nhân sự, quản trị người dùng.
+- `reviewsApi.js`: Theo dõi phản hồi đánh giá của người chơi.
+- `axiosClient.js`: Core HTTP client, đính kèm Token và Headers RBAC.
+
+---
+
+## 8. Cấu hình Máy chủ & Mạng (src/config.js)
 
 ```javascript
 // src/config.js
-export const BASE_URL = 'http://192.168.89.235:8000/api';
-export const MEDIA_URL = 'http://192.168.89.235:8000';
+import { Platform } from 'react-native';
+
+export const IS_PRODUCTION = true; // 👉 true: Live Cloud Render; false: Chạy Local
+
+const PRODUCTION_SERVER = 'https://football-booking-system-8m77.onrender.com';
+const LOCAL_HOST = Platform.OS === 'web' ? '127.0.0.1:8000' : '192.168.89.235:8000';
+
+export const SERVER_URL = IS_PRODUCTION ? PRODUCTION_SERVER : `http://${LOCAL_HOST}`;
+export const BASE_URL = `${SERVER_URL}/api`;
+export const MEDIA_URL = SERVER_URL;
 ```
 
-> [!IMPORTANT]
-> **Các chế độ kết nối quan trọng:**
-> 1. **Chạy trên điện thoại thật (qua Expo Go)**:
->    - Máy tính và điện thoại **bắt buộc phải kết nối chung 1 mạng Wi-Fi**.
->    - Đổi `192.168.89.235` thành địa chỉ IPv4 LAN hiện tại của máy tính của bạn (kiểm tra bằng lệnh `ipconfig` trên Windows Terminal).
-> 2. **Chạy trên máy ảo Android (Android Studio Emulator)**:
->    - Sử dụng địa chỉ: `http://10.0.2.2:8000/api`.
-> 3. **Chạy qua đường hầm Online (LocalTunnel / Ngrok)**:
->    - Khi máy tính và điện thoại không cùng mạng Wi-Fi, chạy tunnel trên Backend:
->      ```bash
->      npx localtunnel --port 8000 --subdomain football-dinhbac
->      ```
->    - Đổi `BASE_URL` thành: `https://football-dinhbac.loca.lt/api`.
+- **Mặc định**: `IS_PRODUCTION = true` kết nối trực tiếp live server Render `https://football-booking-system-8m77.onrender.com`. Ứng dụng chạy ngay trên điện thoại thật ở bất kỳ mạng Wi-Fi/4G nào mà không cần mở server local.
+- **Phát triển Local**: Đổi `IS_PRODUCTION = false` khi muốn test backend chạy trên máy tính.
 
 ---
 
-## 9. Quy trình từng bước xây dựng App từ đầu (Step-by-Step Development)
+## 9. Hướng dẫn Cài đặt & Chạy ứng dụng
 
-Dưới đây là 7 bước kỹ thuật để tạo dựng toàn bộ dự án `football-mobile-app` từ con số 0:
-
-### Bước 1: Khởi tạo Project Expo SDK mới
-Khởi tạo cấu trúc dự án React Native bằng Expo:
 ```bash
-npx create-expo-app@latest football-mobile-app --template blank
-cd football-mobile-app
-```
-
-### Bước 2: Cài đặt các thư viện phụ thuộc tương thích Expo SDK 58
-Sử dụng `npx expo install` để bảo đảm các phiên bản thư viện Native tương thích hoàn hảo:
-```bash
-# 1. Điều hướng và Quản lý màn hình
-npx expo install @react-navigation/native @react-navigation/bottom-tabs @react-navigation/native-stack react-native-screens react-native-safe-area-context
-
-# 2. Lưu trữ cục bộ & Icon
-npx expo install @react-native-async-storage/async-storage @expo/vector-icons
-
-# 3. HTTP Client gọi REST API
-npm install axios
-```
-
-### Bước 3: Thiết lập Cấu hình IP & Axios Client Interceptors
-- Tạo `src/config.js` định nghĩa `BASE_URL` và `MEDIA_URL`.
-- Tạo `src/api/axiosClient.js`: Cấu hình request interceptor tự động lấy token/user từ `AsyncStorage` và đính kèm `X-User-Role`, `X-User-Id` vào HTTP Headers.
-
-### Bước 4: Xây dựng các Module gọi API Backend
-Tạo các file giao tiếp dữ liệu trong `src/api/`:
-- `authApi.js`: Hàm `loginApi`, `registerApi`.
-- `fieldsApi.js`: Hàm `getFieldsApi`, `getFieldDetailApi`.
-- `bookingsApi.js`: Hàm `getBookingsApi`, `createBookingApi`.
-
-### Bước 5: Tạo State Management toàn cục (`AuthContext.js`)
-- Tạo `src/context/AuthContext.js` sử dụng React Context API.
-- Tự động kiểm tra `AsyncStorage.getItem('user')` khi mở app để khôi phục phiên đăng nhập.
-- Cung cấp hàm `login(userData)` và `logout()` cho toàn bộ cây component.
-
-### Bước 6: Xây dựng Hệ thống Điều hướng (`AppNavigator.js`)
-- Tạo Bottom Tab Navigator với 3 tab chính: **Trang chủ (`HomeScreen`)**, **Lịch đặt (`BookingsScreen`)**, **Tài khoản (`ProfileScreen`)**.
-- Bọc ngoài bằng Native Stack Navigator để hiển thị **Màn hình Đăng nhập (`LoginScreen`)** dạng Modal trượt từ dưới lên (`presentation: 'modal'`).
-
-### Bước 7: Hoàn thiện các Màn hình Giao diện
-- `HomeScreen.js`: Lấy danh sách sân từ `fieldsApi`, tìm kiếm theo tên sân/quận, lọc theo sân 5/7/11.
-- `BookingsScreen.js`: Gọi `bookingsApi`, hiển thị thẻ trận đấu, badge trạng thái, tích hợp `RefreshControl` để kéo làm mới dữ liệu.
-- `ProfileScreen.js`: Hiển thị chi tiết khách hàng, nút đổi tài khoản hoặc đăng xuất.
-- `LoginScreen.js`: Form nhập liệu email/phone + password, gọi `authApi.loginApi` và cập nhật Context.
-
----
-
-## 10. Hướng dẫn cài đặt & Chạy thử nghiệm (Development Mode)
-
-### Bước 1: Khởi động Backend Django
-Mở Terminal tại thư mục `football-booking-system/backend`:
-```bash
-cd "D:\Football  Booking System\football-booking-system\backend"
-python manage.py runserver 0.0.0.0:8000
-```
-
-### Bước 2: Khởi động Mobile App (Expo Metro Bundler)
-Mở Terminal tại thư mục `football-mobile-app`:
-```bash
-cd "D:\football-mobile-app"
+# 1. Cài đặt các gói phụ thuộc
 npm install
-npx expo start
-```
 
-### Bước 3: Trải nghiệm trên thiết bị
-1. **Trên điện thoại thật (Khuyên dùng)**:
-   - Cài app **Expo Go** từ Google Play (Android) hoặc App Store (iOS).
-   - Dùng camera (iOS) hoặc quét mã QR trong app Expo Go (Android) để nạp ứng dụng.
-2. **Trên máy ảo Android**: Bấm phím `a` trên bàn phím Terminal.
-3. **Trên trình duyệt Web**: Bấm phím `w` trên bàn phím Terminal.
+# 2. Khởi chạy Expo Metro Bundler
+npm start
+
+# 3. Mở ứng dụng trên thiết bị
+# - Quét mã QR bằng Expo Go (Android) hoặc Camera mặc định (iOS)
+# - Nhấn phím 'a' để mở trên Máy ảo Android Studio
+# - Nhấn phím 'w' để mở trên Trình duyệt Web
+```
 
 ---
 
-## 11. Hướng dẫn đóng gói & Xuất bản App (Build APK / AAB / iOS)
+## 10. Hướng dẫn Đóng gói Xuất bản App (Build APK / AAB)
 
-Khi muốn đóng gói app thành file cài đặt độc lập (không cần chạy qua Expo Go), sử dụng công cụ **EAS Build (Expo Application Services)**:
+Dự án đã tích hợp sẵn các lệnh đóng gói chuẩn trong `package.json`:
 
-### Bước 1: Cài đặt EAS CLI & Đăng nhập
 ```bash
-npm install -g eas-cli
-eas login
+# 1. Kiểm tra tính toàn vẹn của bundle Hermes bytecode:
+npm run export:android
+
+# 2. Đóng gói file APK cài đặt trực tiếp trên Android:
+npm run build:apk
+# (Sử dụng EAS Cloud: eas build -p android --profile preview)
+
+# 3. Đóng gói file AAB xuất bản lên Google Play Store:
+npm run build:prod
+# (Sử dụng EAS Cloud: eas build -p android --profile production)
+
+# 4. Chẩn đoán kiểm tra dependencies của dự án:
+npm run doctor
 ```
-*(Nếu chưa có tài khoản, đăng ký miễn phí tại [expo.dev](https://expo.dev))*
-
-### Bước 2: Khởi tạo cấu hình EAS Build
-Chạy lệnh khởi tạo file cấu hình:
-```bash
-eas build:configure
-```
-Hệ thống sẽ tạo ra file `eas.json` tại thư mục gốc.
-
-### Bước 3: Cấu hình xuất file APK (Cài trực tiếp trên điện thoại Android)
-Mở file `eas.json` và bổ sung cấu hình `preview` như sau:
-```json
-{
-  "cli": {
-    "version": ">= 16.0.0"
-  },
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal"
-    },
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
-    },
-    "production": {}
-  },
-  "submit": {
-    "production": {}
-  }
-}
-```
-
-### Bước 4: Chạy lệnh đóng gói (Build)
-
-* **Build file APK Android (Cài trực tiếp để test hoặc chia sẻ qua Zalo/Drive)**:
-  ```bash
-  eas build -p android --profile preview
-  ```
-  *Hệ thống Cloud của Expo sẽ tự động biên dịch và trả về link tải file `.apk` cài đặt trực tiếp lên điện thoại.*
-
-* **Build file AAB Android (Để xuất bản lên Google Play Store)**:
-  ```bash
-  eas build -p android --profile production
-  ```
-
-* **Build ứng dụng iOS (IPA / TestFlight)**:
-  ```bash
-  eas build -p ios --profile production
-  ```
-  *(Yêu cầu tài khoản Apple Developer)*
 
 ---
 
-**⚽ Sân Bóng Đá Hải Châu, Đà Nẵng — Quản lý vận hành cụm sân hiệu quả!**
+**⚽ Sân Bóng Hải Châu • Console — Nền tảng điều hành và quản trị cụm sân bóng đá chuyên nghiệp!**

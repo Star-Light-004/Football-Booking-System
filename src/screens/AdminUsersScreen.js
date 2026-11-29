@@ -33,10 +33,10 @@ const ROLE_OPTIONS = [
     { value: 'admin', label: '1. Quản trị viên (Admin)', desc: 'Toàn quyền hệ thống, cấu hình cổng SePay', color: '#b91c1c', bg: '#fee2e2' },
     { value: 'field_owner', label: '2. Chủ sân bóng (Owner)', desc: 'Xem dòng tiền doanh thu, phê duyệt giải', color: '#006b2c', bg: '#dcfce7' },
     { value: 'field_manager', label: '3. Quản lý vận hành (Manager)', desc: 'Điều phối ca đấu, phân công kíp trực', color: '#b45309', bg: '#fef3c7' },
-    { value: 'receptionist', label: '4. Lễ tân tiếp đón (Receptionist)', desc: 'Check-in 1 chạm, đặt quầy walk-in', color: '#0284c7', bg: '#e0f2fe' },
+    { value: 'receptionist', label: '4. Lễ tân tiếp đón (Receptionist)', desc: 'Tiếp đón khách, đặt sân tại quầy', color: '#0284c7', bg: '#e0f2fe' },
     { value: 'cashier', label: '5. Thu ngân thanh toán (Cashier)', desc: 'Đối soát chuyển khoản SePay, xuất bill', color: '#db2777', bg: '#fce7f3' },
     { value: 'service_staff', label: '6. Nhân viên kho F&B (Service)', desc: 'Xuất nhập nước Revive, phát áo bib', color: '#7c3aed', bg: '#ede9fe' },
-    { value: 'cleaner', label: '7. Nhân viên vệ sinh (Cleaner)', desc: 'Checklist 5S mặt cỏ & phòng thay đồ', color: '#0f766e', bg: '#ccfbf1' },
+    { value: 'cleaner', label: '7. Nhân viên vệ sinh (Cleaner)', desc: 'Dọn dẹp mặt cỏ & vệ sinh sân bãi', color: '#0f766e', bg: '#ccfbf1' },
     { value: 'maintenance', label: '8. Kỹ thuật viên (Technician)', desc: 'Sửa chữa dàn đèn LED Philips, mặt cỏ', color: '#c2410c', bg: '#ffedd5' },
     { value: 'customer', label: '9. Khách hàng cầu thủ (Player)', desc: 'Đặt sân online, quét QR Napas 247', color: '#374151', bg: '#f2f4f6' },
 ];

@@ -62,7 +62,7 @@ function MainTabs() {
                 <Tab.Screen
                     name="CleaningTab"
                     component={CleaningScreen}
-                    options={{ tabBarLabel: 'Vệ sinh 5S' }}
+                    options={{ tabBarLabel: 'Vệ sinh sân' }}
                 />
                 <Tab.Screen
                     name="MaintenanceTab"

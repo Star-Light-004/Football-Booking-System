@@ -12,7 +12,8 @@ import {
     RefreshControl,
     SafeAreaView,
     Linking,
-    Platform
+    Platform,
+    Share
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -47,6 +48,262 @@ const getSlotStartMinutes = (timeStr) => {
     return 9999;
 };
 
+// Dữ liệu mẫu khởi tạo lịch sử dọn dẹp đa ngày (Hôm nay, Tuần này, Tháng này) - Chuẩn Web CleaningStatsPanel
+export const generateSeedCleaningHistory = (fieldList = []) => {
+    const todayStr = new Date().toLocaleDateString('en-CA');
+    const now = new Date();
+
+    const getOffsetDateStr = (daysAgo) => {
+        const target = new Date(now);
+        target.setDate(target.getDate() - daysAgo);
+        return target.toLocaleDateString('en-CA');
+    };
+
+    const getFieldInfo = (idx) => {
+        if (fieldList && fieldList.length > 0) {
+            const f = fieldList[idx % fieldList.length];
+            return {
+                name: f.field_name,
+                type: f.field_type || 'Sân cỏ nhân tạo',
+            };
+        }
+        const defaults = [
+            { name: 'Sân bóng đá Duy Tân', type: '5 vs 5' },
+            { name: 'Sân bóng đá Chuyên Việt', type: '5 vs 5' },
+            { name: 'Sân Bóng An Phúc', type: '7 vs 7' },
+            { name: 'Sân Bóng Paracel - Quang Nguyễn', type: '7 vs 7' },
+            { name: 'Sân Bóng Trang Hoàng', type: '11 vs 11' },
+            { name: 'Sân bóng đá Trưng Vương - BK8', type: '11 vs 11' },
+        ];
+        return defaults[idx % defaults.length];
+    };
+
+    const f0 = getFieldInfo(0);
+    const f1 = getFieldInfo(1);
+    const f2 = getFieldInfo(2);
+    const f3 = getFieldInfo(3);
+    const f4 = getFieldInfo(4);
+    const f5 = getFieldInfo(5);
+
+    return [
+        // ── HÔM NAY ──
+        {
+            id: 'cl_seed_1',
+            fieldName: f0.name,
+            fieldType: f0.type,
+            date: todayStr,
+            slotTime: '17:00 - 18:00',
+            completedAt: '18:05',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Quét sạch vỏ chai nhựa ở ghế chờ, thu gom 2 bóng cho thuê, mặt cỏ sạch sẽ.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_2',
+            fieldName: f1.name,
+            fieldType: f1.type,
+            date: todayStr,
+            slotTime: '16:00 - 17:00',
+            completedAt: '17:12',
+            cleanerName: 'Trần Thị Mai',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Dọn rác hàng ghế chờ, kiểm tra lưới khung thành và móc neo an toàn.',
+            lostItemReported: true,
+        },
+        {
+            id: 'cl_seed_3',
+            fieldName: f2.name,
+            fieldType: f2.type,
+            date: todayStr,
+            slotTime: '15:30 - 16:30',
+            completedAt: '16:40',
+            cleanerName: 'Lê Quốc Bảo',
+            type: 'urgent',
+            reportedBy: 'Nguyễn Quản Trị',
+            reason: 'Quản lý đặt sân báo khẩn cấp',
+            notes: 'Khách làm đổ nước giải khát ở đường biên, đã lau khô và xịt khử khuẩn mặt sân.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_4',
+            fieldName: f3.name,
+            fieldType: f3.type,
+            date: todayStr,
+            slotTime: '14:00 - 15:00',
+            completedAt: '15:08',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'match',
+            reportedBy: 'Hệ thống tự động',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Thu gom áo bib thuê, quét dọn rác khu vực kỹ thuật hai đội.',
+            lostItemReported: false,
+        },
+
+        // ── TUẦN NÀY (Các ngày trước) ──
+        {
+            id: 'cl_seed_5',
+            fieldName: f4.name,
+            fieldType: f4.type,
+            date: getOffsetDateStr(1),
+            slotTime: '19:00 - 20:30',
+            completedAt: '20:45',
+            cleanerName: 'Trần Thị Mai',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Trận giao hữu kết thúc',
+            notes: 'Kiểm tra lưới khung thành 11m, dọn sạch 4 thùng rác quanh sân cỏ.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_6',
+            fieldName: f5.name,
+            fieldType: f5.type,
+            date: getOffsetDateStr(2),
+            slotTime: '17:30 - 19:00',
+            completedAt: '19:15',
+            cleanerName: 'Lê Quốc Bảo',
+            type: 'match',
+            reportedBy: 'Hệ thống tự động',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Rà soát dị vật an toàn, nhặt đinh ghim bảng số trên mặt cỏ nhân tạo.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_7',
+            fieldName: f0.name,
+            fieldType: f0.type,
+            date: getOffsetDateStr(2),
+            slotTime: '20:00 - 21:00',
+            completedAt: '21:10',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'urgent',
+            reportedBy: 'Trần Quản Lý',
+            reason: 'Quản lý đặt sân báo khẩn cấp',
+            notes: 'Khách để lại nhiều rác sau giải mini, tập kết 3 túi rác ra khu xử lý.',
+            lostItemReported: true,
+        },
+        {
+            id: 'cl_seed_8',
+            fieldName: f1.name,
+            fieldType: f1.type,
+            date: getOffsetDateStr(3),
+            slotTime: '18:00 - 19:00',
+            completedAt: '19:10',
+            cleanerName: 'Trần Thị Mai',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Thu dọn rác khu vực khán đài phụ, kiểm tra hệ thống thoát nước.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_9',
+            fieldName: f2.name,
+            fieldType: f2.type,
+            date: getOffsetDateStr(4),
+            slotTime: '16:00 - 17:00',
+            completedAt: '17:05',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'match',
+            reportedBy: 'Hệ thống tự động',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Vệ sinh sạch sẽ sau ca tập chiều, trả bóng vào phòng dụng cụ.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_10',
+            fieldName: f3.name,
+            fieldType: f3.type,
+            date: getOffsetDateStr(5),
+            slotTime: '17:30 - 19:00',
+            completedAt: '19:20',
+            cleanerName: 'Lê Quốc Bảo',
+            type: 'urgent',
+            reportedBy: 'Lễ tân',
+            reason: 'Yêu cầu dọn khẩn cấp',
+            notes: 'Thu dọn vỏ bóng gãy và băng dán cơ của cầu thủ sau trận giao lưu.',
+            lostItemReported: false,
+        },
+
+        // ── THÁNG NÀY (Tuần trước) ──
+        {
+            id: 'cl_seed_11',
+            fieldName: f4.name,
+            fieldType: f4.type,
+            date: getOffsetDateStr(8),
+            slotTime: '18:30 - 20:00',
+            completedAt: '20:15',
+            cleanerName: 'Trần Thị Mai',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Dọn sạch khu vực kỹ thuật hai đội, lau bảng tỉ số điện tử.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_12',
+            fieldName: f0.name,
+            fieldType: f0.type,
+            date: getOffsetDateStr(10),
+            slotTime: '17:00 - 18:00',
+            completedAt: '18:10',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'urgent',
+            reportedBy: 'Admin',
+            reason: 'Quản lý đặt sân báo khẩn cấp',
+            notes: 'Dọn chai thủy tinh vỡ cạnh rào chắn an toàn phía sau gôn.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_13',
+            fieldName: f2.name,
+            fieldType: f2.type,
+            date: getOffsetDateStr(12),
+            slotTime: '19:00 - 20:30',
+            completedAt: '20:45',
+            cleanerName: 'Trần Thị Mai',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Thu gom áo bib thuê, quét dọn ghế chờ của khán giả.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_14',
+            fieldName: f1.name,
+            fieldType: f1.type,
+            date: getOffsetDateStr(15),
+            slotTime: '16:00 - 17:00',
+            completedAt: '17:15',
+            cleanerName: 'Nguyễn Văn Hùng',
+            type: 'match',
+            reportedBy: 'Hệ thống tự động',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Vệ sinh đường biên, thay túi đựng rác mới tại các cột góc.',
+            lostItemReported: false,
+        },
+        {
+            id: 'cl_seed_15',
+            fieldName: f5.name,
+            fieldType: f5.type,
+            date: getOffsetDateStr(18),
+            slotTime: '16:30 - 18:00',
+            completedAt: '18:15',
+            cleanerName: 'Lê Quốc Bảo',
+            type: 'match',
+            reportedBy: 'Quản lý đặt sân',
+            reason: 'Ca đá hoàn thành',
+            notes: 'Kiểm tra mặt cỏ, bảo dưỡng rãnh thoát nước sau mưa nhẹ.',
+            lostItemReported: false,
+        },
+    ];
+};
+
 export default function CleaningScreen({ navigation }) {
     const { user } = useContext(AuthContext);
     const [fields, setFields] = useState([]);
@@ -57,11 +314,23 @@ export default function CleaningScreen({ navigation }) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState('all'); // 'all' | 'urgent' | 'lost_found' | 'stats'
+
+    // Tab chính (Segmented Tab Bar như trang Bảo trì thiết bị):
+    // "board": Sân & Ca Dọn | "stats": Thống Kê Ca Vệ Sinh
+    const [activeMainTab, setActiveMainTab] = useState('board');
+
+    // Sub-filter trong Tab Sân & Ca Dọn: 'all' | 'urgent' | 'lost_found'
+    const [boardSubTab, setBoardSubTab] = useState('all');
 
     // Sub-filter trong Tab Đồ khách bỏ quên
     const [lostFilterStatus, setLostFilterStatus] = useState('all'); // 'all' | 'pending' | 'returned'
     const [lostSearchQuery, setLostSearchQuery] = useState('');
+
+    // Thống kê ca vệ sinh (Tab 2)
+    const [statsRange, setStatsRange] = useState('day'); // 'day' | 'week' | 'month' | 'all'
+    const [statsFieldFilter, setStatsFieldFilter] = useState('all');
+    const [showFieldSelectModal, setShowFieldSelectModal] = useState(false);
+    const [cleaningHistory, setCleaningHistory] = useState([]);
 
     // Modal 1: Xem chi tiết sân (Detail Modal)
     const [showDetailModal, setShowDetailModal] = useState(false);
@@ -398,6 +667,26 @@ export default function CleaningScreen({ navigation }) {
                 } catch { }
             }
             setLostFoundItems(lostList);
+
+            // 6. Lịch sử thống kê ca dọn đa ngày (pitch_cleaning_history)
+            let historyList = [];
+            try {
+                const savedHistoryStr = await AsyncStorage.getItem(HISTORY_KEY);
+                if (savedHistoryStr) {
+                    const parsed = JSON.parse(savedHistoryStr);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        historyList = parsed;
+                    }
+                }
+            } catch {}
+
+            if (historyList.length === 0) {
+                historyList = generateSeedCleaningHistory(fieldList);
+                try {
+                    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(historyList));
+                } catch {}
+            }
+            setCleaningHistory(historyList);
         } catch (err) {
             console.warn('Lỗi tải dữ liệu vệ sinh sân:', err.message);
         } finally {
@@ -683,6 +972,25 @@ export default function CleaningScreen({ navigation }) {
         };
         setCleaningLogs([newLog, ...cleaningLogs]);
         await AsyncStorage.setItem(LOGS_KEY, JSON.stringify([newLog, ...cleaningLogs]));
+
+        // Thêm vào lịch sử ca dọn để cập nhật tức thì tab Thống kê ca vệ sinh
+        const histItem = {
+            id: `cl_act_${Date.now()}`,
+            fieldName: fieldName,
+            fieldType: sched.fieldType || 'Sân cỏ nhân tạo',
+            date: todayStr,
+            slotTime: slotTime,
+            completedAt: nowTimeStr,
+            cleanerName: user?.full_name || 'Nhân viên vệ sinh',
+            type: isUrgent ? 'urgent' : 'match',
+            reportedBy: user?.full_name || 'Nhân viên dọn dẹp',
+            reason: sessionItem.reason,
+            notes: `Đã dọn dẹp sạch sẽ chuẩn bị đón ca ${slotTime}.`,
+            lostItemReported: false,
+        };
+        const nextHistory = [histItem, ...cleaningHistory];
+        setCleaningHistory(nextHistory);
+        await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
 
         // 1. Dọn sân xong KHÔNG tự ý đổi trạng thái đơn đặt sân của khách sang 'Completed'
         // (Đơn chỉ hoàn thành khi khách đá xong hoặc do Quản lý/Lễ tân xác nhận)
@@ -1041,10 +1349,10 @@ export default function CleaningScreen({ navigation }) {
             const s = cleaningStatus[f.id] || cleaningStatus[f.field_name];
             const status = s?.status || 'clean';
 
-            if (activeTab === 'urgent') return status === 'needs_clean';
+            if (boardSubTab === 'urgent') return status === 'needs_clean';
             return true;
         });
-    }, [fields, cleaningStatus, searchQuery, activeTab]);
+    }, [fields, cleaningStatus, searchQuery, boardSubTab]);
 
     // Filter Lost Items in tab 'lost_found'
     const filteredLostItems = useMemo(() => {
@@ -1067,6 +1375,175 @@ export default function CleaningScreen({ navigation }) {
         });
     }, [lostFoundItems, lostFilterStatus, lostSearchQuery]);
 
+    // ── TÍNH TOÁN DỮ LIỆU PHỤC VỤ TAB THỐNG KÊ CA VỆ SINH (Chuẩn Web CleaningStatsPanel) ──
+    const todayISO = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
+    const nowTime = useMemo(() => new Date(), []);
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    // Format ngày kiểu Việt Nam DD/MM/YYYY
+    const formatVN = (d) => {
+        if (!d) return '';
+        const p = String(d).slice(0, 10).split('-');
+        return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d;
+    };
+
+    // Kết hợp cả cleaningHistory (lịch sử nhiều ngày) và cleaningLogs (từ backend DB hôm nay)
+    const combinedHistory = useMemo(() => {
+        const list = [...cleaningHistory];
+        const existingIds = new Set(list.map((h) => String(h.id)));
+        cleaningLogs.forEach((log) => {
+            const logId = `db_${log.id}`;
+            if (!existingIds.has(logId) && !existingIds.has(String(log.id))) {
+                list.unshift({
+                    id: logId,
+                    fieldName: log.fieldName || 'Sân bóng',
+                    fieldType: 'Sân cỏ',
+                    date: log.rawDate || todayISO,
+                    slotTime: log.slotTime || log.time || 'Ca hôm nay',
+                    completedAt: log.time || 'Vừa xong',
+                    cleanerName: log.cleaner || 'Nhân viên vệ sinh',
+                    type: (log.statusText && (log.statusText.includes('khẩn cấp') || log.statusText.includes('gấp'))) ? 'urgent' : 'match',
+                    reportedBy: 'Hệ thống DB',
+                    reason: log.statusText || 'Đã dọn xong',
+                    notes: log.statusText || 'Đã hoàn tất dọn dẹp.',
+                    lostItemReported: false,
+                });
+            }
+        });
+        return list;
+    }, [cleaningHistory, cleaningLogs, todayISO]);
+
+    // Lọc lịch sử theo khoảng thời gian: Hôm nay / Tuần này / Tháng này / Tất cả
+    const dateFilteredHistory = useMemo(() => {
+        return combinedHistory.filter((item) => {
+            if (!item.date) return false;
+            const itemDateStr = String(item.date).slice(0, 10);
+            if (statsRange === 'day') {
+                return itemDateStr === todayISO;
+            }
+            if (statsRange === 'week') {
+                const itemDate = new Date(itemDateStr);
+                const diffDays = Math.floor((nowTime - itemDate) / dayMs);
+                return diffDays >= 0 && diffDays <= 7;
+            }
+            if (statsRange === 'month') {
+                return itemDateStr.slice(0, 7) === todayISO.slice(0, 7);
+            }
+            return true;
+        });
+    }, [combinedHistory, statsRange, todayISO, nowTime]);
+
+    // Lọc tiếp theo sân bóng nếu có chọn
+    const filteredHistory = useMemo(() => {
+        return dateFilteredHistory.filter((item) => {
+            if (statsFieldFilter === 'all') return true;
+            return (
+                String(item.fieldName || '').toLowerCase().trim() ===
+                String(statsFieldFilter).toLowerCase().trim()
+            );
+        });
+    }, [dateFilteredHistory, statsFieldFilter]);
+
+    // KPIs
+    const totalCleaned = filteredHistory.length;
+    const routineCleaned = filteredHistory.filter((h) => h.type === 'match').length;
+    const urgentCleaned = filteredHistory.filter((h) => h.type === 'urgent').length;
+    const routinePercent = totalCleaned > 0 ? Math.round((routineCleaned / totalCleaned) * 100) : 0;
+
+    // Đồ khách bỏ quên trong kỳ
+    const periodLostItems = useMemo(() => {
+        return lostFoundItems.filter((item) => {
+            if (!item.bookingDate && !item.booking_date) return true;
+            const dStr = String(item.bookingDate || item.booking_date).slice(0, 10);
+            if (statsRange === 'day') return dStr === todayISO;
+            if (statsRange === 'week') {
+                const diff = Math.floor((nowTime - new Date(dStr)) / dayMs);
+                return diff >= 0 && diff <= 7;
+            }
+            if (statsRange === 'month') return dStr.slice(0, 7) === todayISO.slice(0, 7);
+            return true;
+        }).filter((item) => {
+            if (statsFieldFilter === 'all') return true;
+            return (
+                String(item.fieldName || item.field_name || '').toLowerCase().trim() ===
+                String(statsFieldFilter).toLowerCase().trim()
+            );
+        });
+    }, [lostFoundItems, statsRange, statsFieldFilter, todayISO, nowTime]);
+
+    // Tiêu đề khoảng thời gian hiển thị
+    const rangeTitle =
+        statsRange === 'day'
+            ? `Hôm nay (${formatVN(todayISO)})`
+            : statsRange === 'week'
+                ? '7 ngày gần nhất (Tuần này)'
+                : statsRange === 'month'
+                    ? `Tháng ${nowTime.getMonth() + 1}/${nowTime.getFullYear()}`
+                    : 'Tất cả các ngày';
+
+    // Thống kê theo từng sân bóng
+    const pitchStats = useMemo(() => {
+        return fields.map((field) => {
+            const fHistory = dateFilteredHistory.filter(
+                (h) =>
+                    String(h.fieldName || '').toLowerCase().trim() ===
+                    String(field.field_name || '').toLowerCase().trim()
+            );
+            const fTotal = fHistory.length;
+            const fRoutine = fHistory.filter((h) => h.type === 'match').length;
+            const fUrgent = fHistory.filter((h) => h.type === 'urgent').length;
+            const latest = fHistory[0] || null;
+            const curStatus = cleaningStatus[field.id] || cleaningStatus[field.field_name] || {};
+            const isClean = !curStatus.status || curStatus.status === 'clean';
+
+            const currentMins = nowTime.getHours() * 60 + nowTime.getMinutes();
+            const isOngoingNow = bookings.some((b) => {
+                const matchName =
+                    String(b.field || '').toLowerCase().trim() === String(field.field_name || '').toLowerCase().trim() ||
+                    String(b.field_id || '') === String(field.id);
+                const isToday = String(b.date || b.booking_date || '').slice(0, 10) === todayISO;
+                const statusLower = String(b.status || '').toLowerCase();
+                if (!matchName || !isToday || statusLower === 'cancelled' || statusLower === 'completed') return false;
+                const timeParts = String(b.time || '').split('-');
+                if (timeParts.length < 2) return false;
+                const startMatch = timeParts[0].trim().match(/^(\d{1,2}):(\d{2})/);
+                const endMatch = timeParts[1].trim().match(/^(\d{1,2}):(\d{2})/);
+                if (!startMatch || !endMatch) return false;
+                const startMins = parseInt(startMatch[1], 10) * 60 + parseInt(startMatch[2], 10);
+                const endMins = parseInt(endMatch[1], 10) * 60 + parseInt(endMatch[2], 10);
+                return currentMins >= startMins && currentMins < endMins;
+            });
+
+            return {
+                field,
+                total: fTotal,
+                routine: fRoutine,
+                urgent: fUrgent,
+                latest,
+                isClean,
+                isOngoingNow,
+                curStatus,
+                percentage: totalCleaned > 0 ? Math.round((fTotal / totalCleaned) * 100) : 0,
+            };
+        });
+    }, [fields, dateFilteredHistory, cleaningStatus, bookings, todayISO, nowTime, totalCleaned]);
+
+    // Chia sẻ báo cáo thống kê
+    const handleShareStats = async () => {
+        const report = `BÁO CÁO NĂNG SUẤT VỆ SINH SÂN BÓNG
+Kỳ báo cáo: ${rangeTitle}
+Sân lọc: ${statsFieldFilter === 'all' ? `Tất cả ${fields.length} sân` : statsFieldFilter}
+-----------------------------
+Tổng ca đã hoàn thành: ${totalCleaned} ca dọn
+Định kỳ đón khách: ${routineCleaned} ca (${routinePercent}%)
+Yêu cầu khẩn cấp: ${urgentCleaned} ca
+Đồ khách để quên: ${periodLostItems.length} món đồ
+Sân sạch sẽ hiện tại: ${cleanCount}/${fields.length} sân`;
+        try {
+            await Share.share({ message: report, title: 'Báo cáo năng suất vệ sinh sân bóng' });
+        } catch {}
+    };
+
     return (
         <SafeAreaView style={styles.safeArea}>
             {/* Top Bar */}
@@ -1075,480 +1552,854 @@ export default function CleaningScreen({ navigation }) {
                     <TouchableOpacity
                         style={styles.iconCircleBtn}
                         onPress={() => {
-                            if (navigation.canGoBack()) navigation.goBack();
-                            else navigation.navigate('AdminDashboard');
+                            if (navigation && navigation.canGoBack()) navigation.goBack();
+                            else if (navigation) navigation.navigate('AdminDashboard');
                         }}
                     >
                         <Ionicons name="arrow-back" size={20} color="#111827" />
                     </TouchableOpacity>
                     <View style={{ marginLeft: 10 }}>
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › VỆ SINH & DỌN DẸP SÂN</Text>
-                        <Text style={styles.topBarTitle}>Quản lý Vệ sinh Sân bãi</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Text style={styles.topBarTitle}>Quản lý Vệ sinh Sân bãi</Text>
+                            <View style={styles.proPill}>
+                                <Text style={styles.proPillText}>PRO</Text>
+                            </View>
+                        </View>
                     </View>
+                </View>
+
+                <View style={styles.topBarRight}>
+                    <TouchableOpacity
+                        style={styles.refreshBtn}
+                        onPress={onRefresh}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="refresh" size={18} color="#006b2c" />
+                    </TouchableOpacity>
                 </View>
             </View>
 
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                showsVerticalScrollIndicator={false}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
-            >
-                {/* 3 KPI STAT CARDS (Web lines 927-960) */}
-                <View style={styles.statsGrid}>
-                    {/* Thẻ 1: Sân sạch sẽ */}
-                    <View style={styles.statCard}>
-                        <View style={styles.statCardHeader}>
-                            <View style={[styles.statIcon, { backgroundColor: '#dcfce7' }]}>
-                                <Ionicons name="checkmark-circle" size={18} color="#15803d" />
-                            </View>
-                            <View style={styles.statBadgeGreen}>
-                                <Text style={styles.statBadgeGreenText}>Sẵn sàng đón khách</Text>
-                            </View>
+            {/* Main Tabs Segmented Control: Sân & Ca Dọn | Thống Kê Ca Vệ Sinh (Chuẩn như trang Quản lý Bảo Trì Sân) */}
+            <View style={styles.tabContainer}>
+                <TouchableOpacity
+                    style={[styles.tabButton, activeMainTab === 'board' && styles.tabButtonActive]}
+                    onPress={() => setActiveMainTab('board')}
+                    activeOpacity={0.8}
+                >
+                    <Ionicons
+                        name="sparkles-outline"
+                        size={17}
+                        color={activeMainTab === 'board' ? '#006b2c' : '#64748b'}
+                    />
+                    <Text
+                        style={[
+                            styles.tabButtonText,
+                            activeMainTab === 'board' && styles.tabButtonTextActive
+                        ]}
+                    >
+                        Sân & Ca Dọn
+                    </Text>
+                    {needsCleanCount > 0 && (
+                        <View style={styles.tabBadge}>
+                            <Text style={styles.tabBadgeText}>{needsCleanCount}</Text>
                         </View>
-                        <Text style={styles.statLabel}>Sân sạch sẽ</Text>
-                        <Text style={styles.statValue}>
-                            {cleanCount} <Text style={styles.statUnit}>/ {fields.length} sân</Text>
-                        </Text>
-                    </View>
+                    )}
+                </TouchableOpacity>
 
-                    {/* Thẻ 2: Ca đã dọn thành công trong ngày */}
-                    <View style={styles.statCard}>
-                        <View style={styles.statCardHeader}>
-                            <View style={[styles.statIcon, { backgroundColor: '#dcfce7' }]}>
-                                <Ionicons name="checkbox" size={18} color="#15803d" />
-                            </View>
-                            <View style={styles.statBadgeGreen}>
-                                <Text style={styles.statBadgeGreenText}>Đã hoàn thành</Text>
-                            </View>
-                        </View>
-                        <Text style={styles.statLabel}>Ca đã dọn thành công trong ngày</Text>
-                        <Text style={styles.statValue}>
-                            {cleanedMatchesTodayCount} <Text style={styles.statUnit}>ca</Text>
-                        </Text>
-                    </View>
+                <TouchableOpacity
+                    style={[styles.tabButton, activeMainTab === 'stats' && styles.tabButtonActive]}
+                    onPress={() => setActiveMainTab('stats')}
+                    activeOpacity={0.8}
+                >
+                    <Ionicons
+                        name="bar-chart-outline"
+                        size={17}
+                        color={activeMainTab === 'stats' ? '#006b2c' : '#64748b'}
+                    />
+                    <Text
+                        style={[
+                            styles.tabButtonText,
+                            activeMainTab === 'stats' && styles.tabButtonTextActive
+                        ]}
+                    >
+                        Thống Kê Ca Vệ Sinh
+                    </Text>
+                </TouchableOpacity>
+            </View>
 
-                    {/* Thẻ 3: Chờ dọn sau ca */}
-                    <View style={[styles.statCard, { width: '100%' }]}>
-                        <View style={styles.statCardHeader}>
-                            <View style={[styles.statIcon, { backgroundColor: '#fee2e2' }]}>
-                                <Ionicons name="alert-circle" size={18} color="#b91c1c" />
+            {/* Nội dung theo Tab chính */}
+            {activeMainTab === 'board' ? (
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
+                >
+                    {/* 3 KPI STAT CARDS (Web lines 927-960) */}
+                    <View style={styles.statsGrid}>
+                        {/* Thẻ 1: Sân sạch sẽ */}
+                        <View style={styles.statCard}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#dcfce7' }]}>
+                                    <Ionicons name="checkmark-circle" size={18} color="#15803d" />
+                                </View>
+                                <View style={styles.statBadgeGreen}>
+                                    <Text style={styles.statBadgeGreenText}>Sẵn sàng đón khách</Text>
+                                </View>
                             </View>
-                            <View style={styles.statBadgeRed}>
-                                <Text style={styles.statBadgeRedText}>Cần dọn ngay</Text>
-                            </View>
-                        </View>
-                        <Text style={styles.statLabel}>Chờ dọn sau ca</Text>
-                        <Text style={styles.statValue}>
-                            {needsCleanCount} <Text style={styles.statUnit}>sân</Text>
-                        </Text>
-                    </View>
-                </View>
-
-                {/* 4 TABS CHÍNH: WRAP FOR MOBILE */}
-                <View style={styles.tabsWrap}>
-                    {[
-                        { key: 'all', label: `Tất cả sân (${fields.length})` },
-                        { key: 'urgent', label: `Cần dọn gấp (${needsCleanCount})` },
-                        { key: 'lost_found', label: `Đồ khách bỏ quên (${pendingLostCount})` },
-                        { key: 'stats', label: 'Thống kê ca dọn' },
-                    ].map((tab) => {
-                        const isSel = activeTab === tab.key;
-                        return (
-                            <TouchableOpacity
-                                key={tab.key}
-                                style={[styles.tabBtn, isSel && styles.tabBtnActive]}
-                                onPress={() => setActiveTab(tab.key)}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={[styles.tabBtnText, isSel && styles.tabBtnTextActive]}>
-                                    {tab.label}
-                                </Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-
-                {/* SEARCH BAR (Khi ở tab sân) */}
-                {activeTab !== 'stats' && activeTab !== 'lost_found' && (
-                    <View style={styles.searchBox}>
-                        <Ionicons name="search" size={16} color="#94a3b8" />
-                        <TextInput
-                            style={styles.searchInput}
-                            placeholder="Tìm kiếm sân bóng theo tên..."
-                            value={searchQuery}
-                            onChangeText={setSearchQuery}
-                            placeholderTextColor="#94a3b8"
-                        />
-                        {searchQuery.length > 0 && (
-                            <TouchableOpacity onPress={() => setSearchQuery('')}>
-                                <Ionicons name="close-circle" size={16} color="#94a3b8" />
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                )}
-
-                {/* LOADING */}
-                {loading ? (
-                    <View style={styles.centerBox}>
-                        <ActivityIndicator size="large" color="#006b2c" />
-                        <Text style={{ marginTop: 10, color: '#6b7280', fontSize: 13 }}>Đang tải trạng thái sân bóng...</Text>
-                    </View>
-                ) : activeTab === 'lost_found' ? (
-                    /* ── TAB 3: ĐỒ KHÁCH BỎ QUÊN (LOST & FOUND - DỮ LIỆU THỰC TẾ CƠ SỞ DỮ LIỆU) ── */
-                    <View style={styles.lostContainer}>
-                        {/* Header Panel */}
-                        <View style={styles.lostPanelHeader}>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.lostPanelTitle}>Danh sách đồ khách để quên trên sân bóng (Lost & Found)</Text>
-                                <Text style={styles.lostPanelSub}>
-                                    Ghi nhận từ nhân viên dọn dẹp sau ca đá. Lễ tân liên hệ người đặt sân để bàn giao lại đồ thất lạc.
-                                </Text>
-                            </View>
-                            <TouchableOpacity
-                                style={styles.addLostBtn}
-                                onPress={() => openLostModal(fields[0])}
-                                activeOpacity={0.85}
-                            >
-                                <Ionicons name="add" size={16} color="#ffffff" />
-                                <Text style={styles.addLostBtnText}>Ghi nhận đồ mới</Text>
-                            </TouchableOpacity>
+                            <Text style={styles.statLabel}>Sân sạch sẽ</Text>
+                            <Text style={styles.statValue}>
+                                {cleanCount} <Text style={styles.statUnit}>/ {fields.length} sân</Text>
+                            </Text>
                         </View>
 
-                        {/* Search & Sub-Filter Bar */}
-                        <View style={styles.lostSearchFilterBox}>
-                            <View style={styles.lostSearchInner}>
-                                <Ionicons name="search" size={15} color="#94a3b8" />
-                                <TextInput
-                                    style={styles.lostSearchInput}
-                                    placeholder="Tìm theo tên đồ, vị trí, tên khách, ngày, sân..."
-                                    value={lostSearchQuery}
-                                    onChangeText={setLostSearchQuery}
-                                    placeholderTextColor="#94a3b8"
-                                />
-                                {lostSearchQuery.length > 0 && (
-                                    <TouchableOpacity onPress={() => setLostSearchQuery('')}>
-                                        <Ionicons name="close-circle" size={15} color="#94a3b8" />
-                                    </TouchableOpacity>
-                                )}
+                        {/* Thẻ 2: Ca đã dọn thành công trong ngày */}
+                        <View style={styles.statCard}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#dcfce7' }]}>
+                                    <Ionicons name="checkbox" size={18} color="#15803d" />
+                                </View>
+                                <View style={styles.statBadgeGreen}>
+                                    <Text style={styles.statBadgeGreenText}>Đã hoàn thành</Text>
+                                </View>
+                            </View>
+                            <Text style={styles.statLabel}>Ca đã dọn thành công</Text>
+                            <Text style={styles.statValue}>
+                                {cleanedMatchesTodayCount} <Text style={styles.statUnit}>ca</Text>
+                            </Text>
+                        </View>
+
+                        {/* Thẻ 3: Chờ dọn sau ca */}
+                        <View style={[styles.statCard, { width: '100%' }]}>
+                            <View style={styles.statCardHeader}>
+                                <View style={[styles.statIcon, { backgroundColor: '#fee2e2' }]}>
+                                    <Ionicons name="alert-circle" size={18} color="#b91c1c" />
+                                </View>
+                                <View style={styles.statBadgeRed}>
+                                    <Text style={styles.statBadgeRedText}>Cần dọn ngay</Text>
+                                </View>
+                            </View>
+                            <Text style={styles.statLabel}>Chờ dọn sau ca</Text>
+                            <Text style={styles.statValue}>
+                                {needsCleanCount} <Text style={styles.statUnit}>sân</Text>
+                            </Text>
+                        </View>
+                    </View>
+
+                    {/* 3 SUB-TABS: WRAP FOR MOBILE */}
+                    <View style={styles.tabsWrap}>
+                        {[
+                            { key: 'all', label: `Tất cả sân (${fields.length})` },
+                            { key: 'urgent', label: `Cần dọn gấp (${needsCleanCount})` },
+                            { key: 'lost_found', label: `Đồ khách bỏ quên (${pendingLostCount})` },
+                        ].map((tab) => {
+                            const isSel = boardSubTab === tab.key;
+                            return (
+                                <TouchableOpacity
+                                    key={tab.key}
+                                    style={[styles.tabBtn, isSel && styles.tabBtnActive]}
+                                    onPress={() => setBoardSubTab(tab.key)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={[styles.tabBtnText, isSel && styles.tabBtnTextActive]}>
+                                        {tab.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+
+                    {/* SEARCH BAR (Khi ở tab sân) */}
+                    {boardSubTab !== 'lost_found' && (
+                        <View style={styles.searchBox}>
+                            <Ionicons name="search" size={16} color="#94a3b8" />
+                            <TextInput
+                                style={styles.searchInput}
+                                placeholder="Tìm kiếm sân bóng theo tên..."
+                                value={searchQuery}
+                                onChangeText={setSearchQuery}
+                                placeholderTextColor="#94a3b8"
+                            />
+                            {searchQuery.length > 0 && (
+                                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                                    <Ionicons name="close-circle" size={16} color="#94a3b8" />
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                    )}
+
+                    {/* LOADING */}
+                    {loading ? (
+                        <View style={styles.centerBox}>
+                            <ActivityIndicator size="large" color="#006b2c" />
+                            <Text style={{ marginTop: 10, color: '#6b7280', fontSize: 13 }}>Đang tải trạng thái sân bóng...</Text>
+                        </View>
+                    ) : boardSubTab === 'lost_found' ? (
+                        /* ── SUB-TAB: ĐỒ KHÁCH BỎ QUÊN (LOST & FOUND - DỮ LIỆU THỰC TẾ CƠ SỞ DỮ LIỆU) ── */
+                        <View style={styles.lostContainer}>
+                            {/* Header Panel */}
+                            <View style={styles.lostPanelHeader}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.lostPanelTitle}>Danh sách đồ khách để quên trên sân bóng (Lost & Found)</Text>
+                                    <Text style={styles.lostPanelSub}>
+                                        Ghi nhận từ nhân viên dọn dẹp sau ca đá. Lễ tân liên hệ người đặt sân để bàn giao lại đồ thất lạc.
+                                    </Text>
+                                </View>
+                                <TouchableOpacity
+                                    style={styles.addLostBtn}
+                                    onPress={() => openLostModal(fields[0])}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="add" size={16} color="#ffffff" />
+                                    <Text style={styles.addLostBtnText}>Ghi nhận đồ mới</Text>
+                                </TouchableOpacity>
                             </View>
 
-                            {/* Sub-tabs: Tất cả / Chờ trả khách / Đã trả khách */}
-                            <View style={styles.subTabsRow}>
-                                {[
-                                    { key: 'all', label: `Tất cả (${lostFoundItems.length})` },
-                                    { key: 'pending', label: `Chờ trả khách (${pendingLostCount})` },
-                                    { key: 'returned', label: `Đã trả khách (${returnedLostCount})` },
-                                ].map((sub) => {
-                                    const isSubSel = lostFilterStatus === sub.key;
-                                    return (
-                                        <TouchableOpacity
-                                            key={sub.key}
-                                            style={[styles.subTabItem, isSubSel && styles.subTabItemActive]}
-                                            onPress={() => setLostFilterStatus(sub.key)}
-                                        >
-                                            <Text style={[styles.subTabText, isSubSel && styles.subTabTextActive]}>
-                                                {sub.label}
-                                            </Text>
+                            {/* Search & Sub-Filter Bar */}
+                            <View style={styles.lostSearchFilterBox}>
+                                <View style={styles.lostSearchInner}>
+                                    <Ionicons name="search" size={15} color="#94a3b8" />
+                                    <TextInput
+                                        style={styles.lostSearchInput}
+                                        placeholder="Tìm theo tên đồ, vị trí, tên khách, ngày, sân..."
+                                        value={lostSearchQuery}
+                                        onChangeText={setLostSearchQuery}
+                                        placeholderTextColor="#94a3b8"
+                                    />
+                                    {lostSearchQuery.length > 0 && (
+                                        <TouchableOpacity onPress={() => setLostSearchQuery('')}>
+                                            <Ionicons name="close-circle" size={15} color="#94a3b8" />
                                         </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-                        </View>
+                                    )}
+                                </View>
 
-                        {/* Danh sách đồ thất lạc thực tế */}
-                        {filteredLostItems.length === 0 ? (
-                            <View style={styles.emptyCardBox}>
-                                <Ionicons name="bag-check-outline" size={38} color="#94a3b8" />
-                                <Text style={styles.emptyTitle}>Chưa có đồ đạc nào được ghi nhận</Text>
-                                <Text style={styles.emptySub}>Bấm "+ Ghi nhận đồ mới" để thêm đồ khách bỏ quên</Text>
-                            </View>
-                        ) : (
-                            filteredLostItems.map((item) => {
-                                const isPending = item.status === 'pending' || !item.status;
-                                return (
-                                    <View key={item.id} style={styles.lostCard}>
-                                        <View style={styles.lostHeader}>
-                                            <View style={{ flex: 1 }}>
-                                                <Text style={styles.lostItemTitle}>{item.item_type || item.itemType}</Text>
-                                                <Text style={styles.lostSubtitle}>
-                                                    Tại: <Text style={{ fontWeight: '700', color: '#0f172a' }}>{item.field_name || item.fieldName}</Text> • {item.location}
-                                                </Text>
-                                            </View>
-                                            <View style={[styles.lostBadge, isPending ? styles.lostBadgePending : styles.lostBadgeDone]}>
-                                                <Text style={[styles.lostBadgeText, isPending ? { color: '#b91c1c' } : { color: '#15803d' }]}>
-                                                    {isPending ? '⏳ Chờ trả khách' : '✅ Đã bàn giao'}
-                                                </Text>
-                                            </View>
-                                        </View>
-
-                                        <Text style={styles.lostDesc}>{item.description}</Text>
-
-                                        {(item.return_note || item.returnNote) ? (
-                                            <View style={styles.returnNoteBox}>
-                                                <Text style={styles.returnNoteText}>Ghi chú bàn giao: {item.return_note || item.returnNote}</Text>
-                                            </View>
-                                        ) : null}
-
-                                        <View style={styles.lostMetaRow}>
-                                            <Text style={styles.lostMetaText}>
-                                                Khách: <Text style={{ fontWeight: '600', color: '#0f172a' }}>{item.guest_info || item.guestInfo || 'Chưa rõ'}</Text>
-                                            </Text>
-                                            {(item.customer_phone || item.customerPhone) ? (
-                                                <TouchableOpacity
-                                                    onPress={() => Linking.openURL(`tel:${item.customer_phone || item.customerPhone}`)}
-                                                    style={styles.phoneLink}
-                                                >
-                                                    <Ionicons name="call" size={12} color="#0284c7" />
-                                                    <Text style={styles.phoneLinkText}>{item.customer_phone || item.customerPhone}</Text>
-                                                </TouchableOpacity>
-                                            ) : null}
-                                        </View>
-
-                                        {/* Actions: Bàn giao khách, Chỉnh sửa, Xóa */}
-                                        <View style={styles.lostCardFooter}>
+                                {/* Sub-tabs: Tất cả / Chờ trả khách / Đã trả khách */}
+                                <View style={styles.subTabsRow}>
+                                    {[
+                                        { key: 'all', label: `Tất cả (${lostFoundItems.length})` },
+                                        { key: 'pending', label: `Chờ trả khách (${pendingLostCount})` },
+                                        { key: 'returned', label: `Đã trả khách (${returnedLostCount})` },
+                                    ].map((sub) => {
+                                        const isSubSel = lostFilterStatus === sub.key;
+                                        return (
                                             <TouchableOpacity
-                                                style={[styles.returnToggleBtn, isPending ? styles.returnBtnPending : styles.returnBtnDone]}
-                                                onPress={() => handleToggleReturnLost(item)}
-                                                activeOpacity={0.8}
+                                                key={sub.key}
+                                                style={[styles.subTabItem, isSubSel && styles.subTabItemActive]}
+                                                onPress={() => setLostFilterStatus(sub.key)}
                                             >
-                                                <Ionicons
-                                                    name={isPending ? 'checkmark-circle' : 'repeat-outline'}
-                                                    size={15}
-                                                    color={isPending ? '#15803d' : '#64748b'}
-                                                />
-                                                <Text style={[styles.returnToggleText, isPending ? { color: '#15803d' } : { color: '#64748b' }]}>
-                                                    {isPending ? 'Bàn giao cho khách' : 'Chuyển về chưa bàn giao'}
+                                                <Text style={[styles.subTabText, isSubSel && styles.subTabTextActive]}>
+                                                    {sub.label}
                                                 </Text>
                                             </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+                            </View>
 
-                                            <View style={{ flexDirection: 'row', gap: 6 }}>
-                                                <TouchableOpacity
-                                                    style={styles.lostIconBtn}
-                                                    onPress={() => handleOpenEditLostModal(item)}
-                                                >
-                                                    <Ionicons name="create-outline" size={15} color="#475569" />
-                                                </TouchableOpacity>
-
-                                                <TouchableOpacity
-                                                    style={[styles.lostIconBtn, { backgroundColor: '#fee2e2' }]}
-                                                    onPress={() => handleDeleteLostItem(item)}
-                                                >
-                                                    <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                                                </TouchableOpacity>
+                            {/* Danh sách đồ thất lạc thực tế */}
+                            {filteredLostItems.length === 0 ? (
+                                <View style={styles.emptyCardBox}>
+                                    <Ionicons name="bag-check-outline" size={38} color="#94a3b8" />
+                                    <Text style={styles.emptyTitle}>Chưa có đồ đạc nào được ghi nhận</Text>
+                                    <Text style={styles.emptySub}>Bấm "+ Ghi nhận đồ mới" để thêm đồ khách bỏ quên</Text>
+                                </View>
+                            ) : (
+                                filteredLostItems.map((item) => {
+                                    const isPending = item.status === 'pending' || !item.status;
+                                    return (
+                                        <View key={item.id} style={styles.lostCard}>
+                                            <View style={styles.lostHeader}>
+                                                <View style={{ flex: 1 }}>
+                                                    <Text style={styles.lostItemTitle}>{item.item_type || item.itemType}</Text>
+                                                    <Text style={styles.lostSubtitle}>
+                                                        Tại: <Text style={{ fontWeight: '700', color: '#0f172a' }}>{item.field_name || item.fieldName}</Text> • {item.location}
+                                                    </Text>
+                                                </View>
+                                                <View style={[styles.lostBadge, isPending ? styles.lostBadgePending : styles.lostBadgeDone]}>
+                                                    <Text style={[styles.lostBadgeText, isPending ? { color: '#b91c1c' } : { color: '#15803d' }]}>
+                                                        {isPending ? '⏳ Chờ trả khách' : '✅ Đã bàn giao'}
+                                                    </Text>
+                                                </View>
                                             </View>
+
+                                            <Text style={styles.lostDesc}>{item.description}</Text>
+
+                                            {(item.return_note || item.returnNote) ? (
+                                                <View style={styles.returnNoteBox}>
+                                                    <Text style={styles.returnNoteText}>Ghi chú bàn giao: {item.return_note || item.returnNote}</Text>
+                                                </View>
+                                            ) : null}
+
+                                            <View style={styles.lostMetaRow}>
+                                                <Text style={styles.lostMetaText}>
+                                                    Khách: <Text style={{ fontWeight: '600', color: '#0f172a' }}>{item.guest_info || item.guestInfo || 'Chưa rõ'}</Text>
+                                                </Text>
+                                                {(item.customer_phone || item.customerPhone) ? (
+                                                    <TouchableOpacity
+                                                        onPress={() => Linking.openURL(`tel:${item.customer_phone || item.customerPhone}`)}
+                                                        style={styles.phoneLink}
+                                                    >
+                                                        <Ionicons name="call" size={12} color="#0284c7" />
+                                                        <Text style={styles.phoneLinkText}>{item.customer_phone || item.customerPhone}</Text>
+                                                    </TouchableOpacity>
+                                                ) : null}
+                                            </View>
+
+                                            {/* Actions: Bàn giao khách, Chỉnh sửa, Xóa */}
+                                            <View style={styles.lostCardFooter}>
+                                                <TouchableOpacity
+                                                    style={[styles.returnToggleBtn, isPending ? styles.returnBtnPending : styles.returnBtnDone]}
+                                                    onPress={() => handleToggleReturnLost(item)}
+                                                    activeOpacity={0.8}
+                                                >
+                                                    <Ionicons
+                                                        name={isPending ? 'checkmark-circle' : 'repeat-outline'}
+                                                        size={15}
+                                                        color={isPending ? '#15803d' : '#64748b'}
+                                                    />
+                                                    <Text style={[styles.returnToggleText, isPending ? { color: '#15803d' } : { color: '#64748b' }]}>
+                                                        {isPending ? 'Bàn giao cho khách' : 'Chuyển về chưa bàn giao'}
+                                                    </Text>
+                                                </TouchableOpacity>
+
+                                                <View style={{ flexDirection: 'row', gap: 6 }}>
+                                                    <TouchableOpacity
+                                                        style={styles.lostIconBtn}
+                                                        onPress={() => handleOpenEditLostModal(item)}
+                                                    >
+                                                        <Ionicons name="create-outline" size={15} color="#475569" />
+                                                    </TouchableOpacity>
+
+                                                    <TouchableOpacity
+                                                        style={[styles.lostIconBtn, { backgroundColor: '#fee2e2' }]}
+                                                        onPress={() => handleDeleteLostItem(item)}
+                                                    >
+                                                        <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                                                    </TouchableOpacity>
+                                                </View>
+                                            </View>
+                                        </View>
+                                    );
+                                })
+                            )}
+                        </View>
+                    ) : (
+                        /* ── SUB-TAB: DANH SÁCH SÂN VỆ SINH ── */
+                        <View style={styles.pitchList}>
+                            {filteredFields.map((field) => {
+                                const current = cleaningStatus[field.id] || cleaningStatus[field.field_name] || { status: 'clean' };
+                                const sched = getFieldScheduleInfo(field);
+                                const isFieldNeedClean = current.status === 'needs_clean' || sched.needsCleanAfterMatch;
+                                const isClean = !isFieldNeedClean && current.status !== 'in_progress';
+                                const isInProgress = current.status === 'in_progress';
+                                const cleanedSessions = getFieldCleanedSessions(field, current, sched);
+                                const showDoneButton = sched.showDoneButton;
+
+                                // NÚT ĐỒ QUÊN Ở TỪNG SÂN: HIỂN THỊ KHI ĐÃ DỌN XONG
+                                const hasCleanedSession = cleanedSessions.length > 0 || Boolean(current.cleanedBookingKey) || Boolean(current.isCleanedToday);
+                                const showLostButtonOnPitch = !showDoneButton && hasCleanedSession;
+
+                                return (
+                                    <View key={field.id} style={styles.pitchCard}>
+                                        {/* 1. Header thẻ sân */}
+                                        <View style={styles.pitchHeader}>
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                                                <View style={styles.soccerIconBox}>
+                                                    <Ionicons name="football" size={16} color="#006b2c" />
+                                                </View>
+                                                <View>
+                                                    <Text style={styles.pitchName}>{field.field_name}</Text>
+                                                    <Text style={styles.pitchType}>{field.field_type || 'Sân cỏ nhân tạo'}</Text>
+                                                </View>
+                                            </View>
+
+                                            {/* Status badge */}
+                                            <View
+                                                style={[
+                                                    styles.statusBadge,
+                                                    isFieldNeedClean ? styles.badgeUrgent : isClean ? styles.badgeClean : styles.badgeProgress,
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.statusBadgeText,
+                                                        isFieldNeedClean ? styles.textUrgent : isClean ? styles.textClean : styles.textProgress,
+                                                    ]}
+                                                >
+                                                    {isFieldNeedClean ? 'Cần dọn gấp' : isInProgress ? 'Đang dọn' : 'Sạch sẽ'}
+                                                </Text>
+                                            </View>
+                                        </View>
+
+                                        {/* 2. Banner Thông tin ca tiếp theo hoặc Trạng thái đã dọn sạch sẽ */}
+                                        {isFieldNeedClean ? (
+                                            <View style={[styles.countdownBanner, { backgroundColor: '#fff1f2', borderColor: '#fecdd3', padding: 10 }]}>
+                                                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                                                    <Ionicons name="warning" size={18} color="#dc2626" style={{ marginTop: 2 }} />
+                                                    <View style={{ flex: 1 }}>
+                                                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+                                                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#991b1b' }}>
+                                                                {sched.recentEndedBooking?.time || current.completedMatch?.time
+                                                                    ? `Ca ${sched.recentEndedBooking?.time || current.completedMatch?.time} — Báo dọn gấp!`
+                                                                    : 'Báo dọn vệ sinh khẩn cấp!'}
+                                                            </Text>
+                                                            <View style={{ backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+                                                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#991b1b' }}>
+                                                                    Giờ báo: {current.reportedTime || current.start_time || sched.recentEndedBooking?.end_time || 'Vừa xong'}
+                                                                </Text>
+                                                            </View>
+                                                        </View>
+
+                                                        <Text style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                                                            Người báo: <Text style={{ fontWeight: '700', color: '#1e293b' }}>{current.reportedBy || current.cleanerName || 'Quản lý đặt sân'}</Text>
+                                                            {(sched.recentEndedBooking?.name || current.completedMatch?.name) ? (
+                                                                <Text> • Khách: <Text style={{ fontWeight: '700', color: '#1e293b' }}>{sched.recentEndedBooking?.name || current.completedMatch?.name}</Text></Text>
+                                                            ) : null}
+                                                        </Text>
+
+                                                        <View style={{ backgroundColor: '#fef2f2', padding: 6, borderRadius: 6, borderWidth: 1, borderColor: '#fca5a5', borderStyle: 'dashed', marginTop: 5 }}>
+                                                            <Text style={{ fontSize: 12, color: '#b91c1c' }}>
+                                                                Tình trạng: <Text style={{ fontWeight: '700' }}>{current.notes || current.status_text || current.completedMatch?.reason || 'Cần vệ sinh mặt sân & thu gom rác'}</Text>
+                                                            </Text>
+                                                        </View>
+                                                    </View>
+                                                </View>
+                                            </View>
+                                        ) : sched.nextBooking ? (
+                                            <View style={styles.readyBanner}>
+                                                <Ionicons name="checkmark-circle" size={16} color="#15803d" />
+                                                <Text style={styles.readyBannerText}>
+                                                    Đã dọn sạch sẽ - Chờ ca tới: {sched.nextBooking.time}
+                                                </Text>
+                                            </View>
+                                        ) : (
+                                            <View style={styles.readyBanner}>
+                                                <Ionicons name="checkmark-circle" size={16} color="#15803d" />
+                                                <Text style={styles.readyBannerText}>Đã dọn sạch sẽ - Sẵn sàng đón khách</Text>
+                                            </View>
+                                        )}
+
+                                        {/* 3. Footer Toolbar Buttons */}
+                                        <View style={styles.pitchToolbar}>
+                                            {/* Nút 1: Xem chi tiết */}
+                                            <TouchableOpacity
+                                                style={[styles.toolbarBtn, styles.btnDetail]}
+                                                onPress={() => openDetailModal(field)}
+                                                activeOpacity={0.8}
+                                            >
+                                                <Ionicons name="eye-outline" size={14} color="#0f172a" />
+                                                <Text style={styles.btnDetailText}>Xem chi tiết</Text>
+                                            </TouchableOpacity>
+
+                                            {/* Nút 2: Đã dọn xong - Hiển thị khi sân cần dọn */}
+                                            {showDoneButton && (
+                                                <TouchableOpacity
+                                                    style={[styles.toolbarBtn, styles.btnDone]}
+                                                    onPress={() => handleUpdateStatus(field.id, field.field_name, 'clean')}
+                                                    activeOpacity={0.85}
+                                                >
+                                                    <Ionicons name="checkmark-circle" size={14} color="#ffffff" />
+                                                    <Text style={styles.btnDoneText}>Đã dọn xong</Text>
+                                                </TouchableOpacity>
+                                            )}
+
+                                            {/* Nút 3: Đồ quên - CHỈ KHI SÂN ĐÃ DỌN THÀNH CÔNG ÍT NHẤT 1 CA HÔM NAY MỚI HIỂN THỊ */}
+                                            {showLostButtonOnPitch && (
+                                                <TouchableOpacity
+                                                    style={[styles.toolbarBtn, styles.btnLost]}
+                                                    onPress={() => openLostModal(field)}
+                                                    activeOpacity={0.8}
+                                                >
+                                                    <Ionicons name="briefcase-outline" size={14} color="#0284c7" />
+                                                    <Text style={styles.btnLostText}>Đồ quên</Text>
+                                                </TouchableOpacity>
+                                            )}
+
+                                            {/* Nút 4: Báo hỏng */}
+                                            <TouchableOpacity
+                                                style={[styles.toolbarBtn, styles.btnReport]}
+                                                onPress={() => openReportModal(field)}
+                                                activeOpacity={0.8}
+                                            >
+                                                <Ionicons name="construct-outline" size={14} color="#b45309" />
+                                                <Text style={styles.btnReportText}>Báo hỏng</Text>
+                                            </TouchableOpacity>
                                         </View>
                                     </View>
                                 );
-                            })
-                        )}
+                            })}
+                        </View>
+                    )}
+
+                    {/* 4. NHẬT KÝ VỆ SINH SÂN HÔM NAY (Khi ở boardSubTab !== 'lost_found') */}
+                    {boardSubTab !== 'lost_found' && (
+                        <View style={styles.logsCard}>
+                            <View style={styles.logsHeader}>
+                                <Text style={styles.logsTitle}>Nhật ký vệ sinh sân hôm nay</Text>
+                                <Text style={styles.logsSubtitle}>Ghi nhận tự động</Text>
+                            </View>
+
+                            {cleaningLogs.length === 0 ? (
+                                <View style={styles.emptyLogsBox}>
+                                    <Ionicons name="document-text-outline" size={24} color="#94a3b8" />
+                                    <Text style={styles.emptyLogsText}>Chưa có lượt dọn dẹp nào được ghi nhận hôm nay</Text>
+                                </View>
+                            ) : (
+                                cleaningLogs.map((log) => (
+                                    <View key={log.id} style={styles.logRow}>
+                                        <View style={{ width: 55 }}>
+                                            <Text style={styles.logTime}>{log.time}</Text>
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.logFieldName}>{log.fieldName}</Text>
+                                            <Text style={styles.logStatusText}>{log.statusText}</Text>
+                                        </View>
+                                        <Text style={styles.logCleaner}>{log.cleaner}</Text>
+                                    </View>
+                                ))
+                            )}
+                        </View>
+                    )}
+
+                    <View style={{ height: 40 }} />
+                </ScrollView>
+            ) : (
+                /* ── TAB 2: THỐNG KÊ CA VỆ SINH (TƯƠNG ĐƯƠNG CLEANINGSTATSPANEL TRÊN WEB) ── */
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
+                >
+                    {/* Control Card Header */}
+                    <View style={styles.statsControlCard}>
+                        <View style={styles.statsBadgeTag}>
+                            <Ionicons name="sparkles" size={12} color="#006b2c" />
+                            <Text style={styles.statsBadgeTagText}>BÁO CÁO NĂNG SUẤT VỆ SINH</Text>
+                        </View>
+                        <Text style={styles.statsControlTitle}>Thống kê số ca đã dọn dẹp</Text>
+                        <Text style={styles.statsControlDesc}>
+                            Theo dõi khối lượng công việc và hiệu suất hoàn thành của đội ngũ nhân viên vệ sinh bãi sân cỏ theo <Text style={{ fontWeight: '700', color: '#0f172a' }}>{rangeTitle}</Text>.
+                        </Text>
                     </View>
-                ) : activeTab === 'stats' ? (
-                    /* TAB 4: THỐNG KÊ CA DỌN */
-                    <View style={styles.statsContainer}>
-                        <View style={styles.statsCardBox}>
-                            <Text style={styles.statsCardTitle}>TỔNG HỢP CA DỌN SÂN HÔM NAY</Text>
-                            <View style={styles.statsRow}>
-                                <Text style={styles.statsRowLabel}>Tổng số sân cơ sở</Text>
-                                <Text style={styles.statsRowVal}>{fields.length} sân</Text>
-                            </View>
-                            <View style={styles.statsRow}>
-                                <Text style={styles.statsRowLabel}>Sân sạch sẽ sẵn sàng đón khách</Text>
-                                <Text style={[styles.statsRowVal, { color: '#15803d' }]}>{cleanCount} sân</Text>
-                            </View>
-                            <View style={styles.statsRow}>
-                                <Text style={styles.statsRowLabel}>Tổng số ca đã hoàn thành dọn hôm nay</Text>
-                                <Text style={[styles.statsRowVal, { color: '#006b2c' }]}>{cleanedMatchesTodayCount} ca</Text>
-                            </View>
-                            <View style={styles.statsRow}>
-                                <Text style={styles.statsRowLabel}>Sân đang chờ dọn sau ca</Text>
-                                <Text style={[styles.statsRowVal, { color: '#b91c1c' }]}>{needsCleanCount} sân</Text>
-                            </View>
-                            <View style={styles.statsRow}>
-                                <Text style={styles.statsRowLabel}>Đồ khách bỏ quên đang lưu giữ</Text>
-                                <Text style={[styles.statsRowVal, { color: '#0284c7' }]}>{pendingLostCount} món</Text>
-                            </View>
+
+                    {/* Bộ lọc thời gian */}
+                    <View style={styles.filterGroup}>
+                        <Text style={styles.filterGroupLabel}>Khoảng thời gian:</Text>
+                        <View style={styles.rangePillRow}>
+                            {[
+                                { key: 'day', label: 'Hôm nay' },
+                                { key: 'week', label: 'Tuần này' },
+                                { key: 'month', label: 'Tháng này' },
+                                { key: 'all', label: 'Tất cả' }
+                            ].map((tab) => (
+                                <TouchableOpacity
+                                    key={tab.key}
+                                    style={[
+                                        styles.rangePill,
+                                        statsRange === tab.key && styles.rangePillActive
+                                    ]}
+                                    onPress={() => setStatsRange(tab.key)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.rangePillText,
+                                            statsRange === tab.key && styles.rangePillTextActive
+                                        ]}
+                                    >
+                                        {tab.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
                         </View>
                     </View>
-                ) : (
-                    /* ── MAIN LIST: DANH SÁCH SÂN VỆ SINH ── */
-                    <View style={styles.pitchList}>
-                        {filteredFields.map((field) => {
-                            const current = cleaningStatus[field.id] || cleaningStatus[field.field_name] || { status: 'clean' };
-                            const sched = getFieldScheduleInfo(field);
-                            const isFieldNeedClean = current.status === 'needs_clean' || sched.needsCleanAfterMatch;
-                            const isClean = !isFieldNeedClean && current.status !== 'in_progress';
-                            const isInProgress = current.status === 'in_progress';
-                            const cleanedSessions = getFieldCleanedSessions(field, current, sched);
-                            const showDoneButton = sched.showDoneButton;
 
-                            // NÚT ĐỒ QUÊN Ở TỪNG SÂN: HIỂN THỊ KHI ĐÃ DỌN XONG
-                            const hasCleanedSession = cleanedSessions.length > 0 || Boolean(current.cleanedBookingKey) || Boolean(current.isCleanedToday);
-                            const showLostButtonOnPitch = !showDoneButton && hasCleanedSession;
+                    {/* Bộ lọc sân bóng */}
+                    <View style={styles.filterGroup}>
+                        <Text style={styles.filterGroupLabel}>Lọc theo sân:</Text>
+                        <TouchableOpacity
+                            style={styles.fieldDropdownBtn}
+                            onPress={() => setShowFieldSelectModal(true)}
+                            activeOpacity={0.8}
+                        >
+                            <View style={styles.fieldDropdownLeft}>
+                                <Ionicons
+                                    name="football-outline"
+                                    size={16}
+                                    color={statsFieldFilter !== 'all' ? '#006b2c' : '#475569'}
+                                />
+                                <Text
+                                    style={[
+                                        styles.fieldDropdownText,
+                                        statsFieldFilter !== 'all' && styles.fieldDropdownTextActive
+                                    ]}
+                                    numberOfLines={1}
+                                >
+                                    {statsFieldFilter === 'all'
+                                        ? `Tất cả sân bóng (${fields.length} sân)`
+                                        : statsFieldFilter}
+                                </Text>
+                            </View>
+                            <View style={styles.fieldDropdownRight}>
+                                {statsFieldFilter !== 'all' && (
+                                    <TouchableOpacity
+                                        onPress={() => setStatsFieldFilter('all')}
+                                        style={{ marginRight: 6 }}
+                                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                    >
+                                        <Ionicons name="close-circle" size={16} color="#94a3b8" />
+                                    </TouchableOpacity>
+                                )}
+                                <Ionicons name="chevron-down" size={16} color="#64748b" />
+                            </View>
+                        </TouchableOpacity>
+                    </View>
 
+                    {/* 4 KPI CARDS VỆ SINH (Chuẩn Web CleaningStatsPanel) */}
+                    <View style={styles.statsKpiGrid}>
+                        {/* KPI 1: Năng suất tổng */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#c084fc', backgroundColor: '#faf5ff' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#f3e8ff' }]}>
+                                    <Ionicons name="sparkles" size={15} color="#9333ea" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#f3e8ff' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#7e22ce' }]}>Tổng ca</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#7e22ce' }]}>
+                                {totalCleaned} <Text style={{ fontSize: 13, fontWeight: '600' }}>ca</Text>
+                            </Text>
+                            <Text style={styles.statsKpiLabel}>Tổng số ca đã dọn thành công</Text>
+                            <Text style={styles.statsKpiSub}>Áp dụng cho: {rangeTitle}</Text>
+                        </View>
+
+                        {/* KPI 2: Đón khách định kỳ */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#86efac', backgroundColor: '#f0fdf4' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#dcfce7' }]}>
+                                    <Ionicons name="calendar-outline" size={15} color="#16a34a" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#dcfce7' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#15803d' }]}>Định kỳ</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#15803d' }]}>
+                                {routineCleaned} <Text style={{ fontSize: 13, fontWeight: '600' }}>ca</Text>
+                            </Text>
+                            <Text style={styles.statsKpiLabel}>Dọn đón khách định kỳ</Text>
+                            <Text style={styles.statsKpiSub}>Chiếm {routinePercent}% tổng lượt</Text>
+                        </View>
+
+                        {/* KPI 3: Khẩn cấp */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#fca5a5', backgroundColor: '#fff1f2' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#fee2e2' }]}>
+                                    <Ionicons name="alert-circle" size={15} color="#dc2626" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#fee2e2' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#b91c1c' }]}>Khẩn cấp</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#b91c1c' }]}>
+                                {urgentCleaned} <Text style={{ fontSize: 13, fontWeight: '600' }}>ca</Text>
+                            </Text>
+                            <Text style={styles.statsKpiLabel}>Yêu cầu dọn khẩn cấp</Text>
+                            <Text style={styles.statsKpiSub}>Sự cố đổ nước, rác giải đấu</Text>
+                        </View>
+
+                        {/* KPI 4: Đồ khách để quên */}
+                        <View style={[styles.statsKpiCard, { borderColor: '#93c5fd', backgroundColor: '#eff6ff' }]}>
+                            <View style={styles.statsKpiTopRow}>
+                                <View style={[styles.statsKpiIconBox, { backgroundColor: '#dbeafe' }]}>
+                                    <Ionicons name="briefcase-outline" size={15} color="#2563eb" />
+                                </View>
+                                <View style={[styles.statsKpiTagChip, { backgroundColor: '#dbeafe' }]}>
+                                    <Text style={[styles.statsKpiTagChipText, { color: '#1d4ed8' }]}>Bàn giao</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.statsKpiValue, { color: '#1d4ed8' }]}>
+                                {periodLostItems.length} <Text style={{ fontSize: 13, fontWeight: '600' }}>món</Text>
+                            </Text>
+                            <Text style={styles.statsKpiLabel}>Đồ để quên được phát hiện</Text>
+                            <Text style={styles.statsKpiSub}>Lưu giữ tại kho Lost & Found</Text>
+                        </View>
+                    </View>
+
+                    {/* Nút chia sẻ báo cáo */}
+                    <TouchableOpacity
+                        style={styles.shareReportBtn}
+                        onPress={handleShareStats}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="share-social-outline" size={17} color="#ffffff" />
+                        <Text style={styles.shareReportBtnText}>Chia sẻ báo cáo thống kê vệ sinh</Text>
+                    </TouchableOpacity>
+
+                    {/* BẢNG THỐNG KÊ THEO TỪNG SÂN BÓNG */}
+                    <View style={styles.statsSectionCard}>
+                        <View style={styles.statsSectionHeader}>
+                            <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Ionicons name="list" size={16} color="#006b2c" />
+                                    <Text style={styles.statsSectionTitle}>Thống kê số ca đã dọn theo từng sân</Text>
+                                </View>
+                                <Text style={styles.statsSectionSub}>
+                                    So sánh khối lượng ca dọn giữa các sân trong {rangeTitle}
+                                </Text>
+                            </View>
+                            <View style={styles.sectionBadgeCount}>
+                                <Text style={styles.sectionBadgeCountText}>{pitchStats.length} sân</Text>
+                            </View>
+                        </View>
+
+                        {pitchStats.map((item) => {
                             return (
-                                <View key={field.id} style={styles.pitchCard}>
-                                    {/* 1. Header thẻ sân */}
-                                    <View style={styles.pitchHeader}>
+                                <View key={item.field.id} style={styles.statsPitchRow}>
+                                    <View style={styles.statsPitchTop}>
                                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                                            <View style={styles.soccerIconBox}>
-                                                <Ionicons name="football" size={16} color="#006b2c" />
+                                            <View style={styles.statsPitchIconBox}>
+                                                <Ionicons name="football" size={15} color="#006b2c" />
                                             </View>
-                                            <View>
-                                                <Text style={styles.pitchName}>{field.field_name}</Text>
-                                                <Text style={styles.pitchType}>{field.field_type || 'Sân cỏ nhân tạo'}</Text>
+                                            <View style={{ flex: 1 }}>
+                                                <Text style={styles.statsPitchName}>{item.field.field_name}</Text>
+                                                <Text style={styles.statsPitchType}>{item.field.field_type || 'Sân cỏ nhân tạo'}</Text>
                                             </View>
                                         </View>
 
-                                        {/* Status badge */}
+                                        <View style={styles.statsPitchCountBadge}>
+                                            <Ionicons name="checkmark-done" size={13} color="#006b2c" />
+                                            <Text style={styles.statsPitchCountText}>
+                                                <Text style={{ fontWeight: '800', color: '#006b2c' }}>{item.total}</Text> ca
+                                            </Text>
+                                        </View>
+                                    </View>
+
+                                    {/* Progress bar % */}
+                                    <View style={styles.statsPitchProgressWrap}>
+                                        <View style={styles.statsPitchProgressBar}>
+                                            <View
+                                                style={[
+                                                    styles.statsPitchProgressFill,
+                                                    { width: `${Math.max(item.percentage, 4)}%` }
+                                                ]}
+                                            />
+                                        </View>
+                                        <Text style={styles.statsPitchProgressText}>{item.percentage}%</Text>
+                                    </View>
+
+                                    {/* Phân loại & Ca gần nhất & Trạng thái */}
+                                    <View style={styles.statsPitchTagsRow}>
+                                        <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+                                            <View style={[styles.statsPitchTag, { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}>
+                                                <Text style={[styles.statsPitchTagText, { color: '#16a34a' }]}>Định kỳ: {item.routine}</Text>
+                                            </View>
+                                            {item.urgent > 0 && (
+                                                <View style={[styles.statsPitchTag, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}>
+                                                    <Text style={[styles.statsPitchTagText, { color: '#dc2626' }]}>Khẩn cấp: {item.urgent}</Text>
+                                                </View>
+                                            )}
+                                        </View>
+
+                                        {/* Status Pill */}
                                         <View
                                             style={[
-                                                styles.statusBadge,
-                                                isFieldNeedClean ? styles.badgeUrgent : isClean ? styles.badgeClean : styles.badgeProgress,
+                                                styles.statsPitchStatusPill,
+                                                item.isOngoingNow ? { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' } :
+                                                !item.isClean && item.curStatus.status === 'in_progress' ? { backgroundColor: '#fef3c7', borderColor: '#fde68a' } :
+                                                !item.isClean || item.curStatus.status === 'needs_clean' ? { backgroundColor: '#fee2e2', borderColor: '#fca5a5' } :
+                                                { backgroundColor: '#dcfce7', borderColor: '#bbf7d0' }
                                             ]}
                                         >
                                             <Text
                                                 style={[
-                                                    styles.statusBadgeText,
-                                                    isFieldNeedClean ? styles.textUrgent : isClean ? styles.textClean : styles.textProgress,
+                                                    styles.statsPitchStatusText,
+                                                    item.isOngoingNow ? { color: '#2563eb' } :
+                                                    !item.isClean && item.curStatus.status === 'in_progress' ? { color: '#b45309' } :
+                                                    !item.isClean || item.curStatus.status === 'needs_clean' ? { color: '#b91c1c' } :
+                                                    { color: '#15803d' }
                                                 ]}
                                             >
-                                                {isFieldNeedClean ? 'Cần dọn gấp' : isInProgress ? 'Đang dọn' : 'Sạch sẽ'}
+                                                {item.isOngoingNow ? 'Đang thi đấu' :
+                                                 !item.isClean && item.curStatus.status === 'in_progress' ? 'Đang dọn' :
+                                                 !item.isClean || item.curStatus.status === 'needs_clean' ? 'Cần dọn' :
+                                                 'Sạch sẽ'}
                                             </Text>
                                         </View>
                                     </View>
 
-                                    {/* 2. Banner Thông tin ca tiếp theo hoặc Trạng thái đã dọn sạch sẽ */}
-                                    {isFieldNeedClean ? (
-                                        <View style={[styles.countdownBanner, { backgroundColor: '#fff1f2', borderColor: '#fecdd3', padding: 10 }]}>
-                                            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-                                                <Ionicons name="warning" size={18} color="#dc2626" style={{ marginTop: 2 }} />
-                                                <View style={{ flex: 1 }}>
-                                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
-                                                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#991b1b' }}>
-                                                            {sched.recentEndedBooking?.time || current.completedMatch?.time
-                                                                ? `Ca ${sched.recentEndedBooking?.time || current.completedMatch?.time} — Báo dọn gấp!`
-                                                                : 'Báo dọn vệ sinh khẩn cấp!'}
-                                                        </Text>
-                                                        <View style={{ backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
-                                                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#991b1b' }}>
-                                                                Giờ báo: {current.reportedTime || current.start_time || sched.recentEndedBooking?.end_time || 'Vừa xong'}
-                                                            </Text>
-                                                        </View>
-                                                    </View>
-
-                                                    <Text style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
-                                                        Người báo: <Text style={{ fontWeight: '700', color: '#1e293b' }}>{current.reportedBy || current.cleanerName || 'Quản lý đặt sân'}</Text>
-                                                        {(sched.recentEndedBooking?.name || current.completedMatch?.name) ? (
-                                                            <Text> • Khách: <Text style={{ fontWeight: '700', color: '#1e293b' }}>{sched.recentEndedBooking?.name || current.completedMatch?.name}</Text></Text>
-                                                        ) : null}
-                                                    </Text>
-
-                                                    <View style={{ backgroundColor: '#fef2f2', padding: 6, borderRadius: 6, borderWidth: 1, borderColor: '#fca5a5', borderStyle: 'dashed', marginTop: 5 }}>
-                                                        <Text style={{ fontSize: 12, color: '#b91c1c' }}>
-                                                            Tình trạng: <Text style={{ fontWeight: '700' }}>{current.notes || current.status_text || current.completedMatch?.reason || 'Cần vệ sinh mặt sân & thu gom rác'}</Text>
-                                                        </Text>
-                                                    </View>
-                                                </View>
-                                            </View>
-                                        </View>
-                                    ) : sched.nextBooking ? (
-                                        <View style={styles.readyBanner}>
-                                            <Ionicons name="checkmark-circle" size={16} color="#15803d" />
-                                            <Text style={styles.readyBannerText}>
-                                                Đã dọn sạch sẽ - Chờ ca tới: {sched.nextBooking.time}
-                                            </Text>
-                                        </View>
-                                    ) : (
-                                        <View style={styles.readyBanner}>
-                                            <Ionicons name="checkmark-circle" size={16} color="#15803d" />
-                                            <Text style={styles.readyBannerText}>Đã dọn sạch sẽ - Sẵn sàng đón khách</Text>
-                                        </View>
-                                    )}
-
-                                    {/* 3. Footer Toolbar Buttons */}
-                                    <View style={styles.pitchToolbar}>
-                                        {/* Nút 1: Xem chi tiết */}
-                                        <TouchableOpacity
-                                            style={[styles.toolbarBtn, styles.btnDetail]}
-                                            onPress={() => openDetailModal(field)}
-                                            activeOpacity={0.8}
-                                        >
-                                            <Ionicons name="eye-outline" size={14} color="#0f172a" />
-                                            <Text style={styles.btnDetailText}>Xem chi tiết</Text>
-                                        </TouchableOpacity>
-
-                                        {/* Nút 2: Đã dọn xong - Hiển thị khi sân cần dọn */}
-                                        {showDoneButton && (
-                                            <TouchableOpacity
-                                                style={[styles.toolbarBtn, styles.btnDone]}
-                                                onPress={() => handleUpdateStatus(field.id, field.field_name, 'clean')}
-                                                activeOpacity={0.85}
-                                            >
-                                                <Ionicons name="checkmark-circle" size={14} color="#ffffff" />
-                                                <Text style={styles.btnDoneText}>Đã dọn xong</Text>
-                                            </TouchableOpacity>
-                                        )}
-
-                                        {/* Nút 3: Đồ quên - CHỈ KHI SÂN ĐÃ DỌN THÀNH CÔNG ÍT NHẤT 1 CA HÔM NAY MỚI HIỂN THỊ */}
-                                        {showLostButtonOnPitch && (
-                                            <TouchableOpacity
-                                                style={[styles.toolbarBtn, styles.btnLost]}
-                                                onPress={() => openLostModal(field)}
-                                                activeOpacity={0.8}
-                                            >
-                                                <Ionicons name="briefcase-outline" size={14} color="#0284c7" />
-                                                <Text style={styles.btnLostText}>Đồ quên</Text>
-                                            </TouchableOpacity>
-                                        )}
-
-                                        {/* Nút 4: Báo hỏng */}
-                                        <TouchableOpacity
-                                            style={[styles.toolbarBtn, styles.btnReport]}
-                                            onPress={() => openReportModal(field)}
-                                            activeOpacity={0.8}
-                                        >
-                                            <Ionicons name="construct-outline" size={14} color="#b45309" />
-                                            <Text style={styles.btnReportText}>Báo hỏng</Text>
-                                        </TouchableOpacity>
-                                    </View>
+                                    {item.latest ? (
+                                        <Text style={styles.statsPitchLatestText}>
+                                            Ca gần nhất: <Text style={{ fontWeight: '700', color: '#0f172a' }}>Ca {item.latest.slotTime}</Text> ({item.latest.completedAt}, {formatVN(item.latest.date)}) • {item.latest.cleanerName}
+                                        </Text>
+                                    ) : null}
                                 </View>
                             );
                         })}
                     </View>
-                )}
 
-                {/* 4. NHẬT KÝ VỆ SINH SÂN HÔM NAY (DỮ LIỆU THỰC TẾ TRONG NGÀY) */}
-                {activeTab === 'all' && (
-                    <View style={styles.logsCard}>
-                        <View style={styles.logsHeader}>
-                            <Text style={styles.logsTitle}>Nhật ký vệ sinh sân hôm nay</Text>
-                            <Text style={styles.logsSubtitle}>Ghi nhận tự động</Text>
+                    {/* NHẬT KÝ CHI TIẾT TỪNG CA DỌN ĐÃ HOÀN TẤT */}
+                    <View style={styles.statsSectionCard}>
+                        <View style={styles.statsSectionHeader}>
+                            <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Ionicons name="receipt-outline" size={16} color="#006b2c" />
+                                    <Text style={styles.statsSectionTitle}>Nhật ký ca dọn hoàn tất ({filteredHistory.length})</Text>
+                                </View>
+                                <Text style={styles.statsSectionSub}>
+                                    Chi tiết từng lượt dọn dẹp ghi nhận trong {rangeTitle}
+                                </Text>
+                            </View>
                         </View>
 
-                        {cleaningLogs.length === 0 ? (
-                            <View style={styles.emptyLogsBox}>
-                                <Ionicons name="document-text-outline" size={24} color="#94a3b8" />
-                                <Text style={styles.emptyLogsText}>Chưa có lượt dọn dẹp nào được ghi nhận hôm nay</Text>
+                        {filteredHistory.length === 0 ? (
+                            <View style={styles.emptyContainer}>
+                                <Ionicons name="clipboard-outline" size={40} color="#cbd5e1" />
+                                <Text style={styles.emptyText}>Chưa có ca dọn nào trong khoảng thời gian này</Text>
                             </View>
                         ) : (
-                            cleaningLogs.map((log) => (
-                                <View key={log.id} style={styles.logRow}>
-                                    <View style={{ width: 55 }}>
-                                        <Text style={styles.logTime}>{log.time}</Text>
+                            filteredHistory.map((h, idx) => (
+                                <View key={h.id || idx} style={styles.historyCard}>
+                                    <View style={styles.historyHeader}>
+                                        <View style={{ flex: 1 }}>
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                                <Text style={styles.historyField}>{h.fieldName}</Text>
+                                                <View style={[styles.historySlotBadge, h.type === 'urgent' && { backgroundColor: '#fee2e2' }]}>
+                                                    <Text style={[styles.historySlotBadgeText, h.type === 'urgent' && { color: '#b91c1c' }]}>
+                                                        Ca: {h.slotTime}
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        </View>
+                                        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                                            <Text style={styles.historyTimeBadge}>Xong lúc {h.completedAt}</Text>
+                                            <Text style={styles.historyDateBadge}>{formatVN(h.date)}</Text>
+                                        </View>
                                     </View>
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.logFieldName}>{log.fieldName}</Text>
-                                        <Text style={styles.logStatusText}>{log.statusText}</Text>
+
+                                    <Text style={styles.historyDesc}>{h.notes || 'Đã kiểm tra và dọn dẹp sạch sẽ đúng tiêu chuẩn.'}</Text>
+
+                                    <View style={styles.historyFooter}>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                            <Ionicons name="person-outline" size={12} color="#64748b" />
+                                            <Text style={styles.historyCleaner}>
+                                                Thực hiện: <Text style={{ fontWeight: '700', color: '#0f172a' }}>{h.cleanerName || 'Nhân viên vệ sinh'}</Text>
+                                            </Text>
+                                        </View>
+                                        <View style={[styles.historyReporterTag, h.type === 'urgent' && { backgroundColor: '#fee2e2' }]}>
+                                            <Text style={[styles.historyReporterTagText, h.type === 'urgent' && { color: '#b91c1c' }]}>
+                                                {h.type === 'urgent' ? `Báo gấp (${h.reportedBy || 'Quản lý'})` : (h.reportedBy || 'Theo lịch đặt')}
+                                            </Text>
+                                        </View>
                                     </View>
-                                    <Text style={styles.logCleaner}>{log.cleaner}</Text>
                                 </View>
                             ))
                         )}
                     </View>
-                )}
 
-                <View style={{ height: 40 }} />
-            </ScrollView>
+                    <View style={{ height: 40 }} />
+                </ScrollView>
+            )}
 
             {/* MODAL 1: XEM CHI TIẾT SÂN */}
             <Modal
@@ -2186,6 +3037,127 @@ export default function CleaningScreen({ navigation }) {
                         </View>
                     </View>
                 </View>
+            </Modal>
+            {/* MODAL 5: CHỌN SÂN BÓNG CHO BỘ LỌC THỐNG KÊ */}
+            <Modal
+                visible={showFieldSelectModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowFieldSelectModal(false)}
+            >
+                <TouchableOpacity
+                    style={styles.fieldModalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowFieldSelectModal(false)}
+                >
+                    <View style={styles.fieldModalContent} onStartShouldSetResponder={() => true}>
+                        <View style={styles.fieldModalHeader}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <View style={styles.fieldModalIconBox}>
+                                    <Ionicons name="football" size={18} color="#006b2c" />
+                                </View>
+                                <View>
+                                    <Text style={styles.fieldModalTitle}>Chọn sân bóng</Text>
+                                    <Text style={styles.fieldModalSub}>Lọc dữ liệu thống kê theo sân</Text>
+                                </View>
+                            </View>
+                            <TouchableOpacity
+                                style={styles.fieldModalCloseBtn}
+                                onPress={() => setShowFieldSelectModal(false)}
+                            >
+                                <Ionicons name="close" size={20} color="#64748b" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+                            {/* Option: Tất cả sân bóng */}
+                            <TouchableOpacity
+                                style={[
+                                    styles.fieldOptionItem,
+                                    statsFieldFilter === 'all' && styles.fieldOptionItemActive
+                                ]}
+                                onPress={() => {
+                                    setStatsFieldFilter('all');
+                                    setShowFieldSelectModal(false);
+                                }}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.fieldOptionLeft}>
+                                    <View style={[
+                                        styles.fieldOptionIconWrap,
+                                        statsFieldFilter === 'all' && styles.fieldOptionIconWrapActive
+                                    ]}>
+                                        <Ionicons
+                                            name="apps-outline"
+                                            size={18}
+                                            color={statsFieldFilter === 'all' ? '#006b2c' : '#64748b'}
+                                        />
+                                    </View>
+                                    <View>
+                                        <Text style={[
+                                            styles.fieldOptionName,
+                                            statsFieldFilter === 'all' && styles.fieldOptionNameActive
+                                        ]}>
+                                            Tất cả sân bóng
+                                        </Text>
+                                        <Text style={styles.fieldOptionDesc}>
+                                            Toàn bộ {fields.length} sân trong hệ thống
+                                        </Text>
+                                    </View>
+                                </View>
+                                {statsFieldFilter === 'all' && (
+                                    <Ionicons name="checkmark-circle" size={20} color="#006b2c" />
+                                )}
+                            </TouchableOpacity>
+
+                            {/* Option: Từng sân bóng cụ thể */}
+                            {fields.map((f) => {
+                                const isSelected = statsFieldFilter === f.field_name || statsFieldFilter === String(f.id);
+                                return (
+                                    <TouchableOpacity
+                                        key={f.id}
+                                        style={[
+                                            styles.fieldOptionItem,
+                                            isSelected && styles.fieldOptionItemActive
+                                        ]}
+                                        onPress={() => {
+                                            setStatsFieldFilter(f.field_name);
+                                            setShowFieldSelectModal(false);
+                                        }}
+                                        activeOpacity={0.7}
+                                    >
+                                        <View style={styles.fieldOptionLeft}>
+                                            <View style={[
+                                                styles.fieldOptionIconWrap,
+                                                isSelected && styles.fieldOptionIconWrapActive
+                                            ]}>
+                                                <Ionicons
+                                                    name="football-outline"
+                                                    size={18}
+                                                    color={isSelected ? '#006b2c' : '#64748b'}
+                                                />
+                                            </View>
+                                            <View>
+                                                <Text style={[
+                                                    styles.fieldOptionName,
+                                                    isSelected && styles.fieldOptionNameActive
+                                                ]}>
+                                                    {f.field_name}
+                                                </Text>
+                                                <Text style={styles.fieldOptionDesc}>
+                                                    {f.field_type || 'Sân cỏ nhân tạo'}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                        {isSelected && (
+                                            <Ionicons name="checkmark-circle" size={20} color="#006b2c" />
+                                        )}
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
+                    </View>
+                </TouchableOpacity>
             </Modal>
         </SafeAreaView>
     );
@@ -3321,5 +4293,574 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: '700',
         color: '#ffffff',
+    },
+    /* ── STYLES BỔ SUNG CHO SEGMENTED TAB VÀ THỐNG KÊ CA VỆ SINH ── */
+    proPill: {
+        backgroundColor: '#fef3c7',
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: '#fde68a',
+    },
+    proPillText: {
+        fontSize: 9,
+        fontWeight: '800',
+        color: '#b45309',
+    },
+    topBarRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    tabContainer: {
+        flexDirection: 'row',
+        backgroundColor: '#ffffff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+        paddingHorizontal: 16,
+        gap: 8,
+    },
+    tabButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 12,
+        paddingHorizontal: 8,
+        borderBottomWidth: 2,
+        borderBottomColor: 'transparent',
+        gap: 6,
+    },
+    tabButtonActive: {
+        borderBottomColor: '#006b2c',
+    },
+    tabButtonText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#64748b',
+    },
+    tabButtonTextActive: {
+        color: '#006b2c',
+        fontWeight: '700',
+    },
+    tabBadge: {
+        backgroundColor: '#dc2626',
+        borderRadius: 10,
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+    },
+    tabBadgeText: {
+        fontSize: 10,
+        fontWeight: '800',
+        color: '#ffffff',
+    },
+    statsControlCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 12,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        marginBottom: 12,
+    },
+    statsBadgeTag: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        backgroundColor: '#dcfce7',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 6,
+        gap: 4,
+        marginBottom: 6,
+    },
+    statsBadgeTagText: {
+        fontSize: 10,
+        fontWeight: '800',
+        color: '#15803d',
+        letterSpacing: 0.5,
+    },
+    statsControlTitle: {
+        fontSize: 15,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsControlDesc: {
+        fontSize: 12,
+        color: '#64748b',
+        lineHeight: 17,
+        marginTop: 4,
+    },
+    filterGroup: {
+        marginBottom: 12,
+    },
+    filterGroupLabel: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#334155',
+        marginBottom: 6,
+    },
+    rangePillRow: {
+        flexDirection: 'row',
+        backgroundColor: '#f1f5f9',
+        borderRadius: 8,
+        padding: 3,
+        gap: 4,
+    },
+    rangePill: {
+        flex: 1,
+        paddingVertical: 7,
+        alignItems: 'center',
+        borderRadius: 6,
+    },
+    rangePillActive: {
+        backgroundColor: '#006b2c',
+    },
+    rangePillText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#64748b',
+    },
+    rangePillTextActive: {
+        color: '#ffffff',
+        fontWeight: '700',
+    },
+    fieldPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 20,
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+    },
+    fieldPillActive: {
+        backgroundColor: '#006b2c',
+        borderColor: '#006b2c',
+    },
+    fieldPillText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    fieldPillTextActive: {
+        color: '#ffffff',
+        fontWeight: '700',
+    },
+    statsKpiGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 10,
+        marginBottom: 14,
+    },
+    statsKpiCard: {
+        width: '48.5%',
+        borderRadius: 12,
+        padding: 12,
+        borderWidth: 1,
+    },
+    statsKpiTopRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    statsKpiIconBox: {
+        width: 26,
+        height: 26,
+        borderRadius: 6,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    statsKpiTagChip: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    statsKpiTagChipText: {
+        fontSize: 9,
+        fontWeight: '700',
+    },
+    statsKpiValue: {
+        fontSize: 20,
+        fontWeight: '900',
+        marginBottom: 2,
+    },
+    statsKpiLabel: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#334155',
+    },
+    statsKpiSub: {
+        fontSize: 10,
+        color: '#64748b',
+        marginTop: 2,
+    },
+    shareReportBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#006b2c',
+        borderRadius: 10,
+        paddingVertical: 11,
+        gap: 6,
+        marginBottom: 16,
+    },
+    shareReportBtnText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#ffffff',
+    },
+    statsSectionCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 12,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        marginBottom: 14,
+    },
+    statsSectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+        paddingBottom: 10,
+        marginBottom: 12,
+    },
+    statsSectionTitle: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsSectionSub: {
+        fontSize: 11,
+        color: '#64748b',
+        marginTop: 2,
+    },
+    sectionBadgeCount: {
+        backgroundColor: '#f1f5f9',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 6,
+    },
+    sectionBadgeCountText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#475569',
+    },
+    statsPitchRow: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#f8fafc',
+        paddingVertical: 10,
+        gap: 6,
+    },
+    statsPitchTop: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    statsPitchIconBox: {
+        width: 28,
+        height: 28,
+        borderRadius: 6,
+        backgroundColor: '#ecfdf5',
+        borderWidth: 1,
+        borderColor: '#a7f3d0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    statsPitchName: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    statsPitchType: {
+        fontSize: 10,
+        color: '#64748b',
+    },
+    statsPitchCountBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        backgroundColor: '#f0fdf4',
+        paddingHorizontal: 7,
+        paddingVertical: 3,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: '#bbf7d0',
+    },
+    statsPitchCountText: {
+        fontSize: 11,
+        color: '#15803d',
+    },
+    statsPitchProgressWrap: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    statsPitchProgressBar: {
+        flex: 1,
+        height: 6,
+        backgroundColor: '#f1f5f9',
+        borderRadius: 3,
+        overflow: 'hidden',
+    },
+    statsPitchProgressFill: {
+        height: '100%',
+        backgroundColor: '#006b2c',
+        borderRadius: 3,
+    },
+    statsPitchProgressText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#006b2c',
+        width: 35,
+        textAlign: 'right',
+    },
+    statsPitchTagsRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 2,
+    },
+    statsPitchTag: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 4,
+        borderWidth: 1,
+    },
+    statsPitchTagText: {
+        fontSize: 10,
+        fontWeight: '600',
+    },
+    statsPitchStatusPill: {
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 6,
+        borderWidth: 1,
+    },
+    statsPitchStatusText: {
+        fontSize: 10,
+        fontWeight: '700',
+    },
+    statsPitchLatestText: {
+        fontSize: 10,
+        color: '#64748b',
+        marginTop: 2,
+    },
+    historyCard: {
+        backgroundColor: '#f8fafc',
+        borderRadius: 10,
+        padding: 10,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        marginBottom: 8,
+        gap: 6,
+    },
+    historyHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+    },
+    historyField: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    historySlotBadge: {
+        backgroundColor: '#dcfce7',
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+        borderRadius: 4,
+    },
+    historySlotBadgeText: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: '#15803d',
+    },
+    historyTimeBadge: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: '#006b2c',
+    },
+    historyDateBadge: {
+        fontSize: 9,
+        color: '#64748b',
+    },
+    historyDesc: {
+        fontSize: 11,
+        color: '#334155',
+        lineHeight: 16,
+    },
+    historyFooter: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderTopWidth: 1,
+        borderTopColor: '#e2e8f0',
+        paddingTop: 6,
+        marginTop: 2,
+    },
+    historyCleaner: {
+        fontSize: 10,
+        color: '#64748b',
+    },
+    historyReporterTag: {
+        backgroundColor: '#f1f5f9',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 4,
+    },
+    historyReporterTagText: {
+        fontSize: 9,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    emptyContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 30,
+        gap: 6,
+    },
+    emptyText: {
+        fontSize: 12,
+        color: '#94a3b8',
+        fontWeight: '500',
+    },
+    /* Field Dropdown Selector Styles */
+    fieldDropdownBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        marginTop: 4,
+    },
+    fieldDropdownLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        flex: 1,
+        marginRight: 8,
+    },
+    fieldDropdownText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#334155',
+    },
+    fieldDropdownTextActive: {
+        color: '#006b2c',
+        fontWeight: '700',
+    },
+    fieldDropdownRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    fieldModalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    fieldModalContent: {
+        width: '100%',
+        maxWidth: 400,
+        backgroundColor: '#ffffff',
+        borderRadius: 16,
+        padding: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 12,
+        elevation: 8,
+    },
+    fieldModalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+        paddingBottom: 12,
+        marginBottom: 10,
+    },
+    fieldModalIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 8,
+        backgroundColor: '#ecfdf5',
+        borderWidth: 1,
+        borderColor: '#a7f3d0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldModalTitle: {
+        fontSize: 15,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    fieldModalSub: {
+        fontSize: 11,
+        color: '#64748b',
+        marginTop: 1,
+    },
+    fieldModalCloseBtn: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: '#f1f5f9',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldOptionItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        marginBottom: 6,
+        backgroundColor: '#f8fafc',
+        borderWidth: 1,
+        borderColor: '#f1f5f9',
+    },
+    fieldOptionItemActive: {
+        backgroundColor: '#f0fdf4',
+        borderColor: '#86efac',
+    },
+    fieldOptionLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        flex: 1,
+    },
+    fieldOptionIconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fieldOptionIconWrapActive: {
+        backgroundColor: '#ecfdf5',
+        borderColor: '#a7f3d0',
+    },
+    fieldOptionName: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#334155',
+    },
+    fieldOptionNameActive: {
+        fontWeight: '800',
+        color: '#006b2c',
+    },
+    fieldOptionDesc: {
+        fontSize: 10,
+        color: '#64748b',
+        marginTop: 1,
     },
 });

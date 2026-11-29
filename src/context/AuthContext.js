@@ -20,7 +20,7 @@ export const ROLE_INFO_MAP = {
     receptionist: { title: 'Lễ Tân Tiếp Đón Quầy', email: 'letan@sanbonghaichau.vn', phone: '0945 678 901' },
     cashier: { title: 'Nhân Viên Thu Ngân', email: 'thungan@sanbonghaichau.vn', phone: '0956 789 012' },
     service_staff: { title: 'Nhân Viên Kho & Dịch Vụ', email: 'dichvu@sanbonghaichau.vn', phone: '0967 890 123' },
-    cleaner: { title: 'Nhân Viên Vệ Sinh 5S', email: 'vesinh@sanbonghaichau.vn', phone: '0978 901 234' },
+    cleaner: { title: 'Nhân Viên Dọn Dẹp Vệ Sinh', email: 'vesinh@sanbonghaichau.vn', phone: '0978 901 234' },
     maintenance: { title: 'Kỹ Thuật & Bảo Trì Sân', email: 'kythuat@sanbonghaichau.vn', phone: '0989 012 345' },
 };
 

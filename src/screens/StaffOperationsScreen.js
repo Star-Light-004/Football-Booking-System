@@ -108,18 +108,18 @@ export default function StaffOperationsScreen({ navigation }) {
             categoryIcon: 'calendar',
             categoryColor: '#006b2c',
             items: [
-                { label: 'Quản lý đặt sân', sub: 'Lịch thi đấu, cọc & check-in 1 chạm', icon: 'calendar', screen: 'StaffBookings', color: '#006b2c', bg: '#f0fdf4' },
+                { label: 'Quản lý đặt sân', sub: 'Lịch thi đấu, cọc & nhận sân', icon: 'calendar', screen: 'StaffBookings', color: '#006b2c', bg: '#f0fdf4' },
                 { label: 'Khung giờ & Giờ vàng', sub: 'Thiết lập ca & phụ thu đèn LED', icon: 'time', screen: 'AdminTimeslots', color: '#b45309', bg: '#fef3c7' },
                 { label: 'Điều phối giải đấu', sub: 'Tiếp nhận & duyệt giải doanh nghiệp', icon: 'trophy', screen: 'AdminTournaments', color: '#1d4ed8', bg: '#dbeafe' },
             ]
         },
         {
-            categoryTitle: 'SÂN BÃI, 5S & BẢO TRÌ',
+            categoryTitle: 'SÂN BÃI & BẢO TRÌ',
             categoryIcon: 'football',
             categoryColor: '#055b35',
             items: [
                 { label: 'Quản lý sân bóng', sub: 'Danh sách sân, giá & thư viện ảnh', icon: 'football', screen: 'AdminFields', color: '#006b2c', bg: '#f0fdf4' },
-                { label: 'Giám sát vệ sinh 5S', sub: 'Checklist vệ sinh mặt cỏ & rác', icon: 'sparkles', screen: 'Cleaning', color: '#0f766e', bg: '#ccfbf1' },
+                { label: 'Giám sát vệ sinh sân', sub: 'Theo dõi vệ sinh mặt cỏ & rác', icon: 'sparkles', screen: 'Cleaning', color: '#0f766e', bg: '#ccfbf1' },
                 { label: 'Bảo trì sự cố kỹ thuật', sub: 'Sửa chữa dàn đèn Philips & mặt sân', icon: 'construct', screen: 'Maintenance', color: '#b91c1c', bg: '#fee2e2' },
             ]
         },
