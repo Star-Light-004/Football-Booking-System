@@ -463,12 +463,36 @@ export default function Cleaning() {
           }))
           .filter(isRealCleaningLog);
 
-        const mergedHistory = [...realHistory];
-        backendCleanLogs.forEach((bLog) => {
-          if (!mergedHistory.some((m) => String(m.id) === String(bLog.id))) {
-            mergedHistory.push(bLog);
+        // Khử trùng lặp ca dọn: Một ca thi đấu của 1 sân trong 1 ngày chỉ ghi nhận 1 bản ghi dọn dẹp duy nhất
+        const deduplicateCleaningLogs = (logs) => {
+          const map = new Map();
+          for (const item of logs) {
+            if (!isRealCleaningLog(item)) continue;
+            const fName = String(item.fieldName || item.field_name || "").toLowerCase().trim();
+            const fDate = String(item.date || item.created_at || todayStr).slice(0, 10);
+            const rawSlot = String(item.slotTime || item.cleaned_match_time || "").replace(/^Ca\s*/i, "").trim();
+            const sessionKey = (rawSlot && !rawSlot.startsWith("Sau ca") && !rawSlot.startsWith("Ca hoàn") && !rawSlot.startsWith("Ca vừa"))
+              ? `${fName}__${fDate}__${rawSlot}`
+              : `${fName}__${fDate}__${item.completedAt || item.id}`;
+
+            if (!map.has(sessionKey)) {
+              map.set(sessionKey, item);
+            } else {
+              const existing = map.get(sessionKey);
+              const existingIsLocal = String(existing.id || "").startsWith("cl_");
+              const itemIsLocal = String(item.id || "").startsWith("cl_");
+              // Ưu tiên bản ghi có ID từ backend database (không phải cl_ tạm thời)
+              if (existingIsLocal && !itemIsLocal) {
+                map.set(sessionKey, item);
+              } else if (existingIsLocal === itemIsLocal && (item.notes?.length || 0) > (existing.notes?.length || 0)) {
+                map.set(sessionKey, item);
+              }
+            }
           }
-        });
+          return Array.from(map.values());
+        };
+
+        const mergedHistory = deduplicateCleaningLogs([...backendCleanLogs, ...realHistory]);
 
         setCleaningHistory(mergedHistory);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(mergedHistory));
@@ -791,10 +815,29 @@ export default function Cleaning() {
         type: isUrgent ? "urgent" : "match",
         reportedBy: currentEntry.reportedBy || "Quản lý đặt sân",
         reason: currentEntry.notes || (isUrgent ? "Quản lý đặt sân báo khẩn cấp" : "Ca đá hoàn thành"),
-        notes: "Đã hoàn tất checklist tiêu chuẩn vệ sinh, sân sẵn sàng đón khách.",
+        notes: sessionItem?.reason || "Đã hoàn tất checklist tiêu chuẩn vệ sinh, sân sẵn sàng đón khách.",
         lostItemReported: false,
       };
-      const updatedHistory = [newHistoryItem, ...cleaningHistory];
+
+      const rawSlot = String(newHistoryItem.slotTime).replace(/^Ca\s*/i, "").trim();
+      const existingIdx = cleaningHistory.findIndex((h) => {
+        const sameField = String(h.fieldName || "").toLowerCase().trim() === String(fieldName || "").toLowerCase().trim();
+        const sameDate = String(h.date || "").slice(0, 10) === todayStr;
+        const hSlot = String(h.slotTime || "").replace(/^Ca\s*/i, "").trim();
+        return sameField && sameDate && (hSlot === rawSlot || (!hSlot && !rawSlot));
+      });
+
+      let updatedHistory;
+      if (existingIdx !== -1) {
+        updatedHistory = [...cleaningHistory];
+        updatedHistory[existingIdx] = {
+          ...updatedHistory[existingIdx],
+          ...newHistoryItem,
+          id: updatedHistory[existingIdx].id,
+        };
+      } else {
+        updatedHistory = [newHistoryItem, ...cleaningHistory];
+      }
       setCleaningHistory(updatedHistory);
       localStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
     } else if (newStatus === "needs_clean") {
@@ -854,7 +897,20 @@ export default function Cleaning() {
         start_time: currentEntry.reportedTime || currentEntry.start_time || nowTimeStr,
         end_time: nowTimeStr,
         notes: sessionItem?.reason || "Đã dọn sạch sẽ",
-      }).catch(() => { });
+      })
+        .then((res) => {
+          if (res?.data?.id) {
+            const beId = res.data.id;
+            setCleaningHistory((prev) => {
+              const nextList = prev.map((item) =>
+                item.id === newHistoryItem.id ? { ...item, id: beId } : item
+              );
+              localStorage.setItem(HISTORY_KEY, JSON.stringify(nextList));
+              return nextList;
+            });
+          }
+        })
+        .catch(() => { });
     } catch { }
 
     showToast(`Đã cập nhật ${fieldName}: ${statusText}`, "success");
@@ -1504,48 +1560,7 @@ export default function Cleaning() {
             </div>
           )}
 
-          {/* Nhật ký dọn dẹp gần nhất */}
-          <div className="bookings-card">
-            <div className="bookings-header">
-              <h3>Nhật ký vệ sinh sân hôm nay</h3>
-              <span className="dashboard-date">Ghi nhận tự động</span>
-            </div>
-            <div className="table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Thời gian</th>
-                    <th>Sân bóng</th>
-                    <th>Công việc / Trạng thái</th>
-                    <th className="text-right">Người thực hiện</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cleaningLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan="4" style={{ textAlign: "center", color: "#94a3b8", padding: "1.5rem" }}>
-                        Chưa có lượt dọn dẹp nào được ghi nhận hôm nay
-                      </td>
-                    </tr>
-                  ) : (
-                    cleaningLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td><span className="booking-time">{log.time}</span></td>
-                        <td><strong className="field-name">{log.fieldName}</strong></td>
-                        <td>
-                          <span className="badge confirmed">
-                            <span className="badge-dot" />
-                            {log.statusText}
-                          </span>
-                        </td>
-                        <td className="text-right"><span className="customer-name">{log.cleaner}</span></td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+
 
         </div>
       </main>

@@ -315,33 +315,6 @@ export function MaintenanceStatsPanel({
               ))}
             </select>
           </div>
-
-          {/* Nút Xuất báo cáo CSV */}
-          {onExportCSV && (
-            <button
-              type="button"
-              className="btn-export-stats-csv"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                padding: "0.5rem 0.95rem",
-                borderRadius: "0.6rem",
-                background: "#059669",
-                color: "#ffffff",
-                border: "none",
-                fontSize: "0.82rem",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-              onClick={() => onExportCSV(filteredHistory, statsRange)}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "1.05rem" }}>
-                download
-              </span>
-              Xuất CSV
-            </button>
-          )}
         </div>
       </div>
 
@@ -601,7 +574,7 @@ export function MaintenanceStatsPanel({
 
                       {/* Cột 2: Hạng mục & Mô tả sự cố */}
                       <td>
-                        <div className="m-issue-cell">
+                        <div className="m-issue-cell" style={{ minWidth: "240px", maxWidth: "460px" }}>
                           <div className="m-issue-tags">
                             <span className="field-badge">{h.category || "Cơ sở vật chất"}</span>
                             <span
@@ -610,7 +583,18 @@ export function MaintenanceStatsPanel({
                               {h.priority || "Bình thường"}
                             </span>
                           </div>
-                          <span className="issue-desc" title={h.description}>
+                          <span
+                            className="issue-desc"
+                            title={h.description}
+                            style={{
+                              whiteSpace: "normal",
+                              wordBreak: "break-word",
+                              lineHeight: 1.45,
+                              display: "block",
+                              overflow: "visible",
+                              textOverflow: "unset",
+                            }}
+                          >
                             {h.description || "Không có mô tả chi tiết sự cố"}
                           </span>
                         </div>

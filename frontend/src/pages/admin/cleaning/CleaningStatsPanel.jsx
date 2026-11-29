@@ -262,19 +262,6 @@ export function CleaningStatsPanel({
               ))}
             </select>
           </div>
-
-          {/* Nút Xuất báo cáo CSV trên cùng góc phải */}
-          {onExportCSV && (
-            <button
-              type="button"
-              className="btn-export-stats-csv"
-              onClick={() => onExportCSV(filteredHistory, statsRange)}
-              title="Xuất dữ liệu thống kê ra tệp CSV"
-            >
-              <span className="material-symbols-outlined">download</span>
-              Xuất CSV
-            </button>
-          )}
         </div>
       </div>
 
@@ -542,7 +529,7 @@ export function CleaningStatsPanel({
 
                       {/* Cột 2: Hạng mục & Ghi chú */}
                       <td>
-                        <div className="m-issue-cell">
+                        <div className="m-issue-cell" style={{ minWidth: "240px", maxWidth: "460px" }}>
                           <div className="m-issue-tags">
                             <span className="field-badge">
                               {h.fieldType || "Sân cỏ nhân tạo"}
@@ -553,7 +540,18 @@ export function CleaningStatsPanel({
                               {isUrgent ? "Khẩn cấp" : "Định kỳ"}
                             </span>
                           </div>
-                          <span className="issue-desc" title={h.notes}>
+                          <span
+                            className="issue-desc"
+                            title={h.notes}
+                            style={{
+                              whiteSpace: "normal",
+                              wordBreak: "break-word",
+                              lineHeight: 1.45,
+                              display: "block",
+                              overflow: "visible",
+                              textOverflow: "unset",
+                            }}
+                          >
                             {h.notes || h.reason || "Đã dọn dẹp sạch sẽ đúng tiêu chuẩn"}
                           </span>
                         </div>

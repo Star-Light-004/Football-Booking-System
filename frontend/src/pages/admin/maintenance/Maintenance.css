@@ -577,17 +577,14 @@
 }
 
 .issue-desc {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: #334155;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.45;
+  white-space: normal;
   word-break: break-word;
-  max-width: 100%;
-  min-width: 0;
+  overflow: visible;
+  text-overflow: unset;
+  display: block;
 }
 
 /* ── Badges Mức độ ưu tiên (Hiển thị đầy đủ tất cả các mức độ) ── */

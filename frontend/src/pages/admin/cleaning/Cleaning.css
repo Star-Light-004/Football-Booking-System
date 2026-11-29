@@ -2860,10 +2860,14 @@
 }
 
 .issue-desc {
-  font-size: 0.78rem;
-  color: #475569;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  color: #334155;
+  line-height: 1.45;
+  white-space: normal;
   word-break: break-word;
+  overflow: visible;
+  text-overflow: unset;
+  display: block;
 }
 
 .tx-time-cell {
