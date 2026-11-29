@@ -115,23 +115,23 @@
 
 .bs-heading h1 {
 	color: #111827;
-	font-size: 1.75rem;
+	font-size: 1.35rem;
 	line-height: 1.25;
 	font-weight: 800;
 }
 
 .bs-heading p {
-	margin-top: 5px;
+	margin-top: 4px;
 	color: #64748b;
-	font-size: 0.95rem;
+	font-size: 0.84rem;
 }
 
 .bs-code-chip {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 10px;
 	flex: 0 0 auto;
-	padding: 10px 16px;
+	padding: 8px 14px;
 	border: 1.5px solid #cbd5e1;
 	border-radius: 10px;
 	background: #ffffff;
@@ -141,12 +141,12 @@
 .bs-code-chip > .material-symbols-outlined {
 	display: grid;
 	place-items: center;
-	width: 38px;
-	height: 38px;
+	width: 34px;
+	height: 34px;
 	border-radius: 8px;
 	color: #059669;
 	background: #ecfdf5;
-	font-size: 22px;
+	font-size: 20px;
 }
 
 .bs-code-chip__text {
@@ -157,7 +157,7 @@
 
 .bs-code-chip small {
 	color: #475569;
-	font-size: 0.75rem;
+	font-size: 0.7rem;
 	font-weight: 700;
 	text-transform: uppercase;
 	letter-spacing: 0.3px;
@@ -165,7 +165,7 @@
 
 .bs-code-chip strong {
 	color: #0f172a;
-	font-size: 1.18rem;
+	font-size: 1.05rem;
 	font-weight: 900;
 	overflow-wrap: anywhere;
 }
@@ -191,9 +191,9 @@
 .bs-panel-header {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	min-height: 64px;
-	padding: 12px 20px;
+	gap: 10px;
+	min-height: 52px;
+	padding: 10px 16px;
 	color: #ffffff !important;
 	background: #07866c;
 }
@@ -201,39 +201,39 @@
 .bs-panel-header > .material-symbols-outlined {
 	display: grid;
 	place-items: center;
-	width: 36px;
-	height: 36px;
+	width: 32px;
+	height: 32px;
 	border-radius: 8px;
 	background: rgba(255, 255, 255, 0.22);
 	color: #ffffff !important;
-	font-size: 22px;
+	font-size: 20px;
 }
 
 .bs-panel-header h2,
 .bs-details-header h2 {
 	color: #ffffff !important;
-	font-size: 1.18rem !important;
+	font-size: 1.02rem !important;
 	font-weight: 800;
 	line-height: 1.3;
 	letter-spacing: -0.01em;
 }
 
 .bs-panel-header p {
-	margin-top: 3px;
+	margin-top: 2px;
 	color: #f0fdf4 !important;
-	font-size: 0.86rem !important;
+	font-size: 0.78rem !important;
 	font-weight: 500;
 }
 
 .bs-active-tag,
 .bs-confirmed-tag {
 	margin-left: auto;
-	padding: 6px 14px !important;
+	padding: 4px 11px !important;
 	border: 1px solid rgba(255, 255, 255, 0.5) !important;
 	border-radius: 999px !important;
 	color: #064e3b !important;
 	background: #ffffff !important;
-	font-size: 0.8rem !important;
+	font-size: 0.74rem !important;
 	font-weight: 800 !important;
 	white-space: nowrap;
 	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
@@ -244,7 +244,7 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: 22px;
+	padding: 18px;
 	background: #f8fafc;
 }
 
@@ -253,15 +253,15 @@
 	align-items: center;
 	justify-content: center;
 	flex-wrap: wrap;
-	gap: 8px;
-	margin-bottom: 14px;
+	gap: 6px;
+	margin-bottom: 12px;
 	color: #64748b;
-	font-size: 0.9rem;
+	font-size: 0.82rem;
 }
 
 .bs-ticket-reference strong {
 	color: #0f172a;
-	font-size: 1.05rem;
+	font-size: 0.95rem;
 	font-weight: 800;
 }
 
@@ -269,8 +269,8 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 10px;
-	padding: 16px;
+	gap: 8px;
+	padding: 14px;
 	border: 1.5px dashed #34d399;
 	border-radius: 12px;
 	background: #fff;
@@ -279,69 +279,69 @@
 
 .bs-qr-frame img {
 	display: block;
-	width: 210px;
-	height: 210px;
+	width: 185px;
+	height: 185px;
 	object-fit: contain;
 }
 
 .bs-qr-caption {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	padding: 5px 12px;
+	gap: 4px;
+	padding: 4px 10px;
 	border-radius: 999px;
 	color: #047857;
 	background: #ecfdf5;
-	font-size: 0.82rem;
+	font-size: 0.76rem;
 	font-weight: 700;
 }
 
 .bs-qr-caption .material-symbols-outlined {
-	font-size: 16px;
+	font-size: 15px;
 }
 
 .bs-ticket-note {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 7px;
-	margin-top: 14px;
-	padding: 8px 14px;
+	gap: 6px;
+	margin-top: 12px;
+	padding: 6px 12px;
 	border: 1px solid #e2e8f0;
 	border-radius: 999px;
 	color: #475569;
 	background: #fff;
-	font-size: 0.86rem;
+	font-size: 0.8rem;
 	text-align: center;
 }
 
 .bs-ticket-note .material-symbols-outlined {
-	font-size: 17px;
+	font-size: 16px;
 	color: #059669;
 }
 
 .bs-ticket-actions {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
-	margin-top: 16px;
+	margin-top: 14px;
 }
 
 .bs-ticket-action {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
+	gap: 5px;
 	min-width: 0;
-	min-height: 44px;
-	padding: 8px 12px;
+	min-height: 38px;
+	padding: 6px 10px;
 	border: 1px solid #e2e8f0;
 	border-radius: 8px;
 	color: #334155;
 	background: #fff;
 	font: inherit;
-	font-size: 0.86rem;
+	font-size: 0.8rem;
 	font-weight: 700;
 	text-align: center;
 	text-decoration: none;
@@ -356,13 +356,13 @@
 
 .bs-ticket-action .material-symbols-outlined {
 	flex: 0 0 auto;
-	font-size: 18px;
+	font-size: 16px;
 }
 
 .bs-share-feedback {
-	margin-top: 8px;
+	margin-top: 6px;
 	color: #047857;
-	font-size: 0.82rem;
+	font-size: 0.78rem;
 	text-align: center;
 }
 
@@ -370,30 +370,30 @@
 .bs-details-header {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	min-height: 64px;
-	padding: 12px 20px;
+	gap: 10px;
+	min-height: 52px;
+	padding: 10px 16px;
 	color: #ffffff !important;
 	background: #064e3b;
 }
 
 .bs-details-header p {
-	margin-top: 3px;
+	margin-top: 2px;
 	color: #a7f3d0 !important;
-	font-size: 0.86rem !important;
+	font-size: 0.78rem !important;
 	font-weight: 500;
 }
 
 .bs-details-content {
-	padding: 20px;
+	padding: 16px;
 }
 
 .bs-reference-block {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	margin-bottom: 16px;
-	padding: 14px 16px;
+	gap: 2px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
 	border: 1.5px solid #cbd5e1;
 	border-radius: 8px;
 	background: #ffffff;
@@ -403,7 +403,7 @@
 .bs-reference-block span,
 .bs-detail-row > span {
 	color: #475569;
-	font-size: 0.82rem;
+	font-size: 0.72rem;
 	font-weight: 700;
 	text-transform: uppercase;
 	letter-spacing: 0.5px;
@@ -411,7 +411,7 @@
 
 .bs-reference-block strong {
 	color: #0f172a;
-	font-size: 1.45rem;
+	font-size: 1.15rem;
 	font-weight: 900;
 	letter-spacing: 0.5px;
 	overflow-wrap: anywhere;
@@ -420,8 +420,8 @@
 .bs-field-summary {
 	display: flex;
 	align-items: center;
-	gap: 14px;
-	padding: 0 0 16px;
+	gap: 12px;
+	padding: 0 0 14px;
 	border-bottom: 1px solid #eef2f1;
 }
 
@@ -429,47 +429,47 @@
 .bs-field-summary__icon {
 	display: grid;
 	place-items: center;
-	flex: 0 0 54px;
-	width: 54px;
-	height: 54px;
-	border-radius: 10px;
+	flex: 0 0 46px;
+	width: 46px;
+	height: 46px;
+	border-radius: 8px;
 	color: #047857;
 	background: #ecfdf5;
 	object-fit: cover;
-	font-size: 26px;
+	font-size: 22px;
 }
 
 .bs-field-summary > div {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	gap: 3px;
+	gap: 2px;
 }
 
 .bs-field-summary strong {
 	color: #1e293b;
-	font-size: 1.12rem !important;
+	font-size: 0.98rem !important;
 	font-weight: 800;
 }
 
 .bs-field-summary small {
 	color: #64748b;
-	font-size: 0.86rem;
+	font-size: 0.8rem;
 	line-height: 1.4;
 }
 
 .bs-field-type {
 	color: #059669;
-	font-size: 0.78rem;
+	font-size: 0.72rem;
 	font-weight: 800;
 }
 
 .bs-appointment-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
-	margin: 14px 0;
-	padding: 14px;
+	gap: 10px;
+	margin: 12px 0;
+	padding: 10px 12px;
 	border: 1px solid #eef2f1;
 	border-radius: 8px;
 	background: #f8fafc;
@@ -478,19 +478,19 @@
 .bs-appointment-cell {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 2px;
 	min-width: 0;
 }
 
 .bs-appointment-cell > span,
 .bs-appointment-cell small {
 	color: #64748b;
-	font-size: 0.82rem;
+	font-size: 0.76rem;
 }
 
 .bs-appointment-cell strong {
 	color: #0f172a !important;
-	font-size: 1.05rem !important;
+	font-size: 0.92rem !important;
 	font-weight: 800;
 	overflow-wrap: anywhere;
 }
@@ -500,14 +500,14 @@
 }
 
 .bs-amenities {
-	padding: 0 0 14px;
+	padding: 0 0 10px;
 	border-bottom: 1px solid #eef2f1;
 }
 
 .bs-amenities h3 {
-	margin-bottom: 8px;
+	margin-bottom: 6px;
 	color: #475569;
-	font-size: 0.82rem;
+	font-size: 0.74rem;
 	font-weight: 800;
 	text-transform: uppercase;
 	letter-spacing: 0.3px;
@@ -516,19 +516,19 @@
 .bs-amenity {
 	display: flex;
 	align-items: center;
-	gap: 7px;
-	padding: 3px 0;
+	gap: 6px;
+	padding: 2px 0;
 	color: #334155;
-	font-size: 0.88rem;
+	font-size: 0.78rem;
 }
 
 .bs-amenity .material-symbols-outlined {
 	color: #059669;
-	font-size: 16px;
+	font-size: 15px;
 }
 
 .bs-price-breakdown {
-	padding: 12px 0 6px;
+	padding: 10px 0 4px;
 	border-bottom: 1px solid #eef2f1;
 }
 
@@ -537,16 +537,16 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: flex-start;
-	gap: 12px;
-	padding: 6px 0;
+	gap: 10px;
+	padding: 4px 0;
 	color: #64748b;
-	font-size: 0.88rem;
+	font-size: 0.8rem;
 }
 
 .bs-price-row strong {
 	flex: 0 0 auto;
 	color: #1e293b;
-	font-size: 0.95rem;
+	font-size: 0.84rem;
 	text-align: right;
 }
 
@@ -558,8 +558,8 @@
 .bs-price-row--payment {
 	align-items: center;
 	border-top: 1px dashed #e2e8f0;
-	margin-top: 5px;
-	padding-top: 9px;
+	margin-top: 4px;
+	padding-top: 7px;
 }
 
 .bs-price-row--payment strong {
@@ -569,15 +569,15 @@
 
 .bs-total-row {
 	align-items: center;
-	padding: 12px 0 6px;
+	padding: 10px 0 4px;
 	color: #1e293b;
-	font-size: 1rem;
+	font-size: 0.86rem;
 	font-weight: 800;
 }
 
 .bs-total-row strong {
 	color: #047857;
-	font-size: 1.4rem !important;
+	font-size: 1.15rem !important;
 	font-weight: 900;
 	white-space: nowrap;
 }
@@ -585,24 +585,24 @@
 .bs-detail-row {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 12px 0;
+	gap: 2px;
+	padding: 10px 0;
 	border-bottom: 1px solid #eef2f1;
 }
 
 .bs-detail-row strong {
 	color: #334155;
 	font-family: monospace;
-	font-size: 0.86rem;
+	font-size: 0.78rem;
 	overflow-wrap: anywhere;
 }
 
 .bs-details-message {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
-	margin: 16px 0;
-	padding: 12px 14px;
+	gap: 8px;
+	margin: 12px 0;
+	padding: 10px 12px;
 	border: 1px solid #d1fae5;
 	border-radius: 8px;
 	color: #047857;
@@ -610,32 +610,32 @@
 }
 
 .bs-details-message .material-symbols-outlined {
-	font-size: 20px;
+	font-size: 18px;
 	flex: 0 0 auto;
 }
 
 .bs-details-message p {
 	color: #334155;
-	font-size: 0.85rem;
-	line-height: 1.5;
+	font-size: 0.76rem;
+	line-height: 1.45;
 }
 
 .bs-actions {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
 }
 
 .bs-button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
-	min-height: 46px;
-	padding: 10px 14px;
+	gap: 6px;
+	min-height: 40px;
+	padding: 8px 12px;
 	border: 1px solid transparent;
 	border-radius: 8px;
-	font-size: 0.92rem;
+	font-size: 0.84rem;
 	font-weight: 800;
 	transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
@@ -645,7 +645,7 @@
 }
 
 .bs-button .material-symbols-outlined {
-	font-size: 19px;
+	font-size: 17px;
 }
 
 .bs-button--primary {
@@ -669,7 +669,7 @@
 }
 
 .bs-instructions {
-	padding: 20px;
+	padding: 16px;
 }
 
 .bs-instructions--ticket {
@@ -680,44 +680,44 @@
 .bs-instructions-heading {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	margin-bottom: 14px;
+	gap: 8px;
+	margin-bottom: 12px;
 }
 
 .bs-instructions-heading > .material-symbols-outlined {
 	display: grid;
 	place-items: center;
-	width: 34px;
-	height: 34px;
-	border-radius: 8px;
+	width: 30px;
+	height: 30px;
+	border-radius: 6px;
 	color: #047857;
 	background: #ecfdf5;
-	font-size: 20px;
+	font-size: 18px;
 }
 
 .bs-instructions-heading h2 {
 	color: #0f172a !important;
-	font-size: 1.1rem !important;
+	font-size: 0.98rem !important;
 	font-weight: 800;
 }
 
 .bs-instructions-heading p {
 	color: #64748b;
-	font-size: 0.86rem;
+	font-size: 0.78rem;
 }
 
 .bs-instruction-list {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 12px;
+	gap: 10px;
 }
 
 .bs-instruction-item {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
+	gap: 8px;
 	min-width: 0;
-	padding: 14px;
+	padding: 10px;
 	border: 1px solid #edf2f0;
 	border-radius: 8px;
 	background: #f8fafc;
@@ -726,27 +726,27 @@
 .bs-instruction-number {
 	display: grid;
 	place-items: center;
-	flex: 0 0 26px;
-	width: 26px;
-	height: 26px;
+	flex: 0 0 22px;
+	width: 22px;
+	height: 22px;
 	border-radius: 50%;
 	color: #fff;
 	background: #059669;
-	font-size: 0.78rem;
+	font-size: 0.72rem;
 	font-weight: 800;
 }
 
 .bs-instruction-item strong {
 	display: block;
-	margin-bottom: 4px;
+	margin-bottom: 2px;
 	color: #1e293b;
-	font-size: 0.92rem;
+	font-size: 0.84rem;
 }
 
 .bs-instruction-item p {
 	color: #64748b;
-	font-size: 0.82rem;
-	line-height: 1.5;
+	font-size: 0.76rem;
+	line-height: 1.45;
 	overflow-wrap: anywhere;
 }
 
