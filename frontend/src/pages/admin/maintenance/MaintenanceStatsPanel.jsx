@@ -558,6 +558,32 @@ export function MaintenanceStatsPanel({
               Danh sách chi tiết từng phiếu sự cố tiếp nhận ({filteredHistory.length} phiếu)
             </p>
           </div>
+          {onExportCSV && (
+            <button
+              type="button"
+              className="btn-export-stats-csv"
+              onClick={() => onExportCSV(filteredHistory, statsRange)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                padding: "0.45rem 0.95rem",
+                fontSize: "0.82rem",
+                fontWeight: 700,
+                color: "#059669",
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: "0.5rem",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "1.05rem" }}>
+                download
+              </span>
+              Xuất CSV
+            </button>
+          )}
         </div>
 
         {filteredHistory.length === 0 ? (

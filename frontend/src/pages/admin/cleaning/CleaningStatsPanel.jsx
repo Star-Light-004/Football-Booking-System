@@ -1,261 +1,5 @@
 import React, { useMemo } from "react";
 
-// Dữ liệu mẫu khởi tạo lịch sử dọn dẹp đa ngày (Hôm nay, Tuần này, Tháng này)
-export const generateSeedCleaningHistory = (fieldList = []) => {
-  const todayStr = new Date().toLocaleDateString("en-CA");
-  const now = new Date();
-
-  const getOffsetDateStr = (daysAgo) => {
-    const target = new Date(now);
-    target.setDate(target.getDate() - daysAgo);
-    return target.toLocaleDateString("en-CA");
-  };
-
-  const getFieldInfo = (idx) => {
-    if (fieldList && fieldList.length > 0) {
-      const f = fieldList[idx % fieldList.length];
-      return {
-        name: f.field_name,
-        type: f.field_type || "Sân cỏ nhân tạo",
-      };
-    }
-    const defaults = [
-      { name: "Sân bóng đá Duy Tân", type: "5 vs 5" },
-      { name: "Sân bóng đá Chuyên Việt", type: "5 vs 5" },
-      { name: "Sân Bóng An Phúc", type: "7 vs 7" },
-      { name: "Sân Bóng Paracel - Quang Nguyễn", type: "7 vs 7" },
-      { name: "Sân Bóng Trang Hoàng", type: "11 vs 11" },
-      { name: "Sân bóng đá Trưng Vương - BK8", type: "11 vs 11" },
-    ];
-    return defaults[idx % defaults.length];
-  };
-
-  const f0 = getFieldInfo(0);
-  const f1 = getFieldInfo(1);
-  const f2 = getFieldInfo(2);
-  const f3 = getFieldInfo(3);
-  const f4 = getFieldInfo(4);
-  const f5 = getFieldInfo(5);
-
-  return [
-    // ── HÔM NAY ──
-    {
-      id: "cl_seed_1",
-      fieldName: f0.name,
-      fieldType: f0.type,
-      date: todayStr,
-      slotTime: "17:00 - 18:00",
-      completedAt: "18:05",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Quét sạch vỏ chai nhựa ở ghế chờ, thu gom 2 bóng cho thuê, mặt cỏ sạch sẽ.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_2",
-      fieldName: f1.name,
-      fieldType: f1.type,
-      date: todayStr,
-      slotTime: "16:00 - 17:00",
-      completedAt: "17:12",
-      cleanerName: "Trần Thị Mai",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Dọn rác hàng ghế chờ, kiểm tra lưới khung thành và móc neo an toàn.",
-      lostItemReported: true,
-    },
-    {
-      id: "cl_seed_3",
-      fieldName: f2.name,
-      fieldType: f2.type,
-      date: todayStr,
-      slotTime: "15:30 - 16:30",
-      completedAt: "16:40",
-      cleanerName: "Lê Quốc Bảo",
-      type: "urgent",
-      reportedBy: "Nguyễn Quản Trị",
-      reason: "Quản lý đặt sân báo khẩn cấp",
-      notes: "Khách làm đổ nước giải khát ở đường biên, đã lau khô và xịt khử khuẩn mặt sân.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_4",
-      fieldName: f3.name,
-      fieldType: f3.type,
-      date: todayStr,
-      slotTime: "14:00 - 15:00",
-      completedAt: "15:08",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "match",
-      reportedBy: "Hệ thống tự động",
-      reason: "Ca đá hoàn thành",
-      notes: "Thu gom áo bib thuê, quét dọn rác khu vực kỹ thuật hai đội.",
-      lostItemReported: false,
-    },
-
-    // ── TUẦN NÀY (Các ngày trước) ──
-    {
-      id: "cl_seed_5",
-      fieldName: f4.name,
-      fieldType: f4.type,
-      date: getOffsetDateStr(1),
-      slotTime: "19:00 - 20:30",
-      completedAt: "20:45",
-      cleanerName: "Trần Thị Mai",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Trận giao hữu kết thúc",
-      notes: "Kiểm tra lưới khung thành 11m, dọn sạch 4 thùng rác quanh sân cỏ.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_6",
-      fieldName: f5.name,
-      fieldType: f5.type,
-      date: getOffsetDateStr(2),
-      slotTime: "17:30 - 19:00",
-      completedAt: "19:15",
-      cleanerName: "Lê Quốc Bảo",
-      type: "match",
-      reportedBy: "Hệ thống tự động",
-      reason: "Ca đá hoàn thành",
-      notes: "Rà soát dị vật an toàn, nhặt đinh ghim bảng số trên mặt cỏ nhân tạo.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_7",
-      fieldName: f0.name,
-      fieldType: f0.type,
-      date: getOffsetDateStr(2),
-      slotTime: "20:00 - 21:00",
-      completedAt: "21:10",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "urgent",
-      reportedBy: "Trần Quản Lý",
-      reason: "Quản lý đặt sân báo khẩn cấp",
-      notes: "Khách để lại nhiều rác sau giải mini, tập kết 3 túi rác ra khu xử lý.",
-      lostItemReported: true,
-    },
-    {
-      id: "cl_seed_8",
-      fieldName: f1.name,
-      fieldType: f1.type,
-      date: getOffsetDateStr(3),
-      slotTime: "18:00 - 19:00",
-      completedAt: "19:10",
-      cleanerName: "Trần Thị Mai",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Dọn dẹp nhanh trong 10 phút, bàn giao mặt sân chuẩn bị đón ca tới.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_9",
-      fieldName: f2.name,
-      fieldType: f2.type,
-      date: getOffsetDateStr(4),
-      slotTime: "16:00 - 17:30",
-      completedAt: "17:42",
-      cleanerName: "Lê Quốc Bảo",
-      type: "match",
-      reportedBy: "Hệ thống tự động",
-      reason: "Ca đá hoàn thành",
-      notes: "Vệ sinh mặt sân cỏ nhân tạo, thu gom bóng dự phòng.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_10",
-      fieldName: f3.name,
-      fieldType: f3.type,
-      date: getOffsetDateStr(5),
-      slotTime: "19:30 - 21:00",
-      completedAt: "21:15",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Tắt đèn chiếu sáng sau ca, dọn sạch lối đi dẫn vào sân.",
-      lostItemReported: false,
-    },
-
-    // ── THÁNG NÀY (Các ngày trước đó) ──
-    {
-      id: "cl_seed_11",
-      fieldName: f4.name,
-      fieldType: f4.type,
-      date: getOffsetDateStr(8),
-      slotTime: "18:00 - 19:30",
-      completedAt: "19:40",
-      cleanerName: "Lê Quốc Bảo",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Dọn rác khán đài A & B, thu gom rác sau trận tập huấn cơ quan.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_12",
-      fieldName: f0.name,
-      fieldType: f0.type,
-      date: getOffsetDateStr(10),
-      slotTime: "17:00 - 18:00",
-      completedAt: "18:10",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "urgent",
-      reportedBy: "Admin",
-      reason: "Quản lý đặt sân báo khẩn cấp",
-      notes: "Dọn chai thủy tinh vỡ cạnh rào chắn an toàn phía sau gôn.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_13",
-      fieldName: f2.name,
-      fieldType: f2.type,
-      date: getOffsetDateStr(12),
-      slotTime: "19:00 - 20:30",
-      completedAt: "20:45",
-      cleanerName: "Trần Thị Mai",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Thu gom áo bib thuê, quét dọn ghế chờ của khán giả.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_14",
-      fieldName: f1.name,
-      fieldType: f1.type,
-      date: getOffsetDateStr(15),
-      slotTime: "16:00 - 17:00",
-      completedAt: "17:15",
-      cleanerName: "Nguyễn Văn Hùng",
-      type: "match",
-      reportedBy: "Hệ thống tự động",
-      reason: "Ca đá hoàn thành",
-      notes: "Vệ sinh đường biên, thay túi đựng rác mới tại các cột góc.",
-      lostItemReported: false,
-    },
-    {
-      id: "cl_seed_15",
-      fieldName: f5.name,
-      fieldType: f5.type,
-      date: getOffsetDateStr(18),
-      slotTime: "16:30 - 18:00",
-      completedAt: "18:15",
-      cleanerName: "Lê Quốc Bảo",
-      type: "match",
-      reportedBy: "Quản lý đặt sân",
-      reason: "Ca đá hoàn thành",
-      notes: "Kiểm tra mặt cỏ, bảo dưỡng rãnh thoát nước sau mưa nhẹ.",
-      lostItemReported: false,
-    },
-  ];
-};
-
 export function CleaningStatsPanel({
   fields = [],
   bookings = [],
@@ -269,6 +13,7 @@ export function CleaningStatsPanel({
   selectedDate,
   setSelectedDate,
   pastDatesList = [],
+  onExportCSV,
 }) {
   const todayStr = new Date().toLocaleDateString("en-CA");
   const now = new Date();
@@ -693,7 +438,8 @@ export function CleaningStatsPanel({
                             <strong>Ca {item.latest.slotTime}</strong>
                           </div>
                           <span className="latest-sub">
-                            {formatVN(item.latest.date)} ({item.latest.completedAt}) • {item.latest.cleanerName}
+                            {formatVN(item.latest.date)} ({item.latest.completedAt})
+                            {item.latest.cleanerName ? ` • ${item.latest.cleanerName}` : ""}
                           </span>
                         </div>
                       ) : (
@@ -739,12 +485,38 @@ export function CleaningStatsPanel({
           <div>
             <h4 className="stats-section-title">
               <span className="material-symbols-outlined">history_edu</span>
-              Nhật ký tác nghiệp chi tiết các ca dọn hoàn tất
+              Nhật ký tác nghiệp chi tiết các ca vệ sinh sân bãi
             </h4>
             <p className="stats-section-sub">
-              Danh sách chi tiết từng ca vệ sinh được nhân viên dọn dẹp ghi nhận thành công ({filteredHistory.length} ca)
+              Danh sách chi tiết từng ca dọn dẹp được ghi nhận ({filteredHistory.length} ca)
             </p>
           </div>
+          {onExportCSV && (
+            <button
+              type="button"
+              className="btn-export-stats-csv"
+              onClick={() => onExportCSV(filteredHistory, statsRange)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                padding: "0.45rem 0.95rem",
+                fontSize: "0.82rem",
+                fontWeight: 700,
+                color: "#059669",
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: "0.5rem",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "1.05rem" }}>
+                download
+              </span>
+              Xuất CSV
+            </button>
+          )}
         </div>
 
         {filteredHistory.length === 0 ? (
@@ -752,63 +524,93 @@ export function CleaningStatsPanel({
             <span className="material-symbols-outlined empty-icon">assignment_late</span>
             <p className="empty-title">Không tìm thấy ca dọn dẹp nào trong khoảng thời gian này</p>
             <span className="empty-sub">
-              Hãy chọn khoảng thời gian rộng hơn (Tuần này hoặc Tháng này) hoặc chọn &quot;Tất cả sân bóng&quot;.
+              Dữ liệu sẽ tự động ghi nhận khi nhân viên thực hiện thao tác hoàn thành ca vệ sinh sân bãi thực tế.
             </span>
           </div>
         ) : (
-          <div className="stats-history-grid">
-            {filteredHistory.map((h, idx) => (
-              <div
-                key={h.id || idx}
-                className={`stats-history-card ${h.type === "urgent" ? "is-urgent" : "is-routine"}`}
-              >
-                <div className="history-card-top">
-                  <div className="history-title-wrap">
-                    <span className="material-symbols-outlined history-badge-icon">
-                      {h.type === "urgent" ? "warning" : "check_circle"}
-                    </span>
-                    <div>
-                      <h5 className="history-field-name">{h.fieldName}</h5>
-                      <span className="history-slot-time">Ca: <strong>{h.slotTime}</strong></span>
-                    </div>
-                  </div>
+          <div className="stats-table-wrapper">
+            <table className="stats-data-table">
+              <thead>
+                <tr>
+                  <th style={{ width: "19%" }}>Phiếu &amp; Sân bóng</th>
+                  <th style={{ width: "31%" }}>Hạng mục &amp; Ghi chú vệ sinh</th>
+                  <th style={{ width: "17%" }}>Nguồn báo &amp; Thời gian</th>
+                  <th style={{ width: "11%" }}>Khung giờ ca đá</th>
+                  <th style={{ width: "10%" }}>Hoàn tất</th>
+                  <th style={{ width: "12%", textAlign: "center" }}>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredHistory.map((h, idx) => {
+                  const isUrgent = h.type === "urgent";
+                  return (
+                    <tr key={h.id || idx}>
+                      {/* Cột 1: Phiếu & Sân bóng */}
+                      <td>
+                        <div className="m-ticket-cell">
+                          <span className="inv-id">#{String(h.id || idx + 1).slice(0, 8)}</span>
+                          <strong className="m-field-name">{h.fieldName || "Sân bóng"}</strong>
+                        </div>
+                      </td>
 
-                  <div className="history-meta-right">
-                    <span className="history-time-badge">
-                      <span className="material-symbols-outlined">schedule</span>
-                      Xong lúc {h.completedAt}
-                    </span>
-                    <span className="history-date-badge">{formatVN(h.date)}</span>
-                  </div>
-                </div>
+                      {/* Cột 2: Hạng mục & Ghi chú */}
+                      <td>
+                        <div className="m-issue-cell">
+                          <div className="m-issue-tags">
+                            <span className="field-badge">
+                              {h.fieldType || "Sân cỏ nhân tạo"}
+                            </span>
+                            <span
+                              className={`priority-badge priority-${isUrgent ? "high" : "normal"}`}
+                            >
+                              {isUrgent ? "Khẩn cấp" : "Định kỳ"}
+                            </span>
+                          </div>
+                          <span className="issue-desc" title={h.notes}>
+                            {h.notes || h.reason || "Đã dọn dẹp sạch sẽ đúng tiêu chuẩn"}
+                          </span>
+                        </div>
+                      </td>
 
-                <div className="history-body">
-                  <p className="history-notes">
-                    <span className="material-symbols-outlined note-icon">notes</span>
-                    <span>{h.notes || "Đã kiểm tra và dọn dẹp sạch sẽ đúng tiêu chuẩn."}</span>
-                  </p>
-                </div>
+                      {/* Cột 3: Nguồn báo & Thời gian */}
+                      <td>
+                        <div className="tx-time-cell">
+                          <span className="tx-date-main">{formatVN(h.date)}</span>
+                          <small className="tx-time-sub" style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            <span className="material-symbols-outlined" style={{ fontSize: "0.8rem", color: "#059669" }}>
+                              cleaning_services
+                            </span>
+                            {h.cleanerName || h.reportedBy || "Nhân viên vệ sinh"}
+                          </small>
+                        </div>
+                      </td>
 
-                <div className="history-footer">
-                  <div className="history-cleaner-info">
-                    <span className="material-symbols-outlined">person</span>
-                    <span>Thực hiện: <strong>{h.cleanerName || "Nhân viên vệ sinh"}</strong></span>
-                  </div>
+                      {/* Cột 4: Khung giờ ca đá */}
+                      <td>
+                        <strong style={{ color: "#2563eb", fontSize: "0.85rem", fontWeight: 700 }}>
+                          {h.slotTime || "Sau trận"}
+                        </strong>
+                      </td>
 
-                  <div className="history-source-info">
-                    {h.type === "urgent" ? (
-                      <span className="badge-urgent-tag">
-                        Báo khẩn cấp ({h.reportedBy || "Quản lý"})
-                      </span>
-                    ) : (
-                      <span className="badge-routine-tag">
-                        {h.reportedBy || "Theo lịch đặt sân"}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
+                      {/* Cột 5: Hoàn tất */}
+                      <td>
+                        <span style={{ color: "#059669", fontSize: "0.8rem", fontWeight: 600 }}>
+                          {h.completedAt ? `Lúc ${h.completedAt}` : "Đã xong"}
+                        </span>
+                      </td>
+
+                      {/* Cột 6: Trạng thái */}
+                      <td style={{ textAlign: "center" }}>
+                        <span className="tx-badge success">
+                          <span className="tx-badge-dot" />
+                          Đã dọn xong
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

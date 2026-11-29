@@ -8,7 +8,7 @@ import { broadcastSyncEvent, onSyncEvent } from "../../../utils/realtimeSync";
 import "../dashboard/dashboard.css";
 import "./Cleaning.css";
 import { LostFoundBookingPanel } from "../bookings/LostFoundPanel";
-import { CleaningStatsPanel, generateSeedCleaningHistory } from "./CleaningStatsPanel";
+import { CleaningStatsPanel } from "./CleaningStatsPanel";
 import { createLostFoundItem, getLostFoundItems, updateLostFoundItem, getCleaningLogs, createCleaningLog, createMaintenanceIssue } from "../../../api/facilityApi";
 
 function TopHeader({ searchQuery, onSearchChange, onRefresh }) {
@@ -150,17 +150,18 @@ export default function Cleaning() {
       if (savedHistory) {
         try {
           const parsed = JSON.parse(savedHistory);
-          const hasObsolete = parsed.some(h => h.fieldName && (h.fieldName.includes("Liên Chiểu") || h.fieldName.includes("Cẩm Lệ") || h.fieldName.includes("Hòa Xuân")));
-          if (hasObsolete) {
-            const seed = generateSeedCleaningHistory(fields);
-            setCleaningHistory(seed);
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(seed));
-          } else {
-            setCleaningHistory(parsed);
-          }
+          const realHistory = (Array.isArray(parsed) ? parsed : []).filter(
+            (h) => !String(h.id || "").toLowerCase().includes("seed") &&
+                   !["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)
+          );
+          setCleaningHistory(realHistory);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(realHistory));
         } catch {
-          setCleaningHistory(JSON.parse(savedHistory));
+          setCleaningHistory([]);
+          localStorage.removeItem(HISTORY_KEY);
         }
+      } else {
+        setCleaningHistory([]);
       }
       if (!silent) {
         showToast("Đã làm mới dữ liệu vệ sinh", "info");
@@ -410,27 +411,44 @@ export default function Cleaning() {
 
         // Load Lịch sử thống kê ca dọn (pitch_cleaning_history)
         const savedHistory = localStorage.getItem(HISTORY_KEY);
+        let realHistory = [];
         if (savedHistory) {
           try {
             const parsed = JSON.parse(savedHistory);
-            const hasObsolete = parsed.some(h => h.fieldName && (h.fieldName.includes("Liên Chiểu") || h.fieldName.includes("Cẩm Lệ") || h.fieldName.includes("Hòa Xuân")));
-            if (hasObsolete || !parsed.length) {
-              const seed = generateSeedCleaningHistory(fieldList);
-              setCleaningHistory(seed);
-              localStorage.setItem(HISTORY_KEY, JSON.stringify(seed));
-            } else {
-              setCleaningHistory(parsed);
-            }
+            realHistory = (Array.isArray(parsed) ? parsed : []).filter(
+              (h) => !String(h.id || "").toLowerCase().includes("seed") &&
+                     !["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)
+            );
           } catch {
-            const seed = generateSeedCleaningHistory(fieldList);
-            setCleaningHistory(seed);
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(seed));
+            realHistory = [];
           }
-        } else {
-          const seed = generateSeedCleaningHistory(fieldList);
-          setCleaningHistory(seed);
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(seed));
         }
+
+        // Tự động đồng bộ các ca dọn clean từ backend logs thực tế nếu có
+        const backendCleanLogs = backendLogs.filter((l) => l.status === "clean").map((l) => ({
+          id: l.id || `cl_be_${l.created_at}`,
+          fieldName: l.field_name || (fieldList.find(f => String(f.id) === String(l.field))?.field_name) || "Sân bóng",
+          fieldType: fieldList.find(f => String(f.id) === String(l.field))?.field_type || "Sân cỏ nhân tạo",
+          date: l.created_at ? l.created_at.slice(0, 10) : todayStr,
+          slotTime: l.cleaned_match_time || "Ca hoàn thành",
+          completedAt: l.end_time || (l.created_at ? l.created_at.slice(11, 16) : ""),
+          cleanerName: l.cleaner_name || "Nhân viên dọn dẹp",
+          type: l.status === "urgent" ? "urgent" : "match",
+          reportedBy: l.reported_by || "Quản lý đặt sân",
+          reason: l.status_text || "Ca hoàn thành",
+          notes: l.notes || "Đã kiểm tra và dọn dẹp sạch sẽ đúng tiêu chuẩn.",
+          lostItemReported: false,
+        }));
+
+        const mergedHistory = [...realHistory];
+        backendCleanLogs.forEach((bLog) => {
+          if (!mergedHistory.some((m) => String(m.id) === String(bLog.id))) {
+            mergedHistory.push(bLog);
+          }
+        });
+
+        setCleaningHistory(mergedHistory);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(mergedHistory));
       } catch (error) {
         if (!silent) showToast("Không thể tải dữ liệu", "error");
       } finally {
@@ -1044,6 +1062,50 @@ export default function Cleaning() {
     return true;
   });
 
+  // Xuất file CSV thống kê ca vệ sinh sân bãi
+  const handleExportCleaningCSV = (statsList, rangeLabel) => {
+    const headers = [
+      "Mã ca",
+      "Sân bóng",
+      "Quy chuẩn sân",
+      "Ngày vệ sinh",
+      "Khung giờ ca đá",
+      "Thời gian hoàn tất",
+      "Người thực hiện",
+      "Phân loại",
+      "Nguồn báo",
+      "Ghi chú tác nghiệp",
+      "Trạng thái",
+    ];
+    const rows = statsList.map((item, idx) => [
+      `"${item.id || `CL-${idx + 1}`}"`,
+      `"${item.fieldName || ""}"`,
+      `"${item.fieldType || "Sân cỏ nhân tạo"}"`,
+      `"${item.date || ""}"`,
+      `"${item.slotTime || "Sau trận"}"`,
+      `"${item.completedAt || ""}"`,
+      `"${item.cleanerName || "Nhân viên vệ sinh"}"`,
+      `"${item.type === "urgent" ? "Khẩn cấp" : "Định kỳ"}"`,
+      `"${item.reportedBy || "Quản lý đặt sân"}"`,
+      `"${(item.notes || item.reason || "Đã dọn dẹp sạch sẽ đúng tiêu chuẩn").replace(/"/g, '""')}"`,
+      `"Đã dọn xong"`,
+    ]);
+
+    const csvContent =
+      "\uFEFF" +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Thong_Ke_Ve_Sinh_${rangeLabel}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("Đã tải xuống file thống kê ca vệ sinh sân!", "success");
+  };
+
   return (
     <>
       <AdminSidebar />
@@ -1189,6 +1251,7 @@ export default function Cleaning() {
               selectedDate={selectedDate}
               setSelectedDate={setSelectedDate}
               pastDatesList={pastDatesList}
+              onExportCSV={handleExportCleaningCSV}
             />
           ) : activeTab === "lost_found" ? (
             <LostFoundBookingPanel
