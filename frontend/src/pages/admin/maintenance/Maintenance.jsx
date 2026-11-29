@@ -313,12 +313,24 @@ export default function Maintenance() {
         setNewIssue((prev) => ({ ...prev, fieldName: fieldList[0].field_name }));
       }
 
+      const validFieldNames = fieldList.map((f) => String(f.field_name || "").toLowerCase().trim());
+      const isRealIssue = (i) => {
+        if (!i) return false;
+        const fName = String(i.fieldName || i.field_name || "").toLowerCase().trim();
+        if (["ngũ hành sơn", "cẩm lệ", "hòa xuân", "liên chiểu"].some((ob) => fName.includes(ob))) return false;
+        if (validFieldNames.length > 0 && !validFieldNames.includes(fName) && !fieldList.some(f => String(f.id) === String(i.field || ""))) {
+          return false;
+        }
+        return true;
+      };
+
       try {
         const issuesRes = await getMaintenanceIssues();
         const serverIssues = issuesRes.data?.results || issuesRes.data || [];
         if (Array.isArray(serverIssues)) {
-          setIssues(serverIssues);
-          localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(serverIssues));
+          const filteredIssues = serverIssues.filter(isRealIssue);
+          setIssues(filteredIssues);
+          localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(filteredIssues));
         } else {
           setIssues([]);
           localStorage.removeItem(ISSUES_STORAGE_KEY);
@@ -328,7 +340,8 @@ export default function Maintenance() {
         const saved = localStorage.getItem(ISSUES_STORAGE_KEY);
         if (saved) {
           try {
-            setIssues(JSON.parse(saved));
+            const parsed = JSON.parse(saved);
+            setIssues(Array.isArray(parsed) ? parsed.filter(isRealIssue) : []);
           } catch {
             setIssues([]);
           }

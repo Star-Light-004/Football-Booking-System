@@ -150,10 +150,15 @@ export default function Cleaning() {
       if (savedHistory) {
         try {
           const parsed = JSON.parse(savedHistory);
-          const realHistory = (Array.isArray(parsed) ? parsed : []).filter(
-            (h) => !String(h.id || "").toLowerCase().includes("seed") &&
-                   !["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)
-          );
+          const realHistory = (Array.isArray(parsed) ? parsed : []).filter((h) => {
+            if (!h) return false;
+            const idStr = String(h.id || "").toLowerCase();
+            if (idStr.includes("seed") || idStr.includes("mock")) return false;
+            if (["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)) return false;
+            const fName = String(h.fieldName || "").toLowerCase().trim();
+            if (["ngũ hành sơn", "cẩm lệ", "hòa xuân", "liên chiểu"].some((ob) => fName.includes(ob))) return false;
+            return true;
+          });
           setCleaningHistory(realHistory);
           localStorage.setItem(HISTORY_KEY, JSON.stringify(realHistory));
         } catch {
@@ -409,36 +414,54 @@ export default function Cleaning() {
           }
         }
 
+        // Danh sách tên sân và ID hợp lệ đang hoạt động trong hệ thống
+        const validFieldNames = fieldList.map((f) => String(f.field_name || "").toLowerCase().trim());
+        const validFieldIds = fieldList.map((f) => String(f.id));
+
+        const isRealCleaningLog = (h) => {
+          if (!h) return false;
+          const idStr = String(h.id || "").toLowerCase();
+          if (idStr.includes("seed") || idStr.includes("mock")) return false;
+          if (["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)) return false;
+          const fName = String(h.fieldName || "").toLowerCase().trim();
+          // Loại bỏ các sân cũ / ảo từ dữ liệu thử nghiệm trước đây
+          if (["ngũ hành sơn", "cẩm lệ", "hòa xuân", "liên chiểu"].some((ob) => fName.includes(ob))) return false;
+          if (validFieldNames.length > 0 && !validFieldNames.includes(fName) && !validFieldIds.includes(String(h.fieldId || h.field || ""))) {
+            return false;
+          }
+          return true;
+        };
+
         // Load Lịch sử thống kê ca dọn (pitch_cleaning_history)
         const savedHistory = localStorage.getItem(HISTORY_KEY);
         let realHistory = [];
         if (savedHistory) {
           try {
             const parsed = JSON.parse(savedHistory);
-            realHistory = (Array.isArray(parsed) ? parsed : []).filter(
-              (h) => !String(h.id || "").toLowerCase().includes("seed") &&
-                     !["Nguyễn Văn Hùng", "Trần Thị Mai", "Lê Quốc Bảo"].includes(h.cleanerName)
-            );
+            realHistory = (Array.isArray(parsed) ? parsed : []).filter(isRealCleaningLog);
           } catch {
             realHistory = [];
           }
         }
 
         // Tự động đồng bộ các ca dọn clean từ backend logs thực tế nếu có
-        const backendCleanLogs = backendLogs.filter((l) => l.status === "clean").map((l) => ({
-          id: l.id || `cl_be_${l.created_at}`,
-          fieldName: l.field_name || (fieldList.find(f => String(f.id) === String(l.field))?.field_name) || "Sân bóng",
-          fieldType: fieldList.find(f => String(f.id) === String(l.field))?.field_type || "Sân cỏ nhân tạo",
-          date: l.created_at ? l.created_at.slice(0, 10) : todayStr,
-          slotTime: l.cleaned_match_time || "Ca hoàn thành",
-          completedAt: l.end_time || (l.created_at ? l.created_at.slice(11, 16) : ""),
-          cleanerName: l.cleaner_name || "Nhân viên dọn dẹp",
-          type: l.status === "urgent" ? "urgent" : "match",
-          reportedBy: l.reported_by || "Quản lý đặt sân",
-          reason: l.status_text || "Ca hoàn thành",
-          notes: l.notes || "Đã kiểm tra và dọn dẹp sạch sẽ đúng tiêu chuẩn.",
-          lostItemReported: false,
-        }));
+        const backendCleanLogs = backendLogs
+          .filter((l) => l.status === "clean")
+          .map((l) => ({
+            id: l.id || `cl_be_${l.created_at}`,
+            fieldName: l.field_name || (fieldList.find(f => String(f.id) === String(l.field))?.field_name) || "Sân bóng",
+            fieldType: fieldList.find(f => String(f.id) === String(l.field))?.field_type || "Sân cỏ nhân tạo",
+            date: l.created_at ? l.created_at.slice(0, 10) : todayStr,
+            slotTime: l.cleaned_match_time || "Ca hoàn thành",
+            completedAt: l.end_time || (l.created_at ? l.created_at.slice(11, 16) : ""),
+            cleanerName: l.cleaner_name || "Nhân viên dọn dẹp",
+            type: l.status === "urgent" ? "urgent" : "match",
+            reportedBy: l.reported_by || "Quản lý đặt sân",
+            reason: l.status_text || "Ca hoàn thành",
+            notes: l.notes || "Đã kiểm tra và dọn dẹp sạch sẽ đúng tiêu chuẩn.",
+            lostItemReported: false,
+          }))
+          .filter(isRealCleaningLog);
 
         const mergedHistory = [...realHistory];
         backendCleanLogs.forEach((bLog) => {

@@ -439,12 +439,12 @@ export function MaintenanceStatsPanel({
           <table className="stats-data-table">
             <thead>
               <tr>
-                <th>Sân bóng &amp; Quy chuẩn</th>
-                <th>Tổng sự cố</th>
-                <th>Tỉ trọng đóng góp</th>
-                <th>Phân loại xử lý</th>
-                <th>Chi phí thực tế</th>
-                <th className="text-right">Tình trạng kỹ thuật</th>
+                <th style={{ width: "22%" }}>Sân bóng &amp; Quy chuẩn</th>
+                <th style={{ width: "14%" }}>Tổng sự cố</th>
+                <th style={{ width: "16%" }}>Tỉ trọng đóng góp</th>
+                <th style={{ width: "18%" }}>Phân loại xử lý</th>
+                <th style={{ width: "16%" }}>Chi phí thực tế</th>
+                <th style={{ width: "14%", textAlign: "right" }}>Tình trạng kỹ thuật</th>
               </tr>
             </thead>
             <tbody>
@@ -558,32 +558,6 @@ export function MaintenanceStatsPanel({
               Danh sách chi tiết từng phiếu sự cố tiếp nhận ({filteredHistory.length} phiếu)
             </p>
           </div>
-          {onExportCSV && (
-            <button
-              type="button"
-              className="btn-export-stats-csv"
-              onClick={() => onExportCSV(filteredHistory, statsRange)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.4rem",
-                padding: "0.45rem 0.95rem",
-                fontSize: "0.82rem",
-                fontWeight: 700,
-                color: "#059669",
-                background: "#ecfdf5",
-                border: "1px solid #a7f3d0",
-                borderRadius: "0.5rem",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "1.05rem" }}>
-                download
-              </span>
-              Xuất CSV
-            </button>
-          )}
         </div>
 
         {filteredHistory.length === 0 ? (
@@ -599,12 +573,12 @@ export function MaintenanceStatsPanel({
             <table className="stats-data-table">
               <thead>
                 <tr>
-                  <th style={{ width: "19%" }}>Phiếu &amp; Sân bóng</th>
-                  <th style={{ width: "31%" }}>Hạng mục &amp; Mô tả sự cố</th>
-                  <th style={{ width: "17%" }}>Nguồn báo &amp; Thời gian</th>
-                  <th style={{ width: "11%" }}>Chi phí thực tế</th>
+                  <th style={{ width: "22%" }}>Phiếu &amp; Sân bóng</th>
+                  <th style={{ width: "28%" }}>Hạng mục &amp; Mô tả sự cố</th>
+                  <th style={{ width: "18%" }}>Nguồn báo &amp; Thời gian</th>
+                  <th style={{ width: "12%" }}>Chi phí thực tế</th>
                   <th style={{ width: "10%" }}>Hoàn tất</th>
-                  <th style={{ width: "12%", textAlign: "center" }}>Trạng thái</th>
+                  <th style={{ width: "10%", textAlign: "center" }}>Trạng thái</th>
                 </tr>
               </thead>
               <tbody>
