@@ -444,7 +444,7 @@ export function MaintenanceStatsPanel({
                 <th style={{ width: "16%" }}>Tỉ trọng đóng góp</th>
                 <th style={{ width: "18%" }}>Phân loại xử lý</th>
                 <th style={{ width: "16%" }}>Chi phí thực tế</th>
-                <th style={{ width: "14%", textAlign: "right" }}>Tình trạng kỹ thuật</th>
+                <th style={{ width: "14%", textAlign: "right" }}>Trạng thái sân hiện tại</th>
               </tr>
             </thead>
             <tbody>
@@ -522,19 +522,19 @@ export function MaintenanceStatsPanel({
                     {/* Cột 6: Trạng thái sân hiện tại */}
                     <td className="text-right">
                       {item.field?.is_available === false ? (
-                        <span className="pitch-status-pill status-locked" style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" }}>
-                          <span className="material-symbols-outlined" style={{ fontSize: "14px", marginRight: "4px" }}>lock</span>
+                        <span className="current-status-pill pill-urgent" style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" }}>
+                          <span className="material-symbols-outlined">lock</span>
                           Đang tạm khóa
                         </span>
                       ) : item.hasActiveIssue ? (
-                        <span className="pitch-status-pill status-uncleaned" style={{ background: "#fff7ed", color: "#ea580c", border: "1px solid #fed7aa" }}>
-                          <span className="dot pulse red" />
+                        <span className="current-status-pill pill-urgent" style={{ background: "#fff7ed", color: "#ea580c", border: "1px solid #fed7aa" }}>
+                          <span className="material-symbols-outlined">build</span>
                           Có sự cố ({item.pending})
                         </span>
                       ) : (
-                        <span className="pitch-status-pill status-ready" style={{ background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0" }}>
-                          <span className="dot green" />
-                          Đạt chuẩn ca đá
+                        <span className="current-status-pill pill-clean">
+                          <span className="material-symbols-outlined">check_circle</span>
+                          Hoạt động tốt
                         </span>
                       )}
                     </td>

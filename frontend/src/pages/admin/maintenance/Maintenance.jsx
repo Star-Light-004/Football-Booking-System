@@ -815,6 +815,17 @@ export default function Maintenance() {
                 </select>
               </div>
 
+              {/* Nút Xuất CSV cạnh ô chọn ngày trên header */}
+              <button
+                type="button"
+                className="btn-export-stats-csv"
+                onClick={() => handleExportStatsCSV(issues, selectedPeriod)}
+                title="Xuất dữ liệu bảo trì ra tệp CSV"
+              >
+                <span className="material-symbols-outlined">download</span>
+                Xuất CSV
+              </button>
+
               <button
                 type="button"
                 className="btn-new-booking"
@@ -984,20 +995,22 @@ export default function Maintenance() {
 
                     {/* Ô 2: Khối tình trạng kỹ thuật thiết bị riêng biệt */}
                     <div className="pitch-facility-box">
-                      <div className="facility-box-label">
+                      <div className={`facility-box-label ${hasActiveIssue ? "label-urgent" : "label-good"}`}>
                         <span className="material-symbols-outlined">
                           {hasActiveIssue ? "construction" : "verified"}
                         </span>
                         <span>{hasActiveIssue ? "Cần khắc phục sự cố:" : "Tình trạng kỹ thuật:"}</span>
                       </div>
-                      <div className={`facility-box-value ${hasActiveIssue ? "is-issue" : "is-good"}`}>
-                        {hasActiveIssue ? (
-                          activePitchIssues.length > 1
-                            ? `${activePitchIssues[0]?.category || "Sự cố"} (+${activePitchIssues.length - 1} khác)`
-                            : activePitchIssues[0]?.category || "Có sự cố cần xử lý"
-                        ) : (
-                          "Đạt chuẩn phục vụ ca đá"
-                        )}
+                      <div className={`facility-box-value ${hasActiveIssue ? "value-urgent" : "value-good"}`}>
+                        <span>
+                          {hasActiveIssue ? (
+                            activePitchIssues.length > 1
+                              ? `${activePitchIssues[0]?.category || "Sự cố"} (+${activePitchIssues.length - 1} khác)`
+                              : activePitchIssues[0]?.category || "Có sự cố cần xử lý"
+                          ) : (
+                            "Đạt chuẩn kỹ thuật — Hoạt động tốt"
+                          )}
+                        </span>
                       </div>
                     </div>
 

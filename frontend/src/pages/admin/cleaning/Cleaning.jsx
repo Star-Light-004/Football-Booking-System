@@ -1169,6 +1169,17 @@ export default function Cleaning() {
                   ))}
                 </select>
               </div>
+
+              {/* Nút Xuất CSV cạnh ô chọn ngày trên header */}
+              <button
+                type="button"
+                className="btn-export-stats-csv"
+                onClick={() => handleExportCleaningCSV(cleaningHistory, selectedPeriod)}
+                title="Xuất dữ liệu vệ sinh ra tệp CSV"
+              >
+                <span className="material-symbols-outlined">download</span>
+                Xuất CSV
+              </button>
             </div>
           </div>
 
