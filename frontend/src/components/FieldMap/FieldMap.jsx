@@ -112,7 +112,7 @@ const FieldMap = ({
   );
   const [loading, setLoading] = useState(!hasValidInitialCoords);
   const [geocoding, setGeocoding] = useState(false);
-  const [viewMode, setViewMode] = useState("carto"); // "carto" | "google"
+  const [viewMode, setViewMode] = useState("google"); // "google" | "carto"
   const prevLocationRef = useRef(null);
 
   useEffect(() => {
