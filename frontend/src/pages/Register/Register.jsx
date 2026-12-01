@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom"; 
 import { register, checkUserExists } from "../../api/authApi";
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 import "./Register.css";
-
-const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || "383437703357-19e07jh06d4e2t2e3fl508j8l8kbfn96.apps.googleusercontent.com";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -13,7 +11,6 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSocialLoading, setIsSocialLoading] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -27,17 +24,6 @@ const Register = () => {
 
   // Errors state cho từng ô
   const [errors, setErrors] = useState({});
-
-  // ── Khởi tạo Google Identity Services từ trình duyệt ──────────────────────
-  useEffect(() => {
-    if (!window.google) {
-      const googleScript = document.createElement("script");
-      googleScript.src = "https://accounts.google.com/gsi/client";
-      googleScript.async = true;
-      googleScript.defer = true;
-      document.body.appendChild(googleScript);
-    }
-  }, []);
 
   // ── Validation logic cho từng ô ──────────────────────────────────────────
   const validateField = (field, value, allData = formData) => {
@@ -239,90 +225,6 @@ const Register = () => {
     }
   };
 
-  // ── Chọn tài khoản Google đang có và điền thông tin vào Form đăng ký ─────
-  const handleGoogleSignIn = () => {
-    if (!window.google?.accounts?.oauth2) {
-      toast.info("Đang kết nối dịch vụ Google Sign-In, vui lòng thử lại sau giây lát...");
-      return;
-    }
-
-    try {
-      setIsSocialLoading(true);
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: "email profile openid",
-        prompt: "select_account",
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error) {
-            setIsSocialLoading(false);
-            if (tokenResponse.error === "popup_closed_by_user") {
-              toast.warning("Bạn đã đóng cửa sổ chọn tài khoản Google.");
-            } else {
-              toast.error("Không thể kết nối tài khoản Google: " + tokenResponse.error);
-            }
-            return;
-          }
-
-          if (tokenResponse.access_token) {
-            try {
-              const googleInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-              });
-              const googleUser = await googleInfoRes.json();
-
-              if (googleUser?.email) {
-                const gEmail = googleUser.email.trim().toLowerCase();
-                const gName = (googleUser.name || "").trim();
-
-                let emailExists = false;
-                try {
-                  const checkRes = await checkUserExists({ email: gEmail });
-                  emailExists = Boolean(checkRes.data?.email_exists);
-                } catch {
-                  // Bỏ qua nếu kiểm tra nhanh lỗi mạng, vẫn cho điền form
-                }
-
-                setFormData((prev) => ({
-                  ...prev,
-                  fullname: gName || prev.fullname,
-                  email: gEmail,
-                }));
-
-                setErrors((prev) => ({
-                  ...prev,
-                  fullname: gName ? validateField("fullname", gName) : prev.fullname,
-                  email: emailExists ? "Gmail này đã được đăng ký tài khoản. Vui lòng đăng nhập!" : "",
-                }));
-
-                if (emailExists) {
-                  toast.warning(`Gmail ${gEmail} đã có tài khoản trong hệ thống!`);
-                } else {
-                  toast.success(`Đã lấy thông tin từ Google (${gEmail}). Vui lòng nhập SĐT và mật khẩu để hoàn tất đăng ký!`);
-                  setTimeout(() => document.getElementById("phone")?.focus(), 100);
-                }
-              } else {
-                toast.error("Không tìm thấy email của tài khoản Google này!");
-              }
-            } catch (fetchErr) {
-              console.error("Lỗi fetch userinfo Google:", fetchErr);
-              toast.error("Không thể đọc thông tin tài khoản Google từ trình duyệt!");
-            } finally {
-              setIsSocialLoading(false);
-            }
-          } else {
-            setIsSocialLoading(false);
-          }
-        }
-      });
-
-      tokenClient.requestAccessToken({ prompt: "select_account" });
-    } catch (err) {
-      console.error("Lỗi Google Auth:", err);
-      setIsSocialLoading(false);
-      toast.error("Không thể khởi động cửa sổ Google Sign-In!");
-    }
-  };
-
   return (
     <>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
@@ -508,7 +410,7 @@ const Register = () => {
                 <button 
                   className="auth-submit-button" 
                   type="submit" 
-                  disabled={isSubmitting || isSocialLoading}
+                  disabled={isSubmitting}
                 >
                   {isSubmitting ? (
                     <>ĐANG XỬ LÝ... <span className="material-symbols-outlined animate-spin">refresh</span></>
@@ -517,20 +419,6 @@ const Register = () => {
                   )}
                 </button>
               </form>
-
-              {/* Phân cách đăng ký bằng Google */}
-              <div className="auth-divider"><span>HOẶC LẤY THÔNG TIN TỪ GOOGLE</span></div>
-              <div className="auth-social-buttons" style={{ gridTemplateColumns: "1fr" }}>
-                <button 
-                  type="button" 
-                  onClick={handleGoogleSignIn}
-                  disabled={isSocialLoading}
-                  title="Chọn tài khoản Google đang có để điền vào form đăng ký"
-                >
-                  <img src="https://cdn-icons-png.flaticon.com/512/281/281764.png" alt="Google" />
-                  {isSocialLoading ? "Đang kết nối..." : "Chọn tài khoản Google"}
-                </button>
-              </div>
 
               <p className="auth-switch-prompt">Đã có tài khoản? <Link to="/login">Đăng nhập ngay</Link></p>
             </section>
