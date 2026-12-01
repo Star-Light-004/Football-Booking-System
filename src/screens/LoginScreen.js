@@ -6,12 +6,12 @@ import {
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator,
-    SafeAreaView,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
     Alert
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext, ADMIN_ROLES } from '../context/AuthContext';
 

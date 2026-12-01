@@ -7,12 +7,12 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     Alert,
-    SafeAreaView,
     Switch,
     Modal,
     TextInput,
     Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getFieldsApi } from '../api/fieldsApi';
 import {
@@ -23,6 +23,7 @@ import {
     generateSlotsApi,
     deleteAllSlotsApi
 } from '../api/timeslotsApi';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 const generateDates = () => {
     const list = [];
@@ -172,18 +173,13 @@ export default function AdminTimeslotsScreen({ navigation }) {
         }
     };
 
-    useEffect(() => {
+    useFocusPolling(() => {
         if (selectedField) {
-            fetchLiveSlots(selectedField, selectedDate, false);
+            return fetchLiveSlots(selectedField, selectedDate, false);
         }
+    }, 15000, [selectedField, selectedDate]);
 
-        // Smart polling định kỳ mỗi 3.5s để cập nhật khung giờ tự động
-        const timer = setInterval(() => {
-            if (selectedField) {
-                fetchLiveSlots(selectedField, selectedDate, true);
-            }
-        }, 3500);
-
+    useEffect(() => {
         // Lắng nghe sự kiện storage / football_sync khi Web hoặc app khác thay đổi slot hoặc booking
         const handleSync = (e) => {
             try {
@@ -205,7 +201,6 @@ export default function AdminTimeslotsScreen({ navigation }) {
         }
 
         return () => {
-            clearInterval(timer);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleSync);

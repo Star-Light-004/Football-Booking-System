@@ -9,11 +9,11 @@ import {
     Modal,
     ActivityIndicator,
     Alert,
-    SafeAreaView,
     ScrollView,
     Platform,
     Switch
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
     adminGetVouchersApi,
@@ -22,6 +22,7 @@ import {
     adminDeleteVoucherApi,
     adminGetCustomerVouchersHistoryApi
 } from '../api/vouchersApi';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 export default function AdminVouchersScreen({ navigation }) {
     // Main Tab: 'vouchers' (Chính sách voucher) | 'history' (Lịch sử phát cho khách)
@@ -98,18 +99,14 @@ export default function AdminVouchersScreen({ navigation }) {
         }
     };
 
+    useFocusPolling(() => {
+        if (mainTab === 'vouchers') {
+            return loadVouchers(false);
+        }
+        return loadIssuedHistory(false);
+    }, 15000, [mainTab]);
+
     useEffect(() => {
-        loadVouchers(true);
-
-        // Smart polling định kỳ mỗi 3.5s để cập nhật voucher tự động
-        const timer = setInterval(() => {
-            if (mainTab === 'vouchers') {
-                loadVouchers(false);
-            } else {
-                loadIssuedHistory(false);
-            }
-        }, 3500);
-
         // Lắng nghe sự kiện storage / football_sync khi Web hoặc app khác thay đổi voucher
         const handleSync = (e) => {
             try {
@@ -130,7 +127,6 @@ export default function AdminVouchersScreen({ navigation }) {
         }
 
         return () => {
-            clearInterval(timer);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleSync);

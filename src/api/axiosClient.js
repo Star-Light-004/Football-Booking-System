@@ -17,11 +17,15 @@ const CACHEABLE_ENDPOINTS = [
     '/bookings/',
     '/services/',
     '/vouchers/',
+    '/timeslots/get-by-field/',
+    '/users/',
     '/facility/cleaning/',
     '/facility/maintenance/',
     '/facility/lost-found/',
     '/payments/revenue-analytics/',
 ];
+
+const inFlightGets = new Map();
 
 // Tự động gắn JWT Token, role và user id vào request headers đồng bộ chuẩn 100% với Backend Django
 axiosClient.interceptors.request.use(
@@ -125,10 +129,37 @@ axiosClient.interceptors.response.use(
             try {
                 await AsyncStorage.removeItem('access_token');
                 await AsyncStorage.removeItem('admin_access_token');
+                for (const key of ['admin_user', 'user']) {
+                    const raw = await AsyncStorage.getItem(key);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.token) {
+                            delete parsed.token;
+                            await AsyncStorage.setItem(key, JSON.stringify(parsed));
+                        }
+                    }
+                }
             } catch (e) {}
         }
         return Promise.reject(error);
     }
 );
+
+// Deduplicate concurrent identical GET requests to prevent network pile-up on slow backends
+const originalGet = axiosClient.get.bind(axiosClient);
+axiosClient.get = (url, config = {}) => {
+    const isSkip = Boolean(config?.skipCache || config?.headers?.['X-Skip-Cache']);
+    if (isSkip) return originalGet(url, config);
+
+    const key = apiCache.generateKey(url, config?.params);
+    if (inFlightGets.has(key)) {
+        return inFlightGets.get(key);
+    }
+    const promise = originalGet(url, config).finally(() => {
+        inFlightGets.delete(key);
+    });
+    inFlightGets.set(key, promise);
+    return promise;
+};
 
 export default axiosClient;

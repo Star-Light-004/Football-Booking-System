@@ -9,12 +9,12 @@ import {
     ActivityIndicator,
     Alert,
     RefreshControl,
-    SafeAreaView,
     Modal,
     ScrollView,
     Linking,
     Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../context/AuthContext';
@@ -34,6 +34,7 @@ import { getServicesApi, getBookingServicesApi } from '../api/servicesApi';
 import { getTimeslotsByFieldApi } from '../api/timeslotsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 // Standard fixed time slots in the system
 const PRESET_TIME_SLOTS = [
@@ -366,9 +367,9 @@ export default function StaffBookingsScreen({ route, navigation }) {
         }
     };
 
-    useEffect(() => {
-        fetchAllData();
+    useFocusPolling(fetchAllData, 15000);
 
+    useEffect(() => {
         // Lắng nghe sự kiện đồng bộ thời gian thực (0ms cross-platform / cross-client)
         const handleSync = (e) => {
             const ev = e?.detail || e;
@@ -400,12 +401,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
             window.addEventListener('storage', handleStorageSync);
         }
 
-        const interval = setInterval(() => {
-            fetchAllData();
-        }, 3500);
-
         return () => {
-            clearInterval(interval);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleStorageSync);

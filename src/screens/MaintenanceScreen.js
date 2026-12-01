@@ -10,11 +10,11 @@ import {
     Modal,
     TextInput,
     RefreshControl,
-    SafeAreaView,
     Switch,
     Platform,
     Share
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../context/AuthContext';
@@ -26,6 +26,7 @@ import {
     deleteMaintenanceIssueApi
 } from '../api/facilityApi';
 import { getFieldsApi, updateFieldApi } from '../api/fieldsApi';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 const ISSUES_STORAGE_KEY = 'pitch_maintenance_issues';
 
@@ -197,6 +198,8 @@ export default function MaintenanceScreen({ navigation }) {
         }
     };
 
+    useFocusPolling(fetchData, 15000);
+
     useEffect(() => {
         // Xóa sạch cache dữ liệu mẫu cũ nếu có trước đây
         AsyncStorage.getItem(ISSUES_STORAGE_KEY).then((data) => {
@@ -204,13 +207,6 @@ export default function MaintenanceScreen({ navigation }) {
                 AsyncStorage.removeItem(ISSUES_STORAGE_KEY);
             }
         }).catch(() => {});
-
-        fetchData();
-        // Polling định kỳ mỗi 3 giây để đồng bộ tức thời với Web
-        const timer = setInterval(() => {
-            fetchData();
-        }, 3000);
-        return () => clearInterval(timer);
     }, []);
 
     // Helper danh sách phiếu của sân

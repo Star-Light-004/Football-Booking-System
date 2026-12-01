@@ -7,16 +7,17 @@ import {
     TouchableOpacity,
     RefreshControl,
     Alert,
-    SafeAreaView,
     Linking,
     Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { getRevenueAnalyticsApi } from '../api/paymentsApi';
 import { getBookingsApi, updateBookingStatusApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 export default function AdminDashboardScreen({ navigation }) {
     const { user } = useContext(AuthContext);
@@ -56,13 +57,7 @@ export default function AdminDashboardScreen({ navigation }) {
         }
     };
 
-    useEffect(() => {
-        loadData();
-        const poller = setInterval(() => {
-            loadData();
-        }, 10000);
-        return () => clearInterval(poller);
-    }, []);
+    useFocusPolling(loadData, 15000);
 
     const onRefresh = () => {
         setRefreshing(true);

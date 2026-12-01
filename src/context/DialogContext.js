@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import AppConfirmDialog from '../components/AppConfirmDialog';
 
 const DialogContext = createContext(null);
@@ -73,8 +73,10 @@ export const DialogProvider = ({ children }) => {
         });
     };
 
-    // Override Alert.alert on Web so React Native Web never pops up browser window.alert
+    // Override Alert.alert only on Web so React Native Web never pops up browser window.alert;
+    // keep native Alert.alert on Android/iOS so alerts always render above open Modals.
     useEffect(() => {
+        if (Platform.OS !== 'web') return;
         const originalAlert = Alert.alert;
         Alert.alert = (title, message, buttons) => {
             if (Array.isArray(buttons) && buttons.length > 1) {

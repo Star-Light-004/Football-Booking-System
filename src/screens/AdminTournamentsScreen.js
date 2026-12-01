@@ -7,13 +7,13 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     Alert,
-    SafeAreaView,
     ScrollView,
     TextInput,
     Platform,
     Modal,
     Linking
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
     getTournamentRequestsApi,
@@ -24,6 +24,7 @@ import {
 import { getFieldsApi } from '../api/fieldsApi';
 import { getUsersApi } from '../api/usersApi';
 import AppConfirmDialog from '../components/AppConfirmDialog';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 const STATUS_MAP = {
     Pending: { label: 'Chờ xử lý', color: '#b45309', bg: '#fef3c7', border: '#fde68a' },
@@ -572,14 +573,9 @@ export default function AdminTournamentsScreen({ navigation }) {
         }
     };
 
+    useFocusPolling(() => loadRequests(false), 15000);
+
     useEffect(() => {
-        loadRequests();
-
-        // Smart polling định kỳ mỗi 3.5s để đồng bộ tức thời với Web
-        const timer = setInterval(() => {
-            loadRequests(false);
-        }, 3500);
-
         // Lắng nghe sự kiện storage / football_sync khi Web thay đổi dữ liệu
         const handleSync = (e) => {
             try {
@@ -596,7 +592,6 @@ export default function AdminTournamentsScreen({ navigation }) {
         }
 
         return () => {
-            clearInterval(timer);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleSync);

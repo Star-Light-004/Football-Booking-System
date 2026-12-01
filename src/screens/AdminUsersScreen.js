@@ -9,12 +9,12 @@ import {
     Modal,
     ActivityIndicator,
     Alert,
-    SafeAreaView,
     ScrollView,
     Platform,
     RefreshControl,
     Linking
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
     getUsersApi,

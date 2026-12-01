@@ -8,17 +8,18 @@ import {
     Modal,
     ActivityIndicator,
     Alert,
-    SafeAreaView,
     ScrollView,
     Platform,
     Switch,
     Image,
     RefreshControl
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getServicesApi, createServiceApi, updateServiceApi, deleteServiceApi, getServicesStatsApi } from '../api/servicesApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import { MEDIA_URL } from '../config';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 const DEFAULT_CATEGORIES = ['Nước uống', 'Giày', 'Tất', 'Khác'];
 
@@ -104,8 +105,9 @@ export default function AdminServicesScreen({ navigation }) {
         }
     };
 
+    useFocusPolling(loadServices, 15000);
+
     useEffect(() => {
-        loadServices();
         loadFields();
 
         // 1. Cross-tab sync listener
@@ -133,13 +135,7 @@ export default function AdminServicesScreen({ navigation }) {
             window.addEventListener('storage', handleStorage);
         }
 
-        // 2. Auto Polling timer (3.5s) to guarantee instant parity with Web edits
-        const pollTimer = setInterval(() => {
-            loadServices();
-        }, 3500);
-
         return () => {
-            clearInterval(pollTimer);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleStorage);

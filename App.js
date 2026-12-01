@@ -15,7 +15,7 @@ export default function App() {
                     <View style={styles.container}>
                         <View style={styles.mobileFrame}>
                             <NavigationContainer>
-                                <StatusBar style="light" />
+                                <StatusBar style="dark" />
                                 <AppNavigator />
                             </NavigationContainer>
                         </View>

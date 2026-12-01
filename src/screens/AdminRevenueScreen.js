@@ -7,16 +7,17 @@ import {
     TouchableOpacity,
     RefreshControl,
     ActivityIndicator,
-    SafeAreaView,
     TextInput,
     Modal
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getRevenueAnalyticsApi } from '../api/paymentsApi';
 import { getStaffBookingsApi } from '../api/bookingsApi';
 import { getMaintenanceIssuesApi } from '../api/facilityApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
+import useFocusPolling from '../hooks/useFocusPolling';
 
 const formatCurrency = (val) => {
     return Number(val || 0).toLocaleString('vi-VN');
@@ -116,14 +117,9 @@ export default function AdminRevenueScreen({ navigation }) {
         }
     };
 
+    useFocusPolling(() => loadData(false), 20000, [selectedYear, selectedField]);
+
     useEffect(() => {
-        loadData();
-
-        // Polling định kỳ mỗi 4s đồng bộ với Web
-        const timer = setInterval(() => {
-            loadData(false);
-        }, 4000);
-
         const handleSync = (e) => {
             try {
                 const eventData = e?.detail || (e?.newValue ? JSON.parse(e.newValue) : null);
@@ -145,7 +141,6 @@ export default function AdminRevenueScreen({ navigation }) {
         }
 
         return () => {
-            clearInterval(timer);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleSync);

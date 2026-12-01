@@ -10,14 +10,15 @@ import {
     Modal,
     TextInput,
     RefreshControl,
-    SafeAreaView,
     Linking,
     Platform,
     Share
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../context/AuthContext';
+import useFocusPolling from '../hooks/useFocusPolling';
 import { getFieldsApi } from '../api/fieldsApi';
 import { getBookingsApi } from '../api/bookingsApi';
 import {
@@ -695,9 +696,9 @@ export default function CleaningScreen({ navigation }) {
         }
     };
 
-    useEffect(() => {
-        loadAllData();
+    useFocusPolling(loadAllData, 15000);
 
+    useEffect(() => {
         // 1. Lắng nghe sự kiện đồng bộ realtime cross-tab giữa các tab (khi chạy trên Web browser)
         const handleStorage = (e) => {
             if (e.key === 'football_booking_sync_event' || e.key === STORAGE_KEY || e.key === 'pitch_cleaning_status') {
@@ -713,17 +714,11 @@ export default function CleaningScreen({ navigation }) {
             window.addEventListener('football_sync', handleCustomSync);
         }
 
-        // 2. Smart Polling tự động làm mới từ CSDL mỗi 3 giây (đảm bảo đồng bộ tức thì khi xóa/sửa đơn đặt sân ở tab khác)
-        const pollTimer = setInterval(() => {
-            loadAllData();
-        }, 3000);
-
         return () => {
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('storage', handleStorage);
                 window.removeEventListener('football_sync', handleCustomSync);
             }
-            clearInterval(pollTimer);
         };
     }, []);
 

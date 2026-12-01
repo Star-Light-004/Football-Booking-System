@@ -48,6 +48,11 @@ export default function AdminBottomNav({ activeTab = 'dashboard', navigation }) 
 
     const handleNavigate = (item) => {
         if (activeTab === item.key) return;
+        const routeNames = navigation.getState?.()?.routeNames || [];
+        if (routeNames.includes(item.tabScreen)) {
+            navigation.navigate(item.tabScreen);
+            return;
+        }
         try {
             navigation.navigate(item.screen);
         } catch (e) {
