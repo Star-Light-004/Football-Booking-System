@@ -3,7 +3,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.utils import timezone
 import uuid
-from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.hashers import check_password, make_password, is_password_usable
 
 import json
 import os
@@ -281,6 +281,7 @@ def social_auth(request):
             full_name=fullname or f"Khách hàng {provider.capitalize()}",
             email=email,
             phone=data.get('phone') or '',
+            password_hash=make_password(None),
             role=Customers.Role.CUSTOMER,
             is_active=True,
             created_at=timezone.now()
@@ -288,8 +289,14 @@ def social_auth(request):
     else:
         if not user.is_active:
             return Response({"error": "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên."}, status=403)
+        changed = False
         if fullname and not user.full_name:
             user.full_name = fullname
+            changed = True
+        if not user.password_hash:
+            user.password_hash = make_password(None)
+            changed = True
+        if changed:
             user.save()
 
     from utils.jwt_utils import generate_jwt_token
@@ -568,7 +575,7 @@ def change_password(request, user_id):
             if not otp_record or otp_record.otp_code != otp_code:
                 return Response({"error": "Mã OTP không chính xác hoặc đã hết hạn"}, status=400)
 
-            if user.password_hash:
+            if user.password_hash and is_password_usable(user.password_hash):
                 if not old_password:
                     return Response({"error": "Vui lòng nhập mật khẩu hiện tại"}, status=400)
                 if not check_password(old_password, user.password_hash):

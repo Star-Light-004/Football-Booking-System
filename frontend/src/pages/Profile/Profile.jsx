@@ -500,8 +500,7 @@ const Profile = () => {
                       name="old_password"
                       value={passwordData.old_password}
                       onChange={handlePasswordChange}
-                      placeholder="Nhập mật khẩu hiện tại..."
-                      required
+                      placeholder="Nhập mật khẩu hiện tại (bỏ trống nếu dùng Google chưa đặt MK)..."
                     />
                   </div>
                 </div>
