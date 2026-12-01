@@ -32,6 +32,9 @@ const Profile = () => {
   const [pwdLoading, setPwdLoading] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(0);
+  const [showOldPwd, setShowOldPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const { toasts, removeToast, toast } = useToast();
 
   useEffect(() => {
@@ -490,27 +493,40 @@ const Profile = () => {
                 </button>
               </div>
               <form onSubmit={handleSubmitPassword} className="profile-edit-form">
+                <div className="profile-otp-gmail-pill">
+                  <span className="material-symbols-outlined">mail</span>
+                  <span>Gmail nhận mã OTP: <strong>{user?.email || "Chưa liên kết Gmail"}</strong></span>
+                </div>
+
                 <div>
                   <label htmlFor="profile-old-pwd">Mật khẩu hiện tại</label>
                   <div className="profile-input-wrap">
                     <span className="material-symbols-outlined">key</span>
                     <input
                       id="profile-old-pwd"
-                      type="password"
+                      type={showOldPwd ? "text" : "password"}
                       name="old_password"
                       value={passwordData.old_password}
                       onChange={handlePasswordChange}
-                      placeholder="Nhập mật khẩu hiện tại (bỏ trống nếu dùng Google chưa đặt MK)..."
+                      placeholder="Bỏ trống nếu đăng nhập Google lần đầu..."
                     />
+                    <button
+                      type="button"
+                      className="profile-pwd-toggle"
+                      onClick={() => setShowOldPwd((v) => !v)}
+                      aria-label={showOldPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    >
+                      <span className="material-symbols-outlined">
+                        {showOldPwd ? "visibility_off" : "visibility"}
+                      </span>
+                    </button>
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="profile-otp-code">
-                    Mã OTP xác thực qua Gmail ({user?.email || "Chưa có Gmail"})
-                  </label>
-                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                    <div className="profile-input-wrap" style={{ flex: 1 }}>
+                  <label htmlFor="profile-otp-code">Mã OTP xác thực (6 chữ số)</label>
+                  <div className="profile-otp-row">
+                    <div className="profile-input-wrap">
                       <span className="material-symbols-outlined">mark_email_read</span>
                       <input
                         id="profile-otp-code"
@@ -519,25 +535,16 @@ const Profile = () => {
                         maxLength={6}
                         value={passwordData.otp_code}
                         onChange={handlePasswordChange}
-                        placeholder="Nhập mã OTP 6 số..."
+                        placeholder="Nhập mã OTP từ Gmail..."
                         required
+                        style={{ letterSpacing: "0.14em", fontWeight: 700 }}
                       />
                     </div>
                     <button
                       type="button"
+                      className="profile-otp-send-btn"
                       onClick={handleSendChangePwdOtp}
                       disabled={otpSending || otpCountdown > 0}
-                      style={{
-                        padding: "0.68rem 0.9rem",
-                        borderRadius: "0.6rem",
-                        border: "1px solid #059669",
-                        background: otpCountdown > 0 ? "#f1f5f9" : "#ecfdf5",
-                        color: otpCountdown > 0 ? "#64748b" : "#059669",
-                        fontWeight: 700,
-                        fontSize: "0.82rem",
-                        cursor: otpSending || otpCountdown > 0 ? "not-allowed" : "pointer",
-                        whiteSpace: "nowrap",
-                      }}
                     >
                       {otpSending
                         ? "Đang gửi..."
@@ -554,13 +561,23 @@ const Profile = () => {
                     <span className="material-symbols-outlined">lock</span>
                     <input
                       id="profile-new-pwd"
-                      type="password"
+                      type={showNewPwd ? "text" : "password"}
                       name="new_password"
                       value={passwordData.new_password}
                       onChange={handlePasswordChange}
                       placeholder="Nhập mật khẩu mới..."
                       required
                     />
+                    <button
+                      type="button"
+                      className="profile-pwd-toggle"
+                      onClick={() => setShowNewPwd((v) => !v)}
+                      aria-label={showNewPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    >
+                      <span className="material-symbols-outlined">
+                        {showNewPwd ? "visibility_off" : "visibility"}
+                      </span>
+                    </button>
                   </div>
                 </div>
 
@@ -570,13 +587,23 @@ const Profile = () => {
                     <span className="material-symbols-outlined">lock_clock</span>
                     <input
                       id="profile-confirm-pwd"
-                      type="password"
+                      type={showConfirmPwd ? "text" : "password"}
                       name="confirm_password"
                       value={passwordData.confirm_password}
                       onChange={handlePasswordChange}
                       placeholder="Nhập lại mật khẩu mới..."
                       required
                     />
+                    <button
+                      type="button"
+                      className="profile-pwd-toggle"
+                      onClick={() => setShowConfirmPwd((v) => !v)}
+                      aria-label={showConfirmPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    >
+                      <span className="material-symbols-outlined">
+                        {showConfirmPwd ? "visibility_off" : "visibility"}
+                      </span>
+                    </button>
                   </div>
                 </div>
 

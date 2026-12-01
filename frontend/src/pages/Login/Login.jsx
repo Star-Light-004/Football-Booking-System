@@ -29,6 +29,8 @@ const Login = () => {
   const [forgotOtpSending, setForgotOtpSending] = useState(false);
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
   const [forgotOtpCountdown, setForgotOtpCountdown] = useState(0);
+  const [showForgotNewPwd, setShowForgotNewPwd] = useState(false);
+  const [showForgotConfirmPwd, setShowForgotConfirmPwd] = useState(false);
 
   useEffect(() => {
     if (!window.google) {
@@ -304,188 +306,143 @@ const Login = () => {
 
       {/* Modal Quên mật khẩu - Gửi mã OTP qua Gmail */}
       {showForgotModal && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.55)",
-            backdropFilter: "blur(3px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1200,
-            padding: "1rem",
-          }}
-          onClick={() => setShowForgotModal(false)}
-        >
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: "1rem",
-              width: "100%",
-              maxWidth: "440px",
-              padding: "1.5rem",
-              boxShadow: "0 20px 45px rgba(15, 23, 42, 0.25)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-              <h3 style={{ margin: 0, fontSize: "1.15rem", color: "#0f172a" }}>Quên mật khẩu (OTP Gmail)</h3>
+        <div className="auth-modal-overlay" onClick={() => setShowForgotModal(false)}>
+          <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="auth-modal-header">
+              <div className="auth-modal-title-wrap">
+                <span className="auth-modal-icon material-symbols-outlined">lock_reset</span>
+                <h3>Quên mật khẩu</h3>
+              </div>
               <button
                 type="button"
+                className="auth-modal-close"
                 onClick={() => setShowForgotModal(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b", display: "flex" }}
+                aria-label="Đóng"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <p style={{ margin: "0 0 1rem", fontSize: "0.875rem", color: "#475569" }}>
-              Nhập Gmail đã đăng ký để nhận mã OTP 6 số và đặt lại mật khẩu mới.
-            </p>
 
-            <form onSubmit={handleResetPassword} style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
-                  Địa chỉ Gmail
-                </label>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <input
-                    type="email"
-                    placeholder="example@gmail.com"
-                    value={forgotForm.email}
-                    onChange={(e) => setForgotForm({ ...forgotForm, email: e.target.value })}
-                    required
-                    style={{
-                      flex: 1,
-                      padding: "0.65rem 0.8rem",
-                      borderRadius: "0.55rem",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "0.9rem",
-                    }}
-                  />
+            <div className="auth-modal-body">
+              <p className="auth-modal-desc">
+                Nhập địa chỉ Gmail đã đăng ký để nhận mã OTP 6 chữ số và đặt lại mật khẩu mới cho tài khoản của bạn.
+              </p>
+
+              <form onSubmit={handleResetPassword} className="auth-modal-form">
+                <div className="auth-modal-field">
+                  <label htmlFor="forgot-email">Địa chỉ Gmail</label>
+                  <div className="auth-modal-input-wrap">
+                    <span className="material-symbols-outlined">mail</span>
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      placeholder="example@gmail.com"
+                      value={forgotForm.email}
+                      onChange={(e) => setForgotForm({ ...forgotForm, email: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-modal-field">
+                  <label htmlFor="forgot-otp">Mã OTP (6 chữ số)</label>
+                  <div className="auth-otp-row">
+                    <div className="auth-modal-input-wrap">
+                      <span className="material-symbols-outlined">mark_email_read</span>
+                      <input
+                        id="forgot-otp"
+                        type="text"
+                        maxLength={6}
+                        placeholder="Nhập mã OTP từ Gmail..."
+                        value={forgotForm.otp_code}
+                        onChange={(e) => setForgotForm({ ...forgotForm, otp_code: e.target.value })}
+                        required
+                        style={{ letterSpacing: "0.14em", fontWeight: 700 }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="auth-otp-send-btn"
+                      onClick={handleSendForgotOtp}
+                      disabled={forgotOtpSending || forgotOtpCountdown > 0}
+                    >
+                      {forgotOtpSending
+                        ? "Đang gửi..."
+                        : forgotOtpCountdown > 0
+                        ? `Gửi lại (${forgotOtpCountdown}s)`
+                        : "Gửi mã OTP"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="auth-modal-field">
+                  <label htmlFor="forgot-new-pwd">Mật khẩu mới (tối thiểu 8 ký tự)</label>
+                  <div className="auth-modal-input-wrap">
+                    <span className="material-symbols-outlined">lock</span>
+                    <input
+                      id="forgot-new-pwd"
+                      type={showForgotNewPwd ? "text" : "password"}
+                      placeholder="Nhập mật khẩu mới..."
+                      value={forgotForm.new_password}
+                      onChange={(e) => setForgotForm({ ...forgotForm, new_password: e.target.value })}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="auth-password-toggle"
+                      onClick={() => setShowForgotNewPwd((v) => !v)}
+                      aria-label={showForgotNewPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    >
+                      <span className="material-symbols-outlined">
+                        {showForgotNewPwd ? "visibility_off" : "visibility"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="auth-modal-field">
+                  <label htmlFor="forgot-confirm-pwd">Xác nhận mật khẩu mới</label>
+                  <div className="auth-modal-input-wrap">
+                    <span className="material-symbols-outlined">lock_clock</span>
+                    <input
+                      id="forgot-confirm-pwd"
+                      type={showForgotConfirmPwd ? "text" : "password"}
+                      placeholder="Nhập lại mật khẩu mới..."
+                      value={forgotForm.confirm_password}
+                      onChange={(e) => setForgotForm({ ...forgotForm, confirm_password: e.target.value })}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="auth-password-toggle"
+                      onClick={() => setShowForgotConfirmPwd((v) => !v)}
+                      aria-label={showForgotConfirmPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    >
+                      <span className="material-symbols-outlined">
+                        {showForgotConfirmPwd ? "visibility_off" : "visibility"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="auth-modal-actions">
                   <button
                     type="button"
-                    onClick={handleSendForgotOtp}
-                    disabled={forgotOtpSending || forgotOtpCountdown > 0}
-                    style={{
-                      padding: "0.65rem 0.9rem",
-                      borderRadius: "0.55rem",
-                      border: "1px solid #059669",
-                      background: forgotOtpCountdown > 0 ? "#f1f5f9" : "#ecfdf5",
-                      color: forgotOtpCountdown > 0 ? "#64748b" : "#059669",
-                      fontWeight: 700,
-                      fontSize: "0.82rem",
-                      cursor: forgotOtpSending || forgotOtpCountdown > 0 ? "not-allowed" : "pointer",
-                      whiteSpace: "nowrap",
-                    }}
+                    className="auth-modal-cancel"
+                    onClick={() => setShowForgotModal(false)}
                   >
-                    {forgotOtpSending
-                      ? "Đang gửi..."
-                      : forgotOtpCountdown > 0
-                      ? `Gửi lại (${forgotOtpCountdown}s)`
-                      : "Gửi mã OTP"}
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    className="auth-modal-submit"
+                    disabled={forgotSubmitting}
+                  >
+                    {forgotSubmitting ? "Đang xử lý..." : "Đặt lại mật khẩu"}
                   </button>
                 </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
-                  Mã OTP (6 chữ số)
-                </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  placeholder="Nhập mã OTP từ Gmail..."
-                  value={forgotForm.otp_code}
-                  onChange={(e) => setForgotForm({ ...forgotForm, otp_code: e.target.value })}
-                  required
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    padding: "0.65rem 0.8rem",
-                    borderRadius: "0.55rem",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.9rem",
-                    letterSpacing: "0.15em",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
-                  Mật khẩu mới (tối thiểu 8 ký tự)
-                </label>
-                <input
-                  type="password"
-                  placeholder="Nhập mật khẩu mới..."
-                  value={forgotForm.new_password}
-                  onChange={(e) => setForgotForm({ ...forgotForm, new_password: e.target.value })}
-                  required
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    padding: "0.65rem 0.8rem",
-                    borderRadius: "0.55rem",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.9rem",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
-                  Xác nhận mật khẩu mới
-                </label>
-                <input
-                  type="password"
-                  placeholder="Nhập lại mật khẩu mới..."
-                  value={forgotForm.confirm_password}
-                  onChange={(e) => setForgotForm({ ...forgotForm, confirm_password: e.target.value })}
-                  required
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    padding: "0.65rem 0.8rem",
-                    borderRadius: "0.55rem",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.9rem",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "0.4rem" }}>
-                <button
-                  type="button"
-                  onClick={() => setShowForgotModal(false)}
-                  style={{
-                    padding: "0.65rem 1rem",
-                    borderRadius: "0.55rem",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#475569",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={forgotSubmitting}
-                  style={{
-                    padding: "0.65rem 1.2rem",
-                    borderRadius: "0.55rem",
-                    border: "none",
-                    background: "#059669",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    cursor: forgotSubmitting ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {forgotSubmitting ? "Đang xử lý..." : "Đặt lại mật khẩu"}
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       )}
