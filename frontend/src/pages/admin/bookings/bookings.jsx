@@ -3898,7 +3898,7 @@ export default function Bookings() {
       }
     });
 
-    // 2. Smart Polling kiểm tra ngầm mỗi 3.5 giây khi tab đang hiển thị và không mở modal soạn thảo
+    // 2. Smart Polling kiểm tra ngầm mỗi 30 giây khi tab đang hiển thị và không mở modal soạn thảo
     const pollInterval = setInterval(() => {
       if (document.visibilityState === "visible" && !showAddModal && !editingBooking) {
         fetchBookings(true);
@@ -3911,14 +3911,14 @@ export default function Bookings() {
           if (savedM) setPitchMaintenanceIssues(JSON.parse(savedM));
         } catch {}
       }
-    }, 3500);
+    }, 30000);
 
-    // 3. Tự động kiểm tra thông báo mỗi 15 giây
+    // 3. Tự động kiểm tra thông báo mỗi 30 giây
     const notificationInterval = setInterval(() => {
       if (document.visibilityState === "visible") {
         fetchNotifications();
       }
-    }, 15000);
+    }, 30000);
 
     // 4. Cập nhật tức thì khi admin chuyển lại vào tab này
     const handleVisibilityChange = () => {

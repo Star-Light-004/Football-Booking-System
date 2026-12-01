@@ -136,7 +136,7 @@ export default function BookingCalendar() {
         loadBookings(true);
         loadTimeslots(true);
       }
-    }, 4000);
+    }, 30000);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {

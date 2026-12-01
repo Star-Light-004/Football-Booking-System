@@ -177,8 +177,10 @@ export default function AdminServices() {
     });
 
     const pollInterval = setInterval(() => {
-      fetchInitialData(false);
-    }, 4000);
+      if (document.visibilityState === "visible") {
+        fetchInitialData(false);
+      }
+    }, 30000);
 
     return () => {
       if (typeof unsub === "function") unsub();

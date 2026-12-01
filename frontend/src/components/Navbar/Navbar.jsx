@@ -121,7 +121,11 @@ const Navbar = () => {
       }
     });
 
-    const interval = setInterval(fetchNotifications, 5000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchNotifications();
+      }
+    }, 30000);
 
     return () => {
       clearInterval(interval);

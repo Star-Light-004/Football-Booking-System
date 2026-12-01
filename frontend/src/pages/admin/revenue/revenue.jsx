@@ -953,10 +953,19 @@ export default function Revenue() {
   useEffect(() => {
     fetchRevenue(false);
 
-    // Smart background polling mỗi 4s để cập nhật doanh thu tự động
+    // Polling mỗi 45s khi tab đang hiển thị để tránh quá tải server Render Free
     const timer = setInterval(() => {
-      fetchRevenue(true);
-    }, 4000);
+      if (document.visibilityState === 'visible') {
+        fetchRevenue(true);
+      }
+    }, 45000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchRevenue(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Lắng nghe realtime khi có thanh toán, đặt sân mới hoặc báo hỏng
     const cleanup = onSyncEvent((event) => {
@@ -973,6 +982,7 @@ export default function Revenue() {
 
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       cleanup();
     };
   }, [selectedYear, selectedField]);

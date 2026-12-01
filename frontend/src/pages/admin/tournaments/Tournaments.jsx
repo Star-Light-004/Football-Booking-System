@@ -422,12 +422,12 @@ const Tournaments = () => {
       }
     });
 
-    // 2. Smart Polling kiểm tra ngầm mỗi 3.5 giây khi tab đang hiển thị và không mở modal
+    // 2. Smart Polling kiểm tra ngầm mỗi 30 giây khi tab đang hiển thị và không mở modal
     const pollInterval = setInterval(() => {
       if (document.visibilityState === "visible" && !showCreateModal && !selectedEdit && !selectedDelete) {
         fetchRequests(true);
       }
-    }, 3500);
+    }, 30000);
 
     // 3. Tự động cập nhật ngay khi admin chuyển lại vào tab này
     const handleVisibilityChange = () => {

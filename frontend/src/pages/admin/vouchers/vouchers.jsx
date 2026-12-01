@@ -150,10 +150,12 @@ export default function AdminVouchers() {
   useEffect(() => {
     fetchVouchers(false);
 
-    // Smart polling định kỳ mỗi 3.5s để cập nhật voucher tự động
+    // Smart polling định kỳ mỗi 30s khi tab hiển thị để cập nhật voucher tự động
     const timer = setInterval(() => {
-      fetchVouchers(true);
-    }, 3500);
+      if (document.visibilityState === "visible") {
+        fetchVouchers(true);
+      }
+    }, 30000);
 
     // Lắng nghe sự kiện realtime khi App hoặc tab khác thay đổi voucher
     const unsub = onSyncEvent((event) => {

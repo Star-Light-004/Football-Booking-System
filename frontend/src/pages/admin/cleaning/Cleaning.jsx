@@ -505,10 +505,12 @@ export default function Cleaning() {
 
     fetchData();
 
-    // Đồng bộ Realtime tức thì (0ms) khi chuyển tab sang Web & Polling 3s ngầm
+    // Đồng bộ Realtime tức thì (0ms) khi chuyển tab sang Web & Polling 30s ngầm khi tab hiển thị
     const intervalTimer = setInterval(() => {
-      fetchData(true);
-    }, 3000);
+      if (document.visibilityState === "visible") {
+        fetchData(true);
+      }
+    }, 30000);
 
     const handleWindowFocus = () => {
       fetchData(true);
