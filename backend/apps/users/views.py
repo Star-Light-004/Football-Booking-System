@@ -595,6 +595,95 @@ def change_password(request, user_id):
 
 
 # ================= GMAIL OTP (QUÊN / ĐỔI MẬT KHẨU) =================
+def _dispatch_otp_email(to_email, subject, plain_message, html_message):
+    """
+    Gửi email OTP qua HTTPS API (khuyến nghị trên Render Free vì Render chặn cổng SMTP 587/465)
+    hoặc fallback sang SMTP Gmail truyền thống.
+    """
+    import urllib.request
+    import urllib.error
+
+    apps_script_url = getattr(settings, 'GOOGLE_APPS_SCRIPT_MAIL_URL', '') or ''
+    brevo_key = getattr(settings, 'BREVO_API_KEY', '') or ''
+    resend_key = getattr(settings, 'RESEND_API_KEY', '') or ''
+
+    if apps_script_url:
+        payload = json.dumps({
+            "to": to_email,
+            "subject": subject,
+            "text": plain_message,
+            "html": html_message,
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            apps_script_url,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            body = resp.read().decode('utf-8', errors='ignore')
+            if resp.status >= 400 or '"ok":false' in body.lower():
+                raise RuntimeError(f"Apps Script mail error: {body}")
+        return
+
+    if brevo_key:
+        sender_email = settings.EMAIL_HOST_USER or settings.DEFAULT_FROM_EMAIL
+        payload = json.dumps({
+            "sender": {"name": "Sân Bóng Hải Châu", "email": sender_email},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "htmlContent": html_message,
+            "textContent": plain_message,
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "api-key": brevo_key,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"Brevo HTTP {resp.status}")
+        return
+
+    if resend_key:
+        payload = json.dumps({
+            "from": f"Sân Bóng Hải Châu <{settings.DEFAULT_FROM_EMAIL}>",
+            "to": [to_email],
+            "subject": subject,
+            "html": html_message,
+            "text": plain_message,
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {resend_key}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"Resend HTTP {resp.status}")
+        return
+
+    if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+        raise ValueError("MISSING_MAIL_CONFIG")
+
+    send_mail(
+        subject=subject,
+        message=plain_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[to_email],
+        html_message=html_message,
+        fail_silently=False,
+    )
+
+
 @api_view(['POST'])
 def send_password_otp(request):
     """Gửi mã OTP 6 chữ số tới Gmail của tài khoản để quên mật khẩu hoặc đổi mật khẩu."""
@@ -607,7 +696,7 @@ def send_password_otp(request):
     if not email:
         return Response({"error": "Vui lòng nhập địa chỉ Gmail"}, status=400)
 
-    user = Customers.objects.filter(email=email).first()
+    user = Customers.objects.filter(email__iexact=email).first()
     if not user:
         return Response({"error": "Không tìm thấy tài khoản nào sử dụng Gmail này"}, status=404)
 
@@ -624,21 +713,7 @@ def send_password_otp(request):
     if recent_otp:
         return Response({"error": "Vui lòng đợi ít nhất 45 giây trước khi yêu cầu gửi lại mã OTP."}, status=429)
 
-    if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
-        return Response(
-            {"error": "Máy chủ chưa cấu hình Gmail SMTP (EMAIL_HOST_USER / EMAIL_HOST_PASSWORD) để gửi OTP."},
-            status=503,
-        )
-
     otp_code = f"{secrets.randbelow(1000000):06d}"
-    PasswordOTP.objects.filter(email=email, purpose=purpose, is_used=False).update(is_used=True)
-    PasswordOTP.objects.create(
-        email=email,
-        otp_code=otp_code,
-        purpose=purpose,
-        expires_at=timezone.now() + timedelta(minutes=10),
-    )
-
     action_label = "đặt lại mật khẩu" if purpose == "reset_password" else "đổi mật khẩu"
     subject = f"[Sân Bóng Hải Châu] Mã OTP xác thực {action_label}"
     plain_message = (
@@ -660,20 +735,28 @@ def send_password_otp(request):
     )
 
     try:
-        send_mail(
-            subject=subject,
-            message=plain_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            html_message=html_message,
-            fail_silently=False,
-        )
+        _dispatch_otp_email(email, subject, plain_message, html_message)
+    except ValueError as cfg_err:
+        if str(cfg_err) == "MISSING_MAIL_CONFIG":
+            return Response(
+                {"error": "Máy chủ chưa cấu hình dịch vụ gửi mail (GOOGLE_APPS_SCRIPT_MAIL_URL hoặc SMTP)."},
+                status=503,
+            )
+        return Response({"error": str(cfg_err)}, status=500)
     except Exception as mail_err:
         print("Lỗi gửi email OTP:", mail_err)
         return Response(
-            {"error": "Không thể gửi email OTP qua Gmail lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau."},
+            {"error": "Không thể gửi email OTP (Render Free đang chặn cổng SMTP 587). Vui lòng cấu hình GOOGLE_APPS_SCRIPT_MAIL_URL để gửi qua HTTPS."},
             status=500,
         )
+
+    PasswordOTP.objects.filter(email=email, purpose=purpose, is_used=False).update(is_used=True)
+    PasswordOTP.objects.create(
+        email=email,
+        otp_code=otp_code,
+        purpose=purpose,
+        expires_at=timezone.now() + timedelta(minutes=10),
+    )
 
     return Response({"message": f"Mã OTP đã được gửi tới Gmail {email}. Vui lòng kiểm tra hộp thư (kể cả Spam)."})
 
@@ -696,7 +779,7 @@ def reset_password_with_otp(request):
     if confirm_password and new_password != confirm_password:
         return Response({"error": "Xác nhận mật khẩu mới không khớp"}, status=400)
 
-    user = Customers.objects.filter(email=email).first()
+    user = Customers.objects.filter(email__iexact=email).first()
     if not user:
         return Response({"error": "Không tìm thấy tài khoản với Gmail này"}, status=404)
 
