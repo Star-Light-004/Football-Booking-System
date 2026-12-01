@@ -9,6 +9,8 @@ from .views import (
     get_profile,
     update_user,
     change_password,
+    send_password_otp,
+    reset_password_with_otp,
     delete_user,
     toggle_status,
     role_permissions_view,
@@ -27,6 +29,8 @@ urlpatterns = [
     path('profile/', get_profile),
     path('<uuid:user_id>/update/', update_user),
     path('<uuid:user_id>/change-password/', change_password),
+    path('send-otp/', send_password_otp),
+    path('reset-password-otp/', reset_password_with_otp),
     path('<uuid:user_id>/toggle-status/', toggle_status),
     path('<uuid:user_id>/delete/', delete_user),
 ]

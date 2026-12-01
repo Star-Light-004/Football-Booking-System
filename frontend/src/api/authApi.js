@@ -15,3 +15,11 @@ export const socialAuth = async (socialData) => {
 export const checkUserExists = async (params) => {
   return await axios.get(`${BASE_URL}/users/check-exists/`, { params });
 };
+
+export const sendPasswordOtp = async (data) => {
+  return await axios.post(`${BASE_URL}/users/send-otp/`, data);
+};
+
+export const resetPasswordWithOtp = async (data) => {
+  return await axios.post(`${BASE_URL}/users/reset-password-otp/`, data);
+};

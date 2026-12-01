@@ -7,8 +7,11 @@ from django.contrib.auth.hashers import check_password, make_password
 
 import json
 import os
+import secrets
+from datetime import timedelta
 from django.conf import settings
-from .models import Customers, RolePermission
+from django.core.mail import send_mail
+from .models import Customers, RolePermission, PasswordOTP
 
 ROLE_PERMISSIONS_FILE = os.path.join(settings.BASE_DIR, 'role_permissions.json')
 
@@ -211,17 +214,19 @@ def check_user_exists(request):
     return Response(response_data)
 
 
-# ================= SOCIAL AUTH (GOOGLE & FACEBOOK) =================
+# ================= SOCIAL AUTH (GOOGLE) =================
 @api_view(['POST'])
 def social_auth(request):
     """
-    Đăng ký / đăng nhập nhanh bằng tài khoản Google hoặc Facebook.
+    Đăng ký / đăng nhập nhanh bằng tài khoản Google.
     Bảo mật:
-    - Nếu là Google: Xác thực token chính chủ với Google API (access_token hoặc id_token).
+    - Xác thực token chính chủ với Google API (access_token hoặc id_token).
     - Ngăn chặn hoàn toàn việc mạo danh email để chiếm quyền các tài khoản quản trị (Admin/Staff/Manager).
     """
     data = request.data
     provider = data.get('provider', 'google').lower()
+    if provider != 'google':
+        return Response({"error": "Hệ thống chỉ hỗ trợ đăng nhập/đăng ký bằng tài khoản Google."}, status=400)
     access_token = data.get('access_token') or data.get('id_token') or data.get('credential')
     email = (data.get('email') or '').strip().lower()
     fullname = (data.get('fullname') or '').strip()
@@ -544,13 +549,33 @@ def change_password(request, user_id):
         if confirm_password and new_password != confirm_password:
             return Response({"error": "Xác nhận mật khẩu mới không khớp"}, status=400)
 
-        # Nếu là chính chủ đổi mật khẩu và tài khoản đã có mật khẩu cũ: bắt buộc xác thực mật khẩu cũ
-        # (Nếu admin đổi thì cho phép đổi mà không cần biết mật khẩu cũ của user)
-        if not is_admin and user.password_hash:
-            if not old_password:
-                return Response({"error": "Vui lòng nhập mật khẩu hiện tại"}, status=400)
-            if not check_password(old_password, user.password_hash):
-                return Response({"error": "Mật khẩu hiện tại không chính xác"}, status=400)
+        # Nếu là chính chủ đổi mật khẩu: xác thực mật khẩu cũ (nếu có) và mã OTP qua Gmail
+        # (Nếu admin đổi thì cho phép đổi mà không cần mật khẩu cũ / OTP của user)
+        if not is_admin:
+            otp_code = (data.get('otp_code') or '').strip()
+            if not user.email:
+                return Response({"error": "Tài khoản chưa liên kết Gmail để xác thực OTP"}, status=400)
+            if not otp_code:
+                return Response({"error": "Vui lòng nhập mã OTP đã gửi về Gmail của bạn"}, status=400)
+
+            otp_record = PasswordOTP.objects.filter(
+                email=user.email.strip().lower(),
+                purpose='change_password',
+                is_used=False,
+                expires_at__gte=timezone.now(),
+            ).order_by('-created_at').first()
+
+            if not otp_record or otp_record.otp_code != otp_code:
+                return Response({"error": "Mã OTP không chính xác hoặc đã hết hạn"}, status=400)
+
+            if user.password_hash:
+                if not old_password:
+                    return Response({"error": "Vui lòng nhập mật khẩu hiện tại"}, status=400)
+                if not check_password(old_password, user.password_hash):
+                    return Response({"error": "Mật khẩu hiện tại không chính xác"}, status=400)
+
+            otp_record.is_used = True
+            otp_record.save()
 
         user.password_hash = make_password(new_password)
         user.save()
@@ -560,6 +585,131 @@ def change_password(request, user_id):
         return Response({"error": "Không tìm thấy người dùng"}, status=404)
     except Exception as e:
         return Response({"error": str(e)}, status=400)
+
+
+# ================= GMAIL OTP (QUÊN / ĐỔI MẬT KHẨU) =================
+@api_view(['POST'])
+def send_password_otp(request):
+    """Gửi mã OTP 6 chữ số tới Gmail của tài khoản để quên mật khẩu hoặc đổi mật khẩu."""
+    data = request.data
+    email = (data.get('email') or '').strip().lower()
+    purpose = (data.get('purpose') or 'reset_password').strip().lower()
+    if purpose not in ('reset_password', 'change_password'):
+        purpose = 'reset_password'
+
+    if not email:
+        return Response({"error": "Vui lòng nhập địa chỉ Gmail"}, status=400)
+
+    user = Customers.objects.filter(email=email).first()
+    if not user:
+        return Response({"error": "Không tìm thấy tài khoản nào sử dụng Gmail này"}, status=404)
+
+    if not user.is_active:
+        return Response({"error": "Tài khoản này đang bị khóa. Vui lòng liên hệ quản trị viên."}, status=403)
+
+    # Chống spam gửi OTP liên tục trong vòng 45 giây
+    recent_otp = PasswordOTP.objects.filter(
+        email=email,
+        purpose=purpose,
+        is_used=False,
+        created_at__gte=timezone.now() - timedelta(seconds=45),
+    ).order_by('-created_at').first()
+    if recent_otp:
+        return Response({"error": "Vui lòng đợi ít nhất 45 giây trước khi yêu cầu gửi lại mã OTP."}, status=429)
+
+    if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+        return Response(
+            {"error": "Máy chủ chưa cấu hình Gmail SMTP (EMAIL_HOST_USER / EMAIL_HOST_PASSWORD) để gửi OTP."},
+            status=503,
+        )
+
+    otp_code = f"{secrets.randbelow(1000000):06d}"
+    PasswordOTP.objects.filter(email=email, purpose=purpose, is_used=False).update(is_used=True)
+    PasswordOTP.objects.create(
+        email=email,
+        otp_code=otp_code,
+        purpose=purpose,
+        expires_at=timezone.now() + timedelta(minutes=10),
+    )
+
+    action_label = "đặt lại mật khẩu" if purpose == "reset_password" else "đổi mật khẩu"
+    subject = f"[Sân Bóng Hải Châu] Mã OTP xác thực {action_label}"
+    plain_message = (
+        f"Xin chào {user.full_name},\n\n"
+        f"Mã OTP xác thực {action_label} của bạn là: {otp_code}\n\n"
+        f"Mã có hiệu lực trong vòng 10 phút. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.\n\n"
+        f"Trân trọng,\nHệ thống Sân Bóng Hải Châu"
+    )
+    html_message = (
+        f"<div style='font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>"
+        f"<h2 style='color:#059669;margin-top:0;'>Sân Bóng Hải Châu</h2>"
+        f"<p>Xin chào <strong>{user.full_name}</strong>,</p>"
+        f"<p>Mã OTP xác thực <strong>{action_label}</strong> tài khoản của bạn là:</p>"
+        f"<div style='background:#ecfdf5;border:1px dashed #10b981;border-radius:8px;padding:16px;text-align:center;margin:18px 0;'>"
+        f"<span style='font-size:28px;font-weight:800;letter-spacing:6px;color:#065f46;'>{otp_code}</span>"
+        f"</div>"
+        f"<p style='color:#475569;font-size:13px;'>Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.</p>"
+        f"</div>"
+    )
+
+    try:
+        send_mail(
+            subject=subject,
+            message=plain_message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            html_message=html_message,
+            fail_silently=False,
+        )
+    except Exception as mail_err:
+        print("Lỗi gửi email OTP:", mail_err)
+        return Response(
+            {"error": "Không thể gửi email OTP qua Gmail lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau."},
+            status=500,
+        )
+
+    return Response({"message": f"Mã OTP đã được gửi tới Gmail {email}. Vui lòng kiểm tra hộp thư (kể cả Spam)."})
+
+
+@api_view(['POST'])
+def reset_password_with_otp(request):
+    """Xác thực mã OTP từ Gmail và đặt lại mật khẩu mới (Quên mật khẩu)."""
+    data = request.data
+    email = (data.get('email') or '').strip().lower()
+    otp_code = (data.get('otp_code') or '').strip()
+    new_password = data.get('new_password') or ''
+    confirm_password = data.get('confirm_password') or ''
+
+    if not email or not otp_code or not new_password:
+        return Response({"error": "Vui lòng nhập đầy đủ Gmail, mã OTP và mật khẩu mới"}, status=400)
+
+    if len(new_password) < 8:
+        return Response({"error": "Mật khẩu mới phải có tối thiểu 8 ký tự"}, status=400)
+
+    if confirm_password and new_password != confirm_password:
+        return Response({"error": "Xác nhận mật khẩu mới không khớp"}, status=400)
+
+    user = Customers.objects.filter(email=email).first()
+    if not user:
+        return Response({"error": "Không tìm thấy tài khoản với Gmail này"}, status=404)
+
+    otp_record = PasswordOTP.objects.filter(
+        email=email,
+        purpose='reset_password',
+        is_used=False,
+        expires_at__gte=timezone.now(),
+    ).order_by('-created_at').first()
+
+    if not otp_record or otp_record.otp_code != otp_code:
+        return Response({"error": "Mã OTP không chính xác hoặc đã hết hạn"}, status=400)
+
+    otp_record.is_used = True
+    otp_record.save()
+
+    user.password_hash = make_password(new_password)
+    user.save()
+
+    return Response({"message": "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới."})
 
 
 # ================= TOGGLE STATUS (khóa / mở khóa) =================

@@ -67,3 +67,22 @@ class RolePermission(models.Model):
 
     def __str__(self):
         return f"{self.role}: {len(self.permissions)} quyền"
+
+
+class PasswordOTP(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.CharField(max_length=100, db_index=True)
+    otp_code = models.CharField(max_length=6)
+    purpose = models.CharField(max_length=30, default='reset_password')
+    is_used = models.BooleanField(default=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        managed = True
+        db_table = 'password_otps'
+        verbose_name = 'Mã OTP mật khẩu'
+        verbose_name_plural = 'Mã OTP mật khẩu'
+
+    def __str__(self):
+        return f"{self.email} ({self.purpose}) - {self.otp_code}"

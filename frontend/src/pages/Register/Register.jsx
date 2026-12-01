@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom"; 
-import { register, socialAuth, checkUserExists } from "../../api/authApi";
+import { register, checkUserExists } from "../../api/authApi";
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 import "./Register.css";
 
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || "383437703357-19e07jh06d4e2t2e3fl508j8l8kbfn96.apps.googleusercontent.com";
-const FACEBOOK_APP_ID = process.env.REACT_APP_FACEBOOK_APP_ID || "1097234858348981";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -29,32 +28,14 @@ const Register = () => {
   // Errors state cho từng ô
   const [errors, setErrors] = useState({});
 
-  // ── Khởi tạo Google Identity Services & Facebook SDK từ trình duyệt ──────────
+  // ── Khởi tạo Google Identity Services từ trình duyệt ──────────────────────
   useEffect(() => {
-    // 1. Tải Google Identity Services
     if (!window.google) {
       const googleScript = document.createElement("script");
       googleScript.src = "https://accounts.google.com/gsi/client";
       googleScript.async = true;
       googleScript.defer = true;
       document.body.appendChild(googleScript);
-    }
-
-    // 2. Tải Facebook JavaScript SDK
-    if (!window.FB) {
-      window.fbAsyncInit = function() {
-        window.FB.init({
-          appId: FACEBOOK_APP_ID,
-          cookie: true,
-          xfbml: true,
-          version: "v18.0"
-        });
-      };
-      const fbScript = document.createElement("script");
-      fbScript.src = "https://connect.facebook.net/vi_VN/sdk.js";
-      fbScript.async = true;
-      fbScript.defer = true;
-      document.body.appendChild(fbScript);
     }
   }, []);
 
@@ -258,37 +239,7 @@ const Register = () => {
     }
   };
 
-  // ── Xử lý lưu kết quả đăng ký mạng xã hội từ tài khoản máy người dùng ───────
-  const completeSocialRegistration = async (provider, email, fullname, access_token) => {
-    try {
-      setIsSocialLoading(true);
-      toast.info(`Đang tạo tài khoản với thông tin ${provider === "google" ? "Google" : "Facebook"} của bạn...`);
-
-      const res = await socialAuth({
-        provider,
-        email: email.trim().toLowerCase(),
-        fullname: fullname ? fullname.trim() : undefined,
-        access_token: access_token || undefined
-      });
-
-      const userData = res.data.user;
-      localStorage.setItem("user", JSON.stringify(userData));
-      window.dispatchEvent(new Event("userChanged"));
-
-      toast.success(`Đăng ký thành công bằng tài khoản ${provider === "google" ? "Google" : "Facebook"} (${email})!`);
-
-      setTimeout(() => {
-        navigate("/");
-      }, 1200);
-
-    } catch (err) {
-      toast.error(err.response?.data?.error || `Đăng ký bằng ${provider} thất bại!`);
-    } finally {
-      setIsSocialLoading(false);
-    }
-  };
-
-  // ── Đăng ký bằng Google (Lấy tài khoản Google đang có trên trình duyệt) ────
+  // ── Chọn tài khoản Google đang có và điền thông tin vào Form đăng ký ─────
   const handleGoogleSignIn = () => {
     if (!window.google?.accounts?.oauth2) {
       toast.info("Đang kết nối dịch vụ Google Sign-In, vui lòng thử lại sau giây lát...");
@@ -296,13 +247,14 @@ const Register = () => {
     }
 
     try {
-      // Mở Popup chọn tài khoản Google đang đăng nhập trên trình duyệt
+      setIsSocialLoading(true);
       const tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
         scope: "email profile openid",
-        prompt: "select_account", // Bắt buộc mở danh sách tài khoản Google có trên máy
+        prompt: "select_account",
         callback: async (tokenResponse) => {
           if (tokenResponse.error) {
+            setIsSocialLoading(false);
             if (tokenResponse.error === "popup_closed_by_user") {
               toast.warning("Bạn đã đóng cửa sổ chọn tài khoản Google.");
             } else {
@@ -313,21 +265,52 @@ const Register = () => {
 
           if (tokenResponse.access_token) {
             try {
-              // Lấy thông tin thật của tài khoản Google trên máy thông qua API chính thức của Google
               const googleInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
                 headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
               });
               const googleUser = await googleInfoRes.json();
 
               if (googleUser?.email) {
-                await completeSocialRegistration("google", googleUser.email, googleUser.name, tokenResponse.access_token);
+                const gEmail = googleUser.email.trim().toLowerCase();
+                const gName = (googleUser.name || "").trim();
+
+                let emailExists = false;
+                try {
+                  const checkRes = await checkUserExists({ email: gEmail });
+                  emailExists = Boolean(checkRes.data?.email_exists);
+                } catch {
+                  // Bỏ qua nếu kiểm tra nhanh lỗi mạng, vẫn cho điền form
+                }
+
+                setFormData((prev) => ({
+                  ...prev,
+                  fullname: gName || prev.fullname,
+                  email: gEmail,
+                }));
+
+                setErrors((prev) => ({
+                  ...prev,
+                  fullname: gName ? validateField("fullname", gName) : prev.fullname,
+                  email: emailExists ? "Gmail này đã được đăng ký tài khoản. Vui lòng đăng nhập!" : "",
+                }));
+
+                if (emailExists) {
+                  toast.warning(`Gmail ${gEmail} đã có tài khoản trong hệ thống!`);
+                } else {
+                  toast.success(`Đã lấy thông tin từ Google (${gEmail}). Vui lòng nhập SĐT và mật khẩu để hoàn tất đăng ký!`);
+                  setTimeout(() => document.getElementById("phone")?.focus(), 100);
+                }
               } else {
                 toast.error("Không tìm thấy email của tài khoản Google này!");
               }
             } catch (fetchErr) {
               console.error("Lỗi fetch userinfo Google:", fetchErr);
               toast.error("Không thể đọc thông tin tài khoản Google từ trình duyệt!");
+            } finally {
+              setIsSocialLoading(false);
             }
+          } else {
+            setIsSocialLoading(false);
           }
         }
       });
@@ -335,39 +318,8 @@ const Register = () => {
       tokenClient.requestAccessToken({ prompt: "select_account" });
     } catch (err) {
       console.error("Lỗi Google Auth:", err);
+      setIsSocialLoading(false);
       toast.error("Không thể khởi động cửa sổ Google Sign-In!");
-    }
-  };
-
-  // ── Đăng ký bằng Facebook (Lấy tài khoản Facebook đang có trên trình duyệt) ──
-  const handleFacebookSignIn = () => {
-    if (!window.FB) {
-      toast.info("Đang kết nối Facebook SDK, vui lòng thử lại sau giây lát...");
-      return;
-    }
-
-    try {
-      // Gọi Facebook Login popup của chính tài khoản Facebook trên máy
-      window.FB.login(
-        (response) => {
-          if (response.authResponse) {
-            window.FB.api("/me", { fields: "name,email" }, async (fbUser) => {
-              if (fbUser && fbUser.name) {
-                const fbEmail = fbUser.email || `${fbUser.id}@facebook.com`;
-                await completeSocialRegistration("facebook", fbEmail, fbUser.name);
-              } else {
-                toast.error("Không thể lấy thông tin tài khoản Facebook trên máy!");
-              }
-            });
-          } else {
-            toast.warning("Bạn đã hủy xác thực với tài khoản Facebook.");
-          }
-        },
-        { scope: "public_profile,email" }
-      );
-    } catch (err) {
-      console.error("Lỗi Facebook Auth:", err);
-      toast.error("Không thể khởi động cửa sổ Facebook Login!");
     }
   };
 
@@ -566,26 +518,17 @@ const Register = () => {
                 </button>
               </form>
 
-              {/* Phân cách đăng ký mạng xã hội */}
-              <div className="auth-divider"><span>HOẶC ĐĂNG KÝ NHANH BẰNG</span></div>
-              <div className="auth-social-buttons">
+              {/* Phân cách đăng ký bằng Google */}
+              <div className="auth-divider"><span>HOẶC LẤY THÔNG TIN TỪ GOOGLE</span></div>
+              <div className="auth-social-buttons" style={{ gridTemplateColumns: "1fr" }}>
                 <button 
                   type="button" 
                   onClick={handleGoogleSignIn}
                   disabled={isSocialLoading}
-                  title="Đăng ký bằng tài khoản Google trên máy"
+                  title="Chọn tài khoản Google đang có để điền vào form đăng ký"
                 >
                   <img src="https://cdn-icons-png.flaticon.com/512/281/281764.png" alt="Google" />
-                  {isSocialLoading ? "Đang kết nối..." : "Google"}
-                </button>
-                <button 
-                  type="button" 
-                  onClick={handleFacebookSignIn}
-                  disabled={isSocialLoading}
-                  title="Đăng ký bằng tài khoản Facebook trên máy"
-                >
-                  <img src="https://cdn-icons-png.flaticon.com/512/733/733547.png" alt="Facebook" />
-                  {isSocialLoading ? "Đang kết nối..." : "Facebook"}
+                  {isSocialLoading ? "Đang kết nối..." : "Chọn tài khoản Google"}
                 </button>
               </div>
 

@@ -4,6 +4,7 @@ import PageHero from "../../components/PageHero/PageHero";
 import { BASE_URL } from "../../config";
 import "./Profile.css";
 import { updateUser, changePassword } from "../../api/usersApi";
+import { sendPasswordOtp } from "../../api/authApi";
 import { getMyVouchers } from "../../api/vouchersApi";
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 
@@ -22,13 +23,22 @@ const Profile = () => {
 
   const [passwordData, setPasswordData] = useState({
     old_password: "",
+    otp_code: "",
     new_password: "",
     confirm_password: "",
   });
 
   const [loading, setLoading] = useState(false);
   const [pwdLoading, setPwdLoading] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCountdown, setOtpCountdown] = useState(0);
   const { toasts, removeToast, toast } = useToast();
+
+  useEffect(() => {
+    if (otpCountdown <= 0) return;
+    const t = setTimeout(() => setOtpCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [otpCountdown]);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -96,8 +106,29 @@ const Profile = () => {
     }
   };
 
+  const handleSendChangePwdOtp = async () => {
+    if (!user?.email) {
+      toast.error("Tài khoản chưa liên kết Gmail để nhận mã OTP");
+      return;
+    }
+    setOtpSending(true);
+    try {
+      const res = await sendPasswordOtp({ email: user.email, purpose: "change_password" });
+      toast.success(res.data?.message || `Đã gửi mã OTP tới ${user.email}`);
+      setOtpCountdown(45);
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Không thể gửi mã OTP qua Gmail");
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
   const handleSubmitPassword = async (e) => {
     e.preventDefault();
+    if (!passwordData.otp_code.trim()) {
+      toast.error("Vui lòng nhập mã OTP đã gửi về Gmail");
+      return;
+    }
     if (!passwordData.new_password) {
       toast.error("Vui lòng nhập mật khẩu mới");
       return;
@@ -117,8 +148,10 @@ const Profile = () => {
       if (response.status === 200) {
         toast.success("Đổi mật khẩu thành công!");
         setIsChangingPassword(false);
+        setOtpCountdown(0);
         setPasswordData({
           old_password: "",
+          otp_code: "",
           new_password: "",
           confirm_password: "",
         });
@@ -470,6 +503,49 @@ const Profile = () => {
                       placeholder="Nhập mật khẩu hiện tại..."
                       required
                     />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="profile-otp-code">
+                    Mã OTP xác thực qua Gmail ({user?.email || "Chưa có Gmail"})
+                  </label>
+                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                    <div className="profile-input-wrap" style={{ flex: 1 }}>
+                      <span className="material-symbols-outlined">mark_email_read</span>
+                      <input
+                        id="profile-otp-code"
+                        type="text"
+                        name="otp_code"
+                        maxLength={6}
+                        value={passwordData.otp_code}
+                        onChange={handlePasswordChange}
+                        placeholder="Nhập mã OTP 6 số..."
+                        required
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendChangePwdOtp}
+                      disabled={otpSending || otpCountdown > 0}
+                      style={{
+                        padding: "0.68rem 0.9rem",
+                        borderRadius: "0.6rem",
+                        border: "1px solid #059669",
+                        background: otpCountdown > 0 ? "#f1f5f9" : "#ecfdf5",
+                        color: otpCountdown > 0 ? "#64748b" : "#059669",
+                        fontWeight: 700,
+                        fontSize: "0.82rem",
+                        cursor: otpSending || otpCountdown > 0 ? "not-allowed" : "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {otpSending
+                        ? "Đang gửi..."
+                        : otpCountdown > 0
+                        ? `Gửi lại (${otpCountdown}s)`
+                        : "Gửi mã OTP"}
+                    </button>
                   </div>
                 </div>
 
