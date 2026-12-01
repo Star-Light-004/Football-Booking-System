@@ -389,7 +389,7 @@ const Login = () => {
                     />
                     <button
                       type="button"
-                      className="auth-password-toggle"
+                      className="auth-modal-pwd-toggle"
                       onClick={() => setShowForgotNewPwd((v) => !v)}
                       aria-label={showForgotNewPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
@@ -414,7 +414,7 @@ const Login = () => {
                     />
                     <button
                       type="button"
-                      className="auth-password-toggle"
+                      className="auth-modal-pwd-toggle"
                       onClick={() => setShowForgotConfirmPwd((v) => !v)}
                       aria-label={showForgotConfirmPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
