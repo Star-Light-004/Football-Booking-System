@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../context/AuthContext';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 import { getFieldsApi } from '../api/fieldsApi';
 import { getBookingsApi } from '../api/bookingsApi';
 import {
@@ -724,6 +725,7 @@ export default function CleaningScreen({ navigation }) {
 
     const onRefresh = () => {
         setRefreshing(true);
+        apiCache.clear();
         loadAllData();
     };
 

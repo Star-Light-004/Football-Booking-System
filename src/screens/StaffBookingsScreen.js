@@ -35,6 +35,7 @@ import { getTimeslotsByFieldApi } from '../api/timeslotsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 
 // Standard fixed time slots in the system
 const PRESET_TIME_SLOTS = [
@@ -367,7 +368,11 @@ export default function StaffBookingsScreen({ route, navigation }) {
         }
     };
 
-    useFocusPolling(fetchAllData, 15000);
+    useEffect(() => {
+        fetchAllData(false);
+    }, []);
+
+    useFocusPolling(() => fetchAllData(true), 30000);
 
     useEffect(() => {
         // Lắng nghe sự kiện đồng bộ thời gian thực (0ms cross-platform / cross-client)
@@ -411,7 +416,8 @@ export default function StaffBookingsScreen({ route, navigation }) {
 
     const onRefresh = () => {
         setRefreshing(true);
-        fetchAllData();
+        apiCache.clear();
+        fetchAllData(true);
     };
 
     // Helper to determine if cleaning button (chổi báo dọn) should be visible:
@@ -2038,9 +2044,10 @@ export default function StaffBookingsScreen({ route, navigation }) {
                     /* Timeline List View: Cuộn cả trang từ trên xuống dưới mượt mà */
                     <FlatList
                         data={filtered}
-                        keyExtractor={(item) => String(item.id || item.booking_id || Math.random())}
+                        keyExtractor={(item, index) => String(item.id || item.booking_id || index)}
                         renderItem={renderBookingItem}
-                        ListHeaderComponent={renderListHeader}
+                        ListHeaderComponent={renderListHeader()}
+                        keyboardShouldPersistTaps="handled"
                         contentContainerStyle={styles.listContent}
                         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
                         ListEmptyComponent={

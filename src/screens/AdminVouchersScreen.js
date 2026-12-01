@@ -11,10 +11,12 @@ import {
     Alert,
     ScrollView,
     Platform,
-    Switch
+    Switch,
+    RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import apiCache from '../utils/apiCache';
 import {
     adminGetVouchersApi,
     adminCreateVoucherApi,
@@ -31,6 +33,18 @@ export default function AdminVouchersScreen({ navigation }) {
     const [vouchers, setVouchers] = useState([]);
     const [stats, setStats] = useState({ total: 0, active: 0, system_rewards: 0, total_used: 0 });
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        apiCache.invalidate('/vouchers');
+        if (mainTab === 'vouchers') {
+            await loadVouchers(false);
+        } else {
+            await loadIssuedHistory(false);
+        }
+        setRefreshing(false);
+    };
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
 
@@ -225,8 +239,8 @@ export default function AdminVouchersScreen({ navigation }) {
         const doDelete = async () => {
             try {
                 await adminDeleteVoucherApi(v.id);
+                setVouchers(prev => prev.filter(item => String(item.id) !== String(v.id)));
                 broadcastAppSync('voucher_updated');
-                loadVouchers();
             } catch (err) {
                 Alert.alert('Lỗi', 'Không thể xóa Voucher');
             }
@@ -496,7 +510,11 @@ export default function AdminVouchersScreen({ navigation }) {
                 </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
+            >
                 {mainTab === 'vouchers' ? (
                     <>
                         {/* 2x2 Bento KPI Matrix */}

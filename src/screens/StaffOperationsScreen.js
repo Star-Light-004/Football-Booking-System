@@ -15,6 +15,7 @@ import { getRevenueAnalyticsApi } from '../api/paymentsApi';
 import { getStaffBookingsApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
+import apiCache from '../utils/apiCache';
 
 export default function StaffOperationsScreen({ navigation }) {
     const { user, logout } = useContext(AuthContext);
@@ -82,6 +83,7 @@ export default function StaffOperationsScreen({ navigation }) {
 
     const onRefresh = () => {
         setRefreshing(true);
+        apiCache.clear();
         loadData();
     };
 

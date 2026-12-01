@@ -12,11 +12,13 @@ import {
     ScrollView,
     Image,
     Platform,
-    Switch
+    Switch,
+    RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getFieldsApi, createFieldApi, updateFieldApi, deleteFieldApi } from '../api/fieldsApi';
+import apiCache from '../utils/apiCache';
 import { MEDIA_URL } from '../config';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
@@ -24,6 +26,7 @@ import AppConfirmDialog from '../components/AppConfirmDialog';
 export default function AdminFieldsScreen({ navigation }) {
     const [fields, setFields] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [filterType, setFilterType] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -111,7 +114,14 @@ export default function AdminFieldsScreen({ navigation }) {
             console.warn('Lỗi lấy danh sách sân:', e.message);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
+    };
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        apiCache.invalidate('/football-fields');
+        loadFields();
     };
 
     useEffect(() => {
@@ -169,13 +179,30 @@ export default function AdminFieldsScreen({ navigation }) {
             formData.append('is_available', isAvailable ? 'true' : 'false');
 
             if (editingField) {
-                await updateFieldApi(editingField.id, formData);
+                const updated = await updateFieldApi(editingField.id, formData);
+                const patched = updated?.field || updated || {};
+                setFields(prev => prev.map(f => String(f.id) === String(editingField.id) ? {
+                    ...f,
+                    ...patched,
+                    field_name: fieldName.trim(),
+                    field_type: fieldType,
+                    price_per_hour: Number(pricePerHour),
+                    location: location.trim(),
+                    phone: phone.trim(),
+                    description: description.trim(),
+                    is_available: isAvailable,
+                } : f));
+                setModalVisible(false);
                 showAppAlert('Thành công', 'Đã cập nhật thông tin sân bóng!', 'checkmark-circle', '#006b2c');
             } else {
-                await createFieldApi(formData);
+                const created = await createFieldApi(formData);
+                const newItem = created?.field || created;
+                if (newItem && newItem.id) {
+                    setFields(prev => [newItem, ...prev]);
+                }
+                setModalVisible(false);
                 showAppAlert('Thành công', 'Đã thêm sân bóng mới thành công!', 'checkmark-circle', '#006b2c');
             }
-            setModalVisible(false);
             loadFields();
         } catch (e) {
             showAppAlert('Lỗi', 'Không thể lưu sân bóng: ' + (e.response?.data?.error || e.message));
@@ -190,6 +217,7 @@ export default function AdminFieldsScreen({ navigation }) {
         const actionText = nextStatus ? 'Mở lại hoạt động' : 'Khóa bảo trì khẩn cấp';
 
         const doToggle = async () => {
+            setFields(prev => prev.map(f => String(f.id) === String(field.id) ? { ...f, is_available: nextStatus } : f));
             try {
                 const formData = new FormData();
                 formData.append('is_available', nextStatus ? 'true' : 'false');
@@ -197,6 +225,7 @@ export default function AdminFieldsScreen({ navigation }) {
                 showAppAlert('Thành công', `Đã cập nhật trạng thái sân thành "${nextStatus ? 'Hoạt động' : 'Bảo trì'}".`, 'checkmark-circle', '#006b2c');
                 loadFields();
             } catch (e) {
+                setFields(prev => prev.map(f => String(f.id) === String(field.id) ? { ...f, is_available: currentStatus } : f));
                 showAppAlert('Lỗi', 'Không thể đổi trạng thái bảo trì.');
             }
         };
@@ -217,8 +246,8 @@ export default function AdminFieldsScreen({ navigation }) {
         const doDelete = async () => {
             try {
                 await deleteFieldApi(field.id);
+                setFields(prev => prev.filter(f => String(f.id) !== String(field.id)));
                 showAppAlert('Thành công', 'Đã xóa sân bóng khỏi hệ thống.', 'checkmark-circle', '#006b2c');
-                loadFields();
             } catch (err) {
                 showAppAlert('Lỗi', err.response?.data?.error || 'Sân đang có lịch đặt, không thể xóa.');
             }
@@ -505,9 +534,10 @@ export default function AdminFieldsScreen({ navigation }) {
                 ) : (
                     <FlatList
                         data={filtered}
-                        keyExtractor={(item) => String(item.id || Math.random())}
+                        keyExtractor={(item, index) => String(item.id || index)}
                         renderItem={renderItem}
                         contentContainerStyle={styles.listContent}
+                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
                         ListEmptyComponent={
                             <View style={styles.emptyContainer}>
                                 <Ionicons name="football-outline" size={48} color="#94a3b8" />

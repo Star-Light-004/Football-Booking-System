@@ -27,6 +27,7 @@ import {
 } from '../api/facilityApi';
 import { getFieldsApi, updateFieldApi } from '../api/fieldsApi';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 
 const ISSUES_STORAGE_KEY = 'pitch_maintenance_issues';
 
@@ -772,7 +773,7 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
-                            onRefresh={() => fetchData(true)}
+                            onRefresh={() => { apiCache.clear(); fetchData(true); }}
                             colors={['#006b2c']}
                         />
                     }
@@ -1067,7 +1068,7 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
-                            onRefresh={() => fetchData(true)}
+                            onRefresh={() => { apiCache.clear(); fetchData(true); }}
                             colors={['#006b2c']}
                         />
                     }

@@ -109,6 +109,12 @@ axiosClient.interceptors.response.use(
                     apiCache.invalidate('/services');
                 } else if (url.includes('/facility')) {
                     apiCache.invalidate('/facility');
+                } else if (url.includes('/vouchers')) {
+                    apiCache.invalidate('/vouchers');
+                } else if (url.includes('/timeslots')) {
+                    apiCache.invalidate('/timeslots');
+                } else if (url.includes('/users')) {
+                    apiCache.invalidate('/users');
                 } else {
                     apiCache.clear();
                 }

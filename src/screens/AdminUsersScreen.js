@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import apiCache from '../utils/apiCache';
 import {
     getUsersApi,
     updateUserApi,
@@ -101,6 +102,7 @@ export default function AdminUsersScreen({ navigation }) {
 
     const onRefresh = () => {
         setRefreshing(true);
+        apiCache.invalidate('/users');
         loadUsers();
         if (mainTab === 'roles') {
             loadPermissions();

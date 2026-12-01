@@ -18,6 +18,7 @@ import { getMaintenanceIssuesApi } from '../api/facilityApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 
 const formatCurrency = (val) => {
     return Number(val || 0).toLocaleString('vi-VN');
@@ -149,6 +150,7 @@ export default function AdminRevenueScreen({ navigation }) {
     }, [selectedYear, selectedField]);
 
     const onRefresh = () => {
+        apiCache.clear();
         loadData(true);
     };
 

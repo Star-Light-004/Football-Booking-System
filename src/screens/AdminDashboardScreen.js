@@ -18,6 +18,7 @@ import { getBookingsApi, updateBookingStatusApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 
 export default function AdminDashboardScreen({ navigation }) {
     const { user } = useContext(AuthContext);
@@ -61,6 +62,7 @@ export default function AdminDashboardScreen({ navigation }) {
 
     const onRefresh = () => {
         setRefreshing(true);
+        apiCache.clear();
         loadData();
     };
 

@@ -11,10 +11,12 @@ import {
     TextInput,
     Platform,
     Modal,
-    Linking
+    Linking,
+    RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import apiCache from '../utils/apiCache';
 import {
     getTournamentRequestsApi,
     updateTournamentRequestApi,
@@ -550,7 +552,10 @@ export default function AdminTournamentsScreen({ navigation }) {
     };
 
     const loadRequests = async (isManual = false) => {
-        if (isManual) setRefreshing(true);
+        if (isManual) {
+            setRefreshing(true);
+            apiCache.invalidate('/bookings');
+        }
         try {
             const [data, fieldsRes, usersRes] = await Promise.all([
                 getTournamentRequestsApi(),
@@ -1148,7 +1153,11 @@ export default function AdminTournamentsScreen({ navigation }) {
                 </View>
             </View>
 
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadRequests(true)} colors={['#006b2c']} />}
+            >
                 {/* 2x2 Bento KPI Matrix */}
                 <View style={styles.bentoGrid}>
                     <View style={styles.bentoCard}>

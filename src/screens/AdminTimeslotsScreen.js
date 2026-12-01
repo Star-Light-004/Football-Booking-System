@@ -10,11 +10,13 @@ import {
     Switch,
     Modal,
     TextInput,
-    Platform
+    Platform,
+    RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getFieldsApi } from '../api/fieldsApi';
+import apiCache from '../utils/apiCache';
 import {
     getTimeslotsByFieldApi,
     createTimeslotApi,
@@ -74,6 +76,17 @@ export default function AdminTimeslotsScreen({ navigation }) {
 
     const [slots, setSlots] = useState([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        apiCache.invalidate('/timeslots');
+        apiCache.invalidate('/football-fields');
+        if (selectedField) {
+            await fetchLiveSlots(selectedField, selectedDate, true);
+        }
+        setRefreshing(false);
+    };
 
     // Modal add / edit single slot
     const [modalVisible, setModalVisible] = useState(false);
@@ -454,7 +467,11 @@ export default function AdminTimeslotsScreen({ navigation }) {
                 </View>
             </View>
 
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
+            >
                 {/* Quick Action Bar (3 CTA Buttons) */}
                 <View style={styles.quickActionRow}>
                     <TouchableOpacity

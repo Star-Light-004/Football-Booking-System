@@ -20,6 +20,7 @@ import { getServicesApi, createServiceApi, updateServiceApi, deleteServiceApi, g
 import { getFieldsApi } from '../api/fieldsApi';
 import { MEDIA_URL } from '../config';
 import useFocusPolling from '../hooks/useFocusPolling';
+import apiCache from '../utils/apiCache';
 
 const DEFAULT_CATEGORIES = ['Nước uống', 'Giày', 'Tất', 'Khác'];
 
@@ -532,7 +533,7 @@ export default function AdminServicesScreen({ navigation }) {
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadServices(true)} colors={['#006b2c']} />}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { apiCache.invalidate('/services'); loadServices(true); }} colors={['#006b2c']} />}
             >
                 {/* 5 BENTO KPI METRICS: TỔNG, TỒN KHO, SẮP HẾT, ĐANG BÁN, ĐÃ BÁN TRONG NGÀY */}
                 <View style={styles.bentoGrid}>
