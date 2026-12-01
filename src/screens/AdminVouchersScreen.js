@@ -124,14 +124,14 @@ export default function AdminVouchersScreen({ navigation }) {
             } catch {}
         };
 
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('football_sync', handleSync);
             window.addEventListener('storage', handleSync);
         }
 
         return () => {
             clearInterval(timer);
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleSync);
             }

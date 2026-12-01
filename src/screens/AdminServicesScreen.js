@@ -128,7 +128,7 @@ export default function AdminServicesScreen({ navigation }) {
             }
         };
 
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('football_sync', handleSync);
             window.addEventListener('storage', handleStorage);
         }
@@ -140,7 +140,7 @@ export default function AdminServicesScreen({ navigation }) {
 
         return () => {
             clearInterval(pollTimer);
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
                 window.removeEventListener('storage', handleStorage);
             }

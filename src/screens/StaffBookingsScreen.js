@@ -385,17 +385,19 @@ export default function StaffBookingsScreen({ route, navigation }) {
             }
         };
 
-        if (typeof window !== 'undefined') {
+        const handleStorageSync = (e) => {
+            if (
+                e.key === 'football_booking_sync_event' ||
+                e.key === 'pitch_cleaning_status' ||
+                e.key === 'pitch_maintenance_issues'
+            ) {
+                fetchAllData();
+            }
+        };
+
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('football_sync', handleSync);
-            window.addEventListener('storage', (e) => {
-                if (
-                    e.key === 'football_booking_sync_event' ||
-                    e.key === 'pitch_cleaning_status' ||
-                    e.key === 'pitch_maintenance_issues'
-                ) {
-                    fetchAllData();
-                }
-            });
+            window.addEventListener('storage', handleStorageSync);
         }
 
         const interval = setInterval(() => {
@@ -404,8 +406,9 @@ export default function StaffBookingsScreen({ route, navigation }) {
 
         return () => {
             clearInterval(interval);
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('football_sync', handleSync);
+                window.removeEventListener('storage', handleStorageSync);
             }
         };
     }, []);

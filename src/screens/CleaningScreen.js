@@ -708,7 +708,7 @@ export default function CleaningScreen({ navigation }) {
             loadAllData();
         };
 
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('storage', handleStorage);
             window.addEventListener('football_sync', handleCustomSync);
         }
@@ -719,7 +719,7 @@ export default function CleaningScreen({ navigation }) {
         }, 3000);
 
         return () => {
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('storage', handleStorage);
                 window.removeEventListener('football_sync', handleCustomSync);
             }
