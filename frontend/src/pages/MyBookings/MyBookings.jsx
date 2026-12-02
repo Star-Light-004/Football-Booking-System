@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { BASE_URL, getFullImageUrl } from "../../config";
+import axiosClient from "../../api/axiosClient";
 import PageHero from "../../components/PageHero/PageHero";
 import { broadcastSyncEvent, onSyncEvent } from "../../utils/realtimeSync";
 import "./MyBookings.css";
@@ -125,8 +126,8 @@ const MyBookings = () => {
   const fetchMyBookings = async (userId, isSilent = false) => {
     if (!userId) return;
     try {
-      const res = await fetch(`${BASE_URL}/bookings/user/${userId}/`);
-      const data = await res.json();
+      const res = await axiosClient.get(`/bookings/user/${userId}/`, { skipCache: true });
+      const data = res.data;
       if (Array.isArray(data)) {
         // Kiểm tra xem có trạng thái đơn nào vừa được Ban quản lý thay đổi không
         if (isSilent && bookingsRef.current.length > 0) {
@@ -242,25 +243,16 @@ const MyBookings = () => {
   const confirmCancel = async () => {
     setShowCancelModal(false);
     try {
-      const response = await fetch(`${BASE_URL}/bookings/${cancellingBookingId}/update/`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status: "Cancelled" }),
-      });
+      const response = await axiosClient.put(`/bookings/${cancellingBookingId}/update/`, { status: "Cancelled" });
 
-      if (response.ok) {
+      if (response.status >= 200 && response.status < 300) {
         toast.success("Đã hủy đặt sân thành công!");
         broadcastSyncEvent("booking_cancelled", { bookingId: cancellingBookingId });
         fetchMyBookings(user.id);
-      } else {
-        const data = await response.json();
-        toast.error(data.error || "Có lỗi xảy ra khi hủy đặt sân");
       }
     } catch (error) {
       console.error("Lỗi khi hủy đặt sân:", error);
-      toast.error("Lỗi kết nối máy chủ");
+      toast.error(error.response?.data?.error || "Có lỗi xảy ra khi hủy đặt sân");
     }
     setCancellingBookingId(null);
   };

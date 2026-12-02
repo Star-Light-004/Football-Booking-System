@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BASE_URL } from "../../config";
 import PageHero from "../../components/PageHero/PageHero";
+import axiosClient from "../../api/axiosClient";
 import "./Contact.css";
 
 const SUPPORT_PHONE = "1900 88 99 22";
@@ -41,9 +41,8 @@ const Contact = () => {
       setEmail(storedUser?.email || "");
 
       if (storedUser?.id) {
-        fetch(`${BASE_URL}/bookings/user/${storedUser.id}/`)
-          .then((response) => (response.ok ? response.json() : []))
-          .then((data) => setBookings(Array.isArray(data) ? data : []))
+        axiosClient.get(`/bookings/user/${storedUser.id}/`, { skipCache: true })
+          .then((res) => setBookings(Array.isArray(res.data) ? res.data : []))
           .catch((error) => console.error("Lỗi tải lịch sử đặt sân:", error));
       }
     } catch (error) {

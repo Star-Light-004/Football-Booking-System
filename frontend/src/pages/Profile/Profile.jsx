@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import PageHero from "../../components/PageHero/PageHero";
-import { BASE_URL } from "../../config";
+import axiosClient from "../../api/axiosClient";
 import "./Profile.css";
 import { updateUser, changePassword } from "../../api/usersApi";
 import { sendPasswordOtp } from "../../api/authApi";
@@ -55,9 +55,8 @@ const Profile = () => {
       });
 
       if (parsedUser.id) {
-        fetch(`${BASE_URL}/bookings/user/${parsedUser.id}/`)
-          .then((response) => (response.ok ? response.json() : []))
-          .then((data) => setRecentBookings(Array.isArray(data) ? data.slice(0, 2) : []))
+        axiosClient.get(`/bookings/user/${parsedUser.id}/`, { skipCache: true })
+          .then((res) => setRecentBookings(Array.isArray(res.data) ? res.data.slice(0, 2) : []))
           .catch((error) => console.error("Lỗi tải lịch sử hoạt động:", error));
 
         getMyVouchers(parsedUser.id, "all")

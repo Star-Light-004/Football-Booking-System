@@ -5,6 +5,7 @@ import { useToast, ToastContainer } from "../../components/Toast/Toast";
 import ConfirmModal from "../../components/ConfirmModal/ConfirmModal";
 import PageHero from "../../components/PageHero/PageHero";
 import { BASE_URL, getFullImageUrl } from "../../config";
+import axiosClient from "../../api/axiosClient";
 import "./BookingDetail.css";
 
 const canCustomerCancel = (status) => {
@@ -125,25 +126,16 @@ const BookingDetail = () => {
     if (!booking?.id) return;
     try {
       setCancelling(true);
-      const response = await fetch(`${BASE_URL}/bookings/${booking.id}/update/`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status: "Cancelled" }),
-      });
+      const response = await axiosClient.put(`/bookings/${booking.id}/update/`, { status: "Cancelled" });
 
-      if (response.ok) {
+      if (response.status >= 200 && response.status < 300) {
         toast.success("Đã hủy đặt sân thành công!");
         setBooking((prev) => ({ ...prev, status: "Cancelled" }));
         setShowCancelConfirm(false);
-      } else {
-        const data = await response.json();
-        toast.error(data.error || "Có lỗi xảy ra khi hủy đặt sân");
       }
     } catch (error) {
       console.error("Lỗi khi hủy đặt sân:", error);
-      toast.error("Lỗi kết nối máy chủ");
+      toast.error(error.response?.data?.error || "Có lỗi xảy ra khi hủy đặt sân");
     } finally {
       setCancelling(false);
     }

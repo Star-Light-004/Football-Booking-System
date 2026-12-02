@@ -7,6 +7,7 @@ import timeslotsApi from "../../api/timeslotsApi";
 import { validateVoucher, getMyVouchers } from "../../api/vouchersApi";
 import FieldMap from "../../components/FieldMap/FieldMap";
 import { BASE_URL, SERVER_URL, getFullImageUrl } from "../../config";
+import axiosClient from "../../api/axiosClient";
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 import { onSyncEvent } from "../../utils/realtimeSync";
 import { isSlotExpired, getLocalDateString } from "../../utils/timeslotUtils";
@@ -424,14 +425,8 @@ const FieldDetail = () => {
         return;
       }
 
-      const res = await fetch(`${BASE_URL}/bookings/user/${storedUser.id}/`);
-      if (!res.ok) {
-        setEligibleBooking(null);
-        setCheckingEligibility(false);
-        return;
-      }
-
-      const userBookings = await res.json();
+      const res = await axiosClient.get(`/bookings/user/${storedUser.id}/`, { skipCache: true });
+      const userBookings = res.data;
       if (Array.isArray(userBookings)) {
         const isFieldMatch = (b) => {
           if (b.field_id && String(b.field_id).toLowerCase() === String(id).toLowerCase()) return true;
