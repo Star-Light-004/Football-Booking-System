@@ -332,7 +332,7 @@ def sepay_webhook(request):
                 expected_amt = float(target_tour.deposit_amount or round(total * 0.5)) if is_deposit else total
 
                 # ── Kiểm tra số tiền chuyển thực tế ────────────────
-                if transfer_amount > 0 and transfer_amount < expected_amt:
+                if transfer_amount <= 0 or transfer_amount < expected_amt:
                     print(f"[SEPAY CẢNH BÁO] Giải đấu {target_tour.id}: Chuyển {transfer_amount}đ, thiếu so với yêu cầu {expected_amt}đ")
                     return Response({
                         "success": False,
@@ -398,7 +398,7 @@ def sepay_webhook(request):
 
         # ── So sánh số tiền chuyển với giá trị đơn hàng ────────────────────────
         expected_booking_amount = float(payment.amount if payment and payment.amount else (target_booking.total_price or 0))
-        if transfer_amount > 0 and transfer_amount < expected_booking_amount:
+        if transfer_amount <= 0 or transfer_amount < expected_booking_amount:
             print(f"[SEPAY CẢNH BÁO] Đơn {target_booking.id}: Chuyển {transfer_amount}đ, thiếu so với giá trị đơn {expected_booking_amount}đ")
             return Response({
                 "success": False,
@@ -490,7 +490,7 @@ def simulate_payment_test(request):
         # Nếu DEBUG = False (Deploy thực tế), bắt buộc người gọi phải là Admin/Nhân viên
         if not getattr(settings, 'DEBUG', False):
             caller = get_authenticated_user(request)
-            allowed_roles = ['admin', 'manager', 'field_manager', 'staff']
+            allowed_roles = ['admin', 'field_owner', 'field_manager', 'receptionist', 'cashier']
             if not caller or getattr(caller, 'role', '') not in allowed_roles:
                 return Response({
                     "error": "Truy cập bị từ chối: API giả lập thanh toán chỉ được phép sử dụng trong môi trường phát triển (DEBUG=True) hoặc yêu cầu quyền Quản trị viên."
