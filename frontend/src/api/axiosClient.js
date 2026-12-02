@@ -38,13 +38,6 @@ axiosClient.interceptors.request.use((config) => {
             config.headers['Authorization'] = `Bearer ${token}`;
         }
 
-        // 2. Gắn kèm role & id để tương thích ngược 100%
-        if (userObj?.role) {
-            config.headers['X-User-Role'] = userObj.role;
-        }
-        if (userObj?.id) {
-            config.headers['X-User-Id'] = userObj.id;
-        }
         if (config.data instanceof FormData) {
             delete config.headers['Content-Type'];
         }

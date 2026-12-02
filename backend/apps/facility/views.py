@@ -1,15 +1,29 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from datetime import date, datetime
 from django.db import models
+from utils.jwt_utils import get_authenticated_user
 from .models import PitchCleaning, MaintenanceIssue, LostFoundItem
 from .serializers import PitchCleaningSerializer, MaintenanceIssueSerializer, LostFoundItemSerializer
+
+
+class IsInternalStaff(BasePermission):
+    """Chỉ cho phép 8 vai trò nhân viên/quản trị nội bộ truy cập API vận hành."""
+    message = "Yêu cầu tài khoản nhân viên hoặc quản trị viên hợp lệ."
+
+    def has_permission(self, request, view):
+        user = get_authenticated_user(request)
+        if not user:
+            return False
+        return getattr(user, 'role', 'customer') != 'customer'
 
 
 class PitchCleaningViewSet(viewsets.ModelViewSet):
     queryset = PitchCleaning.objects.all()
     serializer_class = PitchCleaningSerializer
+    permission_classes = [IsInternalStaff]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -94,6 +108,7 @@ class PitchCleaningViewSet(viewsets.ModelViewSet):
 class MaintenanceIssueViewSet(viewsets.ModelViewSet):
     queryset = MaintenanceIssue.objects.all()
     serializer_class = MaintenanceIssueSerializer
+    permission_classes = [IsInternalStaff]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -184,6 +199,7 @@ class MaintenanceIssueViewSet(viewsets.ModelViewSet):
 class LostFoundItemViewSet(viewsets.ModelViewSet):
     queryset = LostFoundItem.objects.all()
     serializer_class = LostFoundItemSerializer
+    permission_classes = [IsInternalStaff]
 
     def get_queryset(self):
         qs = super().get_queryset()

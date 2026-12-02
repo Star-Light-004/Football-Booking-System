@@ -3,6 +3,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from django.db import connection
 import datetime
+from utils.jwt_utils import get_authenticated_user
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -23,18 +24,22 @@ def create_review(request):
     booking_id = data.get('booking_id')
     rating = data.get('rating')
     comment = data.get('comment', '')
-    user_id = data.get('user_id') # Đây là UUID của khách hàng
+    caller = get_authenticated_user(request)
+    user_id = str(caller.id) if caller else data.get('user_id') # Đây là UUID của khách hàng
 
     if not booking_id or not rating or not user_id:
         return Response({"error": "booking_id, rating và user_id là bắt buộc"}, status=400)
 
     try:
         with connection.cursor() as cursor:
-            # Lấy thông tin booking và field_id
-            cursor.execute("SELECT id, field_id FROM bookings WHERE id = %s", [booking_id])
+            # Lấy thông tin booking, field_id và status
+            cursor.execute("SELECT id, field_id, status FROM bookings WHERE id = %s", [booking_id])
             booking_row = cursor.fetchone()
             if not booking_row:
                 return Response({"error": "Booking không tồn tại"}, status=404)
+
+            if str(booking_row[2] or '').lower() != 'completed':
+                return Response({"error": "Chỉ có thể đánh giá sau khi đơn đặt sân đã hoàn thành (Completed)"}, status=400)
             
             field_id = booking_row[1]
 

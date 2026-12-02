@@ -45,9 +45,10 @@ class JWTAuthentication(BaseAuthentication):
     """
     DRF Authentication Backend cho JWT Token.
     Đọc token từ header: Authorization: Bearer <token>
-    Hỗ trợ tương thích ngược: Nếu token không hợp lệ hoặc là phiên cũ, trả về None
-    để request không bị ngắt đột ngột bằng 403 và cho phép fallback sang X-User-Id.
     """
+    def authenticate_header(self, request):
+        return 'Bearer'
+
     def authenticate(self, request):
         auth_header = request.headers.get('Authorization') or request.META.get('HTTP_AUTHORIZATION')
         if not auth_header:
@@ -78,9 +79,7 @@ class JWTAuthentication(BaseAuthentication):
 
 def get_authenticated_user(request):
     """
-    Hàm helper lấy thông tin user hiện tại:
-    1. Ưu tiên lấy từ JWT Token trong Authorization: Bearer <token>
-    2. Nếu không có token, hỗ trợ tương thích ngược qua X-User-Id
+    Hàm helper lấy thông tin user hiện tại từ JWT Token trong Authorization: Bearer <token>.
     """
     auth_header = request.headers.get('Authorization') or request.META.get('HTTP_AUTHORIZATION')
     if auth_header:
@@ -92,12 +91,6 @@ def get_authenticated_user(request):
                 user = Customers.objects.filter(id=payload['user_id'], is_active=True).first()
                 if user:
                     return user
-
-    # Fallback tương thích ngược phiên cũ
-    fallback_id = request.headers.get('X-User-Id')
-    if fallback_id:
-        from apps.users.models import Customers
-        return Customers.objects.filter(id=fallback_id, is_active=True).first()
 
     return None
 

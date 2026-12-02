@@ -7,6 +7,23 @@ import uuid
 from datetime import datetime
 
 from apps.fields.models import FootballFields
+from utils.jwt_utils import get_authenticated_user
+
+
+def _require_auth(request):
+    caller = get_authenticated_user(request)
+    if not caller:
+        return None, Response({"error": "Vui lòng đăng nhập (JWT Token không hợp lệ hoặc đã hết hạn)."}, status=401)
+    return caller, None
+
+
+def _require_internal_staff(request):
+    caller, err = _require_auth(request)
+    if err:
+        return None, err
+    if getattr(caller, 'role', 'customer') == 'customer':
+        return None, Response({"error": "Bạn không có quyền thực hiện thao tác quản trị này."}, status=403)
+    return caller, None
 
 @api_view(['POST'])
 def create_booking(request):
@@ -363,6 +380,10 @@ def create_booking(request):
 
 @api_view(['GET'])
 def get_bookings(request):
+    _, err = _require_internal_staff(request)
+    if err:
+        return err
+
     from django.db.models import Prefetch
     from apps.payments.models import Payments
     from apps.servicesadd.models import BookingServices
@@ -390,6 +411,12 @@ def get_bookings(request):
 
 @api_view(['GET'])
 def get_user_bookings(request, user_id):
+    caller, err = _require_auth(request)
+    if err:
+        return err
+    if getattr(caller, 'role', 'customer') == 'customer' and str(caller.id) != str(user_id):
+        return Response({"error": "Bạn không có quyền xem đơn đặt sân của người khác."}, status=403)
+
     from django.db.models import Prefetch
     from apps.payments.models import Payments
 
@@ -590,7 +617,13 @@ def update_booking(request, booking_id):
             from .serializers import UserBookingsSerializer
             return Response(UserBookingsSerializer(booking, context={'request': request}).data)
 
+        caller, err = _require_auth(request)
+        if err:
+            return err
         data = request.data
+        if getattr(caller, 'role', 'customer') == 'customer':
+            if str(booking.customer_id) != str(caller.id) or data.get("status") != "Cancelled":
+                return Response({"error": "Bạn không có quyền chỉnh sửa đơn đặt sân này."}, status=403)
 
         # Lưu giá trị cũ trước khi cập nhật
         old_date = booking.booking_date
@@ -857,9 +890,15 @@ def update_booking(request, booking_id):
 @api_view(['DELETE', 'POST'])
 def delete_booking(request, booking_id):
     try:
+        caller, err = _require_auth(request)
+        if err:
+            return err
+
         from django.db import transaction
         with transaction.atomic():
             booking = Bookings.objects.get(id=booking_id)
+            if getattr(caller, 'role', 'customer') == 'customer' and str(booking.customer_id) != str(caller.id):
+                return Response({"error": "Bạn không có quyền xóa đơn đặt sân này."}, status=403)
 
             # 🔹 1. Hoàn lại tồn kho dịch vụ nếu đơn đã bị trừ kho trước đó
             try:
@@ -1048,6 +1087,17 @@ def get_tournament_requests(request):
         customer_id = request.GET.get("customer_id")
         phone = request.GET.get("phone")
 
+        if customer_id:
+            caller, err = _require_auth(request)
+            if err:
+                return err
+            if getattr(caller, 'role', 'customer') == 'customer' and str(caller.id) != str(customer_id):
+                return Response({"error": "Bạn không có quyền xem yêu cầu giải đấu của người khác."}, status=403)
+        elif not phone:
+            _, err = _require_internal_staff(request)
+            if err:
+                return err
+
         qs = TournamentRequests.objects.select_related('customer').all().order_by('-created_at')
 
         if customer_id:
@@ -1091,6 +1141,10 @@ def update_tournament_request(request, pk):
         from .serializers import TournamentRequestsSerializer
         if request.method == 'GET':
             return Response(TournamentRequestsSerializer(req).data)
+
+        _, err = _require_internal_staff(request)
+        if err:
+            return err
 
         data = request.data
         if "status" in data:
@@ -1160,9 +1214,16 @@ def update_tournament_request(request, pk):
 @api_view(['POST'])
 def cancel_tournament_request(request, pk):
     try:
+        caller, err = _require_auth(request)
+        if err:
+            return err
+
         req = TournamentRequests.objects.filter(id=pk).first()
         if not req:
             return Response({"error": "Không tìm thấy yêu cầu giải đấu!"}, status=404)
+
+        if getattr(caller, 'role', 'customer') == 'customer' and str(req.customer_id) != str(caller.id):
+            return Response({"error": "Bạn không có quyền hủy yêu cầu giải đấu này."}, status=403)
 
         if req.status in ["Approved", "Completed"]:
             return Response({"error": "Phiếu đặt giải đấu đã được duyệt hoặc hoàn thành, không thể tự hủy. Vui lòng liên hệ ban quản lý!"}, status=400)
@@ -1199,6 +1260,10 @@ def cancel_tournament_request(request, pk):
 @api_view(['DELETE', 'POST'])
 def delete_tournament_request(request, pk):
     try:
+        _, err = _require_internal_staff(request)
+        if err:
+            return err
+
         req = TournamentRequests.objects.filter(id=pk).first()
         if not req:
             return Response({"error": "Không tìm thấy yêu cầu giải đấu!"}, status=404)
