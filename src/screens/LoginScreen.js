@@ -35,10 +35,16 @@ export default function LoginScreen({ navigation }) {
         try {
             await login(identifier.trim(), password);
         } catch (error) {
-            const message = error.response?.data?.error 
-                || error.response?.data?.message 
-                || error.message 
-                || 'Tài khoản hoặc mật khẩu không chính xác.';
+            const isTimeout = error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout');
+            const isNetwork = !error.response && String(error.message || '').toLowerCase().includes('network');
+            const message = isTimeout
+                ? 'Máy chủ Render đang khởi động hoặc phản hồi quá lâu (timeout). Vui lòng thử lại sau vài giây.'
+                : isNetwork
+                    ? 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng Wi-Fi/4G.'
+                    : error.response?.data?.error
+                        || error.response?.data?.message
+                        || error.message
+                        || 'Tài khoản hoặc mật khẩu không chính xác.';
             setErrorMessage(message);
         } finally {
             setLoading(false);

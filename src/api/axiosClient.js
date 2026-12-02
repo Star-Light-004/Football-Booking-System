@@ -42,15 +42,7 @@ axiosClient.interceptors.request.use(
                 config.headers['Authorization'] = `Bearer ${token}`;
             }
 
-            // 2. Gắn X-User-Role và X-User-Id để phân quyền RBAC
-            if (userObj?.role) {
-                config.headers['X-User-Role'] = userObj.role;
-            }
-            if (userObj?.id) {
-                config.headers['X-User-Id'] = userObj.id;
-            }
-
-            // 3. Tự động xử lý FormData khi upload hình ảnh sân bóng / sự cố
+            // 2. Tự động xử lý FormData khi upload hình ảnh sân bóng / sự cố
             if (config.data instanceof FormData) {
                 delete config.headers['Content-Type'];
             }
