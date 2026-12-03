@@ -7,10 +7,18 @@ class CustomersSerializer(serializers.ModelSerializer):
     status = serializers.SerializerMethodField()
     is_guest = serializers.SerializerMethodField()
     booking_count = serializers.SerializerMethodField()
+    loyalty_tier = serializers.SerializerMethodField()
 
     class Meta:
         model  = Customers
-        fields = ['id', 'name', 'email', 'phone', 'role', 'status', 'created_at', 'is_guest', 'booking_count']
+        fields = [
+            'id', 'name', 'email', 'phone', 'role', 'status', 'created_at',
+            'is_guest', 'booking_count', 'loyalty_points', 'lifetime_points', 'loyalty_tier',
+        ]
+
+    def get_loyalty_tier(self, obj):
+        from .loyalty import get_loyalty_tier_info
+        return get_loyalty_tier_info(getattr(obj, 'lifetime_points', 0))['current_tier']
 
     def get_status(self, obj):
         return 'active' if obj.is_active else 'locked'

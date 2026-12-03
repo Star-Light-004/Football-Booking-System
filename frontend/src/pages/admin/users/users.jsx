@@ -13,6 +13,7 @@ import "./users.css";
 import { useToast, ToastContainer } from "../../../components/Toast/Toast";
 import ConfirmModal from "../../../components/ConfirmModal/ConfirmModal";
 import { hasPermission, getCurrentUser } from "../../../utils/permissionUtils";
+import { getLoyaltyTierBadge } from "../../../utils/loyaltyUtils";
 import AdminSidebar from "../../../components/AdminSidebar/AdminSidebar";
 
 /* ── Constants ── */
@@ -29,9 +30,33 @@ const ROLES = [
 ];
 
 /* ── Sub-components ── */
-function RoleBadge({ role }) {
+function RoleBadge({ role, user }) {
+  if (role === "customer") {
+    const tier = getLoyaltyTierBadge(user?.lifetime_points || 0, user?.loyalty_tier);
+    return (
+      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: "3px" }}>
+        <span
+          className="role-badge"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "4px",
+            background: tier.bg,
+            color: tier.color,
+            border: `1px solid ${tier.border}`,
+          }}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>{tier.icon}</span>
+          {tier.name}
+        </span>
+        <small style={{ fontSize: "0.72rem", color: "#64748b", paddingLeft: "4px" }}>
+          {(user?.loyalty_points || 0).toLocaleString("vi-VN")} điểm khả dụng
+        </small>
+      </div>
+    );
+  }
   const map = {
-    customer: { label: "Người dùng", cls: "role-badge customer" },
+    customer: { label: "Thành viên Đồng", cls: "role-badge customer" },
     field_owner: { label: "Chủ sân", cls: "role-badge field-owner" },
     field_manager: { label: "Người quản lý sân", cls: "role-badge field-manager" },
     receptionist: { label: "Lễ tân", cls: "role-badge receptionist" },
@@ -237,7 +262,7 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
       <td>{user.phone || "—"}</td>
 
       <td>
-        <RoleBadge role={user.role} />
+        <RoleBadge role={user.role} user={user} />
       </td>
 
       <td>

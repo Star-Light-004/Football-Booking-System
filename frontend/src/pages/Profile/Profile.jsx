@@ -6,6 +6,7 @@ import "./Profile.css";
 import { updateUser, changePassword, getLoyaltyProfile } from "../../api/usersApi";
 import { sendPasswordOtp } from "../../api/authApi";
 import { getMyVouchers, getRedeemableVouchers, redeemVoucherWithPoints } from "../../api/vouchersApi";
+import { LOYALTY_TIER_LIST, getLoyaltyTierBadge } from "../../utils/loyaltyUtils";
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 
 const Profile = () => {
@@ -239,6 +240,10 @@ const Profile = () => {
   };
   const roleLabel = user.is_admin ? 'Quản trị viên' : (ROLE_LABELS[user.role] || 'Thành viên');
   const isAdminRole = user.role === 'admin' || user.is_admin;
+  const currentTierBadge = getLoyaltyTierBadge(
+    loyaltyData?.lifetime_points ?? user?.lifetime_points ?? 0,
+    loyaltyData?.tier_info?.current_tier
+  );
 
   return (
     <div className="profile-page">
@@ -265,9 +270,28 @@ const Profile = () => {
               </span>
             </h2>
             <div className="profile-identity-tags">
-              <span className={`profile-role-tag ${isAdminRole ? "profile-role-tag--admin" : ""}`}>
-                {roleLabel}
-              </span>
+              {user.role === "customer" && !isAdminRole ? (
+                <span
+                  className="profile-role-tag"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    background: currentTierBadge.bg,
+                    color: currentTierBadge.color,
+                    border: `1px solid ${currentTierBadge.border}`,
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "15px" }}>
+                    {currentTierBadge.icon}
+                  </span>
+                  {currentTierBadge.name}
+                </span>
+              ) : (
+                <span className={`profile-role-tag ${isAdminRole ? "profile-role-tag--admin" : ""}`}>
+                  {roleLabel}
+                </span>
+              )}
               {user.phone && (
                 <span>
                   <span className="material-symbols-outlined">phone_iphone</span>
@@ -383,12 +407,13 @@ const Profile = () => {
                   <span
                     className="profile-tier-badge"
                     style={{
-                      background: loyaltyData?.tier_info?.current_tier?.bg || "#fef3c7",
-                      color: loyaltyData?.tier_info?.current_tier?.color || "#b45309",
+                      background: currentTierBadge.bg,
+                      color: currentTierBadge.color,
+                      border: `1px solid ${currentTierBadge.border}`,
                     }}
                   >
-                    <span className="material-symbols-outlined">workspace_premium</span>
-                    {loyaltyData?.tier_info?.current_tier?.name || "Thành viên Đồng"}
+                    <span className="material-symbols-outlined">{currentTierBadge.icon}</span>
+                    {currentTierBadge.name}
                   </span>
                   <p className="profile-loyalty-perk">
                     {loyaltyData?.tier_info?.current_tier?.perk || "Tích lũy 1 điểm cho mỗi 10.000đ thanh toán"}
@@ -426,17 +451,12 @@ const Profile = () => {
               </div>
 
               <div className="profile-tier-milestones">
-                {(loyaltyData?.tiers_list || [
-                  { key: "dong", name: "Đồng", min_points: 0 },
-                  { key: "bac", name: "Bạc", min_points: 100 },
-                  { key: "vang", name: "Vàng", min_points: 300 },
-                  { key: "kim_cuong", name: "Kim Cương", min_points: 700 },
-                ]).map((t) => {
+                {LOYALTY_TIER_LIST.map((t) => {
                   const reached = (loyaltyData?.lifetime_points || 0) >= t.min_points;
                   return (
                     <div key={t.key} className={`profile-milestone-pill ${reached ? "reached" : ""}`}>
-                      <span className="material-symbols-outlined">{reached ? "check_circle" : "lock"}</span>
-                      <span>{t.name.replace("Thành viên ", "")} ({t.min_points}+)</span>
+                      <span className="material-symbols-outlined">{t.icon}</span>
+                      <span>{t.shortName} ({t.min_points}+)</span>
                     </div>
                   );
                 })}
@@ -480,7 +500,21 @@ const Profile = () => {
                               </span>
                               <span className="profile-redeem-expiry">HSD {rv.expiry_days || 30} ngày</span>
                             </div>
-                            <h4>{rv.title}</h4>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <span style={{
+                                padding: "2px 8px",
+                                borderRadius: "6px",
+                                background: "#ecfdf5",
+                                border: "1px dashed #10b981",
+                                color: "#047857",
+                                fontSize: "0.74rem",
+                                fontWeight: 800,
+                                letterSpacing: "0.03em",
+                              }}>
+                                {rv.code}
+                              </span>
+                              <h4 style={{ margin: 0 }}>{rv.title}</h4>
+                            </div>
                             <p>
                               {rv.discount_type === "percent"
                                 ? `Giảm ${pctVal}%${rv.max_discount ? ` (tối đa ${Number(rv.max_discount).toLocaleString("vi-VN")}đ)` : ""}`
