@@ -4,10 +4,8 @@ import { Link, useLocation } from "react-router-dom";
 import "./Navbar.css";
 import notificationsApi from "../../api/notificationsApi";
 import { getMyVouchers } from "../../api/vouchersApi";
-import { getLoyaltyProfile } from "../../api/usersApi";
 import { onSyncEvent } from "../../utils/realtimeSync";
 import { useSystemSettings } from "../../utils/systemSettings";
-import { getLoyaltyTierBadge } from "../../utils/loyaltyUtils";
 
 // ── Helper: lấy thông tin hiển thị theo role ──────────────────────────────
 const getRoleInfo = (role) => {
@@ -36,7 +34,6 @@ const Navbar = () => {
   const [voucherCount, setVoucherCount] = useState(0);
   const [myVouchersList, setMyVouchersList] = useState([]);
   const [showVoucherModal, setShowVoucherModal] = useState(false);
-  const [loyaltyTier, setLoyaltyTier] = useState(null);
 
   const fetchVouchers = async () => {
     if (!user?.id) {
@@ -58,11 +55,6 @@ const Navbar = () => {
 
   useEffect(() => {
     fetchVouchers();
-    if (user?.id && user?.role === "customer") {
-      getLoyaltyProfile(user.id)
-        .then((res) => setLoyaltyTier(res.data?.tier_info?.current_tier || null))
-        .catch(() => {});
-    }
     const handleVoucherSync = () => fetchVouchers();
     window.addEventListener("voucherUpdated", handleVoucherSync);
     window.addEventListener("storage", handleVoucherSync);
@@ -448,20 +440,17 @@ const Navbar = () => {
                   </span>
                   {/* Role badge */}
                   {user?.role && (() => {
-                    const isCust = user.role === "customer";
-                    const tier = isCust ? getLoyaltyTierBadge(user.lifetime_points || 0, loyaltyTier) : null;
-                    const roleInfo = isCust ? tier : getRoleInfo(user.role);
+                    const roleInfo = getRoleInfo(user.role);
                     return (
                       <span
-                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 leading-none"
+                        className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 leading-none"
                         style={{
                           color: roleInfo.color,
                           background: roleInfo.bg,
                           border: `1px solid ${roleInfo.border}`,
                         }}
                       >
-                        {tier && <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>{tier.icon}</span>}
-                        {isCust ? tier.name : roleInfo.label}
+                        {roleInfo.label}
                       </span>
                     );
                   })()}
@@ -481,20 +470,17 @@ const Navbar = () => {
                         {user?.full_name || user?.fullname || user?.phone}
                       </p>
                       {user?.role && (() => {
-                        const isCust = user.role === "customer";
-                        const tier = isCust ? getLoyaltyTierBadge(user.lifetime_points || 0, loyaltyTier) : null;
-                        const roleInfo = isCust ? tier : getRoleInfo(user.role);
+                        const roleInfo = getRoleInfo(user.role);
                         return (
                           <span
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full mt-1"
+                            className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full mt-1"
                             style={{
                               color: roleInfo.color,
                               background: roleInfo.bg,
                               border: `1px solid ${roleInfo.border}`,
                             }}
                           >
-                            {tier && <span className="material-symbols-outlined" style={{ fontSize: "13px" }}>{tier.icon}</span>}
-                            {isCust ? tier.name : roleInfo.label}
+                            {roleInfo.label}
                           </span>
                         );
                       })()}
