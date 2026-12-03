@@ -11,6 +11,7 @@ import secrets
 from datetime import timedelta
 from django.conf import settings
 from django.core.mail import send_mail
+from apps.system.utils import log_activity
 from .models import Customers, RolePermission, PasswordOTP
 
 ROLE_PERMISSIONS_FILE = os.path.join(settings.BASE_DIR, 'role_permissions.json')
@@ -174,7 +175,7 @@ def register(request):
     if email and Customers.objects.filter(email=email).exists():
         return Response({"error": "Gmail này đã có người đăng ký"}, status=400)
 
-    Customers.objects.create(
+    new_user = Customers.objects.create(
         full_name=fullname,
         phone=clean_phone,
         email=email,
@@ -182,6 +183,17 @@ def register(request):
         role=Customers.Role.CUSTOMER,   # mặc định: khách hàng
         is_active=True,
         created_at=timezone.now()
+    )
+
+    log_activity(
+        request=request,
+        actor=new_user,
+        module='auth',
+        action='REGISTER',
+        target_type='Customers',
+        target_id=str(new_user.id),
+        target_label=new_user.email or new_user.phone,
+        description=f"Tài khoản mới {new_user.full_name} ({new_user.email}) đã đăng ký hệ thống",
     )
 
     return Response({"message": "Đăng ký thành công"})
@@ -302,6 +314,17 @@ def social_auth(request):
     from utils.jwt_utils import generate_jwt_token
     token = generate_jwt_token(user)
 
+    log_activity(
+        request=request,
+        actor=user,
+        module='auth',
+        action='LOGIN',
+        target_type='Customers',
+        target_id=str(user.id),
+        target_label=user.email or user.full_name,
+        description=f"{user.full_name} ({user.email}) đã đăng nhập bằng Google",
+    )
+
     return Response({
         "message": f"Đăng nhập thành công với {provider.capitalize()}",
         "token": token,
@@ -339,14 +362,46 @@ def login(request):
     # Bảo mật: Không thông báo cụ thể tài khoản không tồn tại hay sai mật khẩu
     # để tránh tấn công dò quét tài khoản (User Enumeration).
     if not user or not check_password(password, user.password_hash):
+        log_activity(
+            request=request,
+            actor=user,
+            module='auth',
+            action='LOGIN',
+            target_type='Customers',
+            target_label=str(identifier),
+            description=f"Đăng nhập thất bại với tài khoản '{identifier}'",
+            status='failed',
+        )
         return Response({"error": "Tài khoản hoặc mật khẩu không chính xác"}, status=400)
 
     # ── Kiểm tra tài khoản bị khóa ──────────────────────────────────────────
     if not user.is_active:
+        log_activity(
+            request=request,
+            actor=user,
+            module='auth',
+            action='LOGIN',
+            target_type='Customers',
+            target_id=str(user.id),
+            target_label=user.email or user.phone,
+            description=f"Tài khoản bị khóa {user.full_name} cố gắng đăng nhập",
+            status='failed',
+        )
         return Response({"error": "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."}, status=403)
 
     from utils.jwt_utils import generate_jwt_token
     token = generate_jwt_token(user)
+
+    log_activity(
+        request=request,
+        actor=user,
+        module='auth',
+        action='LOGIN',
+        target_type='Customers',
+        target_id=str(user.id),
+        target_label=user.email or user.phone,
+        description=f"{user.full_name} ({user.role}) đã đăng nhập vào hệ thống",
+    )
 
     return Response({
         "message": "Đăng nhập thành công",
@@ -586,6 +641,16 @@ def change_password(request, user_id):
 
         user.password_hash = make_password(new_password)
         user.save()
+        log_activity(
+            request=request,
+            actor=caller,
+            module='auth',
+            action='UPDATE',
+            target_type='Customers',
+            target_id=str(user.id),
+            target_label=user.email or user.full_name,
+            description=f"{caller.full_name} đã đổi mật khẩu cho tài khoản {user.full_name}",
+        )
         return Response({"message": "Đổi mật khẩu thành công!"})
 
     except Customers.DoesNotExist:
@@ -798,6 +863,17 @@ def reset_password_with_otp(request):
 
     user.password_hash = make_password(new_password)
     user.save()
+
+    log_activity(
+        request=request,
+        actor=user,
+        module='auth',
+        action='RESET_PASSWORD',
+        target_type='Customers',
+        target_id=str(user.id),
+        target_label=user.email,
+        description=f"{user.full_name} ({user.email}) đã đặt lại mật khẩu qua OTP Gmail",
+    )
 
     return Response({"message": "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới."})
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import ProtectedRoute from "../components/ProtectedRoute/ProtectedRoute";
 
 import Home from "../pages/Home/Home";
@@ -31,6 +31,8 @@ import AdminVouchers from "../pages/admin/vouchers/vouchers";
 import Tournaments from "../pages/admin/tournaments/Tournaments";
 import Cleaning from "../pages/admin/cleaning/Cleaning";
 import Maintenance from "../pages/admin/maintenance/Maintenance";
+import SystemSettings from "../pages/admin/system/SystemSettings";
+import AuditLogs from "../pages/admin/system/AuditLogs";
 
 // ── Role Groups ────────────────────────────────────────────────────────────
 // Admin + tất cả nhân viên có quyền truy cập khu vực quản trị
@@ -200,10 +202,22 @@ const AppRoutes = () => (
         </ProtectedRoute>
       }
     />
-    {/* Cài đặt hệ thống – chuyển hướng về dashboard */}
+    {/* Cài đặt hệ thống & Nhật ký hoạt động */}
     <Route
       path="/admin/settings"
-      element={<Navigate to="/admin/dashboard" replace />}
+      element={
+        <ProtectedRoute requireAuth roles={REVENUE_ROLES} permission="settings">
+          <SystemSettings />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/admin/logs"
+      element={
+        <ProtectedRoute requireAuth roles={REVENUE_ROLES} permission="settings">
+          <AuditLogs />
+        </ProtectedRoute>
+      }
     />
 
   </Routes>

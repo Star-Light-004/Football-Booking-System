@@ -18,6 +18,7 @@ urlpatterns = [
     path('api/vouchers/', include('apps.vouchers.urls')),
     path('api/payments/', include('apps.payments.urls')),
     path('api/facility/', include('apps.facility.urls')),
+    path('api/system/', include('apps.system.urls')),
 ]
 
 def serve_media_cached(request, path, document_root=None):

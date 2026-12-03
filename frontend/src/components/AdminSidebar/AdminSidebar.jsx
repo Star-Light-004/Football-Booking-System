@@ -35,6 +35,16 @@ export const ADMIN_NAV_LINKS = [
   },
   { icon: "cleaning_services",     label: "Vệ sinh sân",       path: "/admin/cleaning",    permission: "cleaning" },
   { icon: "construction",          label: "Bảo trì sân & thiết bị",  path: "/admin/maintenance", permission: "maintenance" },
+  {
+    icon: "settings",
+    label: "Hệ thống",
+    path: "/admin/settings",
+    permission: "settings",
+    subMenu: [
+      { label: "Cài đặt hệ thống", path: "/admin/settings" },
+      { label: "Nhật ký hoạt động", path: "/admin/logs" },
+    ],
+  },
 ];
 
 const ROLE_LABELS = {
@@ -69,8 +79,9 @@ function AdminSidebar() {
   // Mặc định mở menu nếu đang ở trang con
   const isUsersRoute = location.pathname.startsWith("/admin/users");
   const isVouchersRoute = location.pathname.startsWith("/admin/vouchers");
+  const isSystemRoute = location.pathname.startsWith("/admin/settings") || location.pathname.startsWith("/admin/logs");
   const [expandedMenu, setExpandedMenu] = useState(
-    isUsersRoute ? "Người dùng" : (isVouchersRoute ? "Quản lý voucher" : "")
+    isUsersRoute ? "Người dùng" : (isVouchersRoute ? "Quản lý voucher" : (isSystemRoute ? "Hệ thống" : ""))
   );
 
   const toggleMenu = (label) => {

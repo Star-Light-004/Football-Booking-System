@@ -14,6 +14,7 @@ export const DEFAULT_PERMISSIONS = {
     'users_view', 'users_create', 'users_edit',
     'revenue_view', 'revenue_export',
     'maintenance_manage', 'cleaning_manage',
+    'settings_manage',
   ],
   field_manager: [
     'dashboard_view',
@@ -67,6 +68,7 @@ export const DEFAULT_PERMISSIONS = {
     'users_view', 'users_create', 'users_edit', 'users_delete',
     'revenue_view', 'revenue_export',
     'maintenance_manage', 'cleaning_manage',
+    'settings_manage',
   ],
 };
 
@@ -174,6 +176,7 @@ export const hasPermission = (permissionKey, user = null) => {
     vouchers: ['vouchers', 'vouchers_view', 'vouchers_create', 'vouchers_edit', 'vouchers_delete'],
     maintenance: ['maintenance', 'maintenance_manage'],
     cleaning: ['cleaning', 'cleaning_manage'],
+    settings: ['settings', 'settings_manage'],
   };
 
   if (modulePrefixMap[permissionKey]) {
