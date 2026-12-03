@@ -27,6 +27,14 @@ export const getPublicVouchers = async () => {
   return await axios.get(`${BASE_URL}/vouchers/`);
 };
 
+export const getRedeemableVouchers = async () => {
+  return await axios.get(`${BASE_URL}/vouchers/redeemable/`);
+};
+
+export const redeemVoucherWithPoints = async (payload) => {
+  return await axios.post(`${BASE_URL}/vouchers/redeem/`, payload);
+};
+
 // ─── ADMIN VOUCHER CRUD ───────────────────────────────────────────────────────
 
 /**

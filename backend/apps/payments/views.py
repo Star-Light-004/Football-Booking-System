@@ -433,6 +433,12 @@ def sepay_webhook(request):
         target_booking.status = 'Confirmed'
         target_booking.save(update_fields=['status'])
 
+        try:
+            from apps.users.loyalty import award_loyalty_points_for_booking
+            award_loyalty_points_for_booking(target_booking, paid_amount=final_paid_amount, request=request)
+        except Exception as l_err:
+            print("Lỗi cộng điểm loyalty webhook:", l_err)
+
         # Cập nhật TimeSlot thành 'booked' nếu chưa
         try:
             from apps.timeslots.models import TimeSlots
@@ -556,6 +562,12 @@ def simulate_payment_test(request):
 
         booking.status = 'Confirmed'
         booking.save(update_fields=['status'])
+
+        try:
+            from apps.users.loyalty import award_loyalty_points_for_booking
+            award_loyalty_points_for_booking(booking, paid_amount=payment.amount, request=request)
+        except Exception as l_err:
+            print("Lỗi cộng điểm loyalty confirm_payment:", l_err)
 
         # Cập nhật TimeSlot
         try:

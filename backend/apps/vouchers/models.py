@@ -32,6 +32,7 @@ class Voucher(models.Model):
 
     expiry_days = models.IntegerField(default=30)
     usage_limit = models.IntegerField(default=100, null=True, blank=True)
+    points_cost = models.IntegerField(default=0, verbose_name='Điểm cần để đổi')
     is_system_reward = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 

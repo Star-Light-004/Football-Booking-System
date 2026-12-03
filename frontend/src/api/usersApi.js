@@ -4,6 +4,12 @@ export const getUserProfile = async (userId) => {
   return await axios.get(`${BASE_URL}/users/profile/?user_id=${userId}`);
 };
 
+export const getLoyaltyProfile = async (userId) => {
+  return await axios.get(`${BASE_URL}/users/loyalty/`, {
+    params: userId ? { user_id: userId } : {},
+  });
+};
+
 export const getUsers = async () => {
   return await axios.get(`${BASE_URL}/users/`);
 };

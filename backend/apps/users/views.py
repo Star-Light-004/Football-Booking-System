@@ -999,3 +999,42 @@ def create_guest_user(request):
         return Response({"message": "Thêm khách vãng lai thành công", "id": str(guest.id)})
     except Exception as e:
         return Response({"error": str(e)}, status=400)
+
+
+# ================= LOYALTY POINTS & MEMBERSHIP TIER =================
+@api_view(['GET'])
+def get_loyalty_profile(request):
+    """Lấy thông tin điểm thưởng, hạng thành viên và lịch sử tích/đổi điểm."""
+    from utils.jwt_utils import get_authenticated_user
+    from .models import LoyaltyPointTransaction
+    from .loyalty import LOYALTY_TIERS, get_loyalty_tier_info
+
+    caller = get_authenticated_user(request)
+    user_id = request.query_params.get('user_id') or (str(caller.id) if caller else None)
+    if not user_id:
+        return Response({"error": "Thiếu thông tin người dùng"}, status=400)
+
+    user = Customers.objects.filter(id=user_id).first()
+    if not user:
+        return Response({"error": "Không tìm thấy tài khoản"}, status=404)
+
+    tier_info = get_loyalty_tier_info(user.lifetime_points)
+    txs = LoyaltyPointTransaction.objects.filter(customer=user).order_by('-created_at')[:30]
+
+    return Response({
+        "success": True,
+        "loyalty_points": int(user.loyalty_points or 0),
+        "lifetime_points": int(user.lifetime_points or 0),
+        "tier_info": tier_info,
+        "tiers_list": LOYALTY_TIERS,
+        "transactions": [
+            {
+                "id": str(t.id),
+                "points": t.points,
+                "tx_type": t.tx_type,
+                "description": t.description,
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+            }
+            for t in txs
+        ],
+    })

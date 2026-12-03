@@ -68,6 +68,7 @@ const INITIAL_FORM = {
   expiry_days: 30,
   expiry_date: "",
   usage_limit: 100,
+  points_cost: 0,
   is_system_reward: false,
   is_active: true,
 };
@@ -370,6 +371,7 @@ export default function AdminVouchers() {
       expiry_days: days,
       expiry_date: expiryDateStr,
       usage_limit: v.usage_limit !== undefined && v.usage_limit !== null ? v.usage_limit : "",
+      points_cost: v.points_cost !== undefined && v.points_cost !== null ? v.points_cost : 0,
       is_system_reward: Boolean(v.is_system_reward),
       is_active: Boolean(v.is_active),
     });
@@ -418,6 +420,7 @@ export default function AdminVouchers() {
         formData.usage_limit !== "" && formData.usage_limit !== null
           ? parseInt(formData.usage_limit, 10)
           : null,
+      points_cost: Math.max(0, parseInt(formData.points_cost, 10) || 0),
       is_system_reward: Boolean(formData.is_system_reward),
       is_active: Boolean(formData.is_active),
     };
@@ -1354,6 +1357,19 @@ export default function AdminVouchers() {
                         </div>
                       </label>
                     </div>
+                  </div>
+
+                  <div className="v-form-group col-span-2">
+                    <label>Điểm thưởng cần để đổi (0 = không đổi bằng điểm)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Ví dụ: 50 (khách dùng 50 điểm tích lũy để đổi voucher này)"
+                      value={formData.points_cost ?? 0}
+                      onChange={(e) =>
+                        setFormData({ ...formData, points_cost: e.target.value })
+                      }
+                    />
                   </div>
 
                   <div className="v-form-group col-span-2" style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>

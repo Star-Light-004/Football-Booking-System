@@ -3,6 +3,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import Q, F
+import uuid as py_uuid
 
 from .models import Voucher, CustomerVoucher
 from .serializers import VoucherSerializer, AdminVoucherSerializer, CustomerVoucherSerializer
@@ -21,11 +24,11 @@ def get_customer_vouchers(request):
         return Response({'error': 'Thiếu tham số customer_id'}, status=status.HTTP_400_BAD_REQUEST)
 
     filter_type = request.query_params.get('filter', 'all')
-    # Chỉ lấy các voucher hợp lệ được sinh ra từ đơn đặt sân đã hoàn thành (source_booking ở trạng thái Completed)
+    # Lấy các voucher từ đơn đặt sân đã hoàn thành HOẶC voucher do khách dùng điểm thưởng đổi (source_booking=None)
+    valid_source_q = Q(source_booking__isnull=True) | Q(source_booking__status='Completed')
     queryset = CustomerVoucher.objects.select_related('voucher', 'source_booking').filter(
+        valid_source_q,
         customer_id=customer_id,
-        source_booking__isnull=False,
-        source_booking__status__in=['Completed', 'completed', 'hoàn thành']
     )
 
     now = timezone.now()
@@ -38,11 +41,10 @@ def get_customer_vouchers(request):
 
     serializer = CustomerVoucherSerializer(queryset, many=True)
     
-    # Thống kê nhanh: chỉ tính các voucher từ đơn hoàn thành
+    # Thống kê nhanh
     active_count = CustomerVoucher.objects.filter(
+        valid_source_q,
         customer_id=customer_id,
-        source_booking__isnull=False,
-        source_booking__status__in=['Completed', 'completed', 'hoàn thành'],
         is_used=False,
         valid_until__gt=now,
         voucher__is_active=True
@@ -194,6 +196,7 @@ def admin_create_voucher(request):
 
         is_system_reward = bool(data.get('is_system_reward', False))
         is_active = bool(data.get('is_active', True))
+        points_cost = max(0, int(data.get('points_cost') or 0))
         applicable_to = data.get('applicable_to', 'all')
         if applicable_to not in ('field_only', 'all'):
             applicable_to = 'all'
@@ -210,6 +213,7 @@ def admin_create_voucher(request):
             applicable_to=applicable_to,
             expiry_days=expiry_days,
             usage_limit=usage_limit_val,
+            points_cost=points_cost,
             is_system_reward=is_system_reward,
             is_active=is_active
         )
@@ -276,6 +280,8 @@ def admin_update_voucher(request, voucher_id):
         voucher.applicable_to = val if val in ('field_only', 'all') else 'all'
     if 'is_system_reward' in data:
         voucher.is_system_reward = bool(data['is_system_reward'])
+    if 'points_cost' in data:
+        voucher.points_cost = max(0, int(data.get('points_cost') or 0))
     if 'is_active' in data:
         voucher.is_active = bool(data['is_active'])
 
@@ -369,4 +375,88 @@ def admin_get_customer_vouchers(request):
     return Response({
         'issued_vouchers': serializer.data,
         'total': qs.count()
+    })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_redeemable_vouchers(request):
+    """Danh sách voucher cho phép khách hàng dùng điểm tích lũy để đổi (points_cost > 0)."""
+    vouchers = Voucher.objects.filter(is_active=True, points_cost__gt=0).order_by('points_cost', '-created_at')
+    serializer = VoucherSerializer(vouchers, many=True)
+    return Response({'vouchers': serializer.data})
+
+
+@api_view(['POST'])
+def redeem_voucher_with_points(request):
+    """Đổi điểm thưởng lấy Voucher vào kho của khách hàng."""
+    from datetime import timedelta
+    from utils.jwt_utils import get_authenticated_user
+    from apps.users.models import Customers, LoyaltyPointTransaction
+    from apps.system.utils import log_activity
+
+    caller = get_authenticated_user(request)
+    data = request.data or {}
+    voucher_id = data.get('voucher_id')
+    customer_id = str(caller.id) if caller else data.get('customer_id')
+
+    if not customer_id or not voucher_id:
+        return Response({'error': 'Thiếu thông tin khách hàng hoặc voucher cần đổi'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if caller and str(caller.id) != str(customer_id) and caller.role != 'admin':
+        return Response({'error': 'Bạn không có quyền đổi điểm cho tài khoản khác'}, status=status.HTTP_403_FORBIDDEN)
+
+    voucher = Voucher.objects.filter(id=voucher_id, is_active=True, points_cost__gt=0).first()
+    if not voucher:
+        return Response({'error': 'Voucher này không khả dụng để đổi bằng điểm'}, status=status.HTTP_404_NOT_FOUND)
+
+    cost = int(voucher.points_cost or 0)
+    with transaction.atomic():
+        customer = Customers.objects.select_for_update().filter(id=customer_id).first()
+        if not customer:
+            return Response({'error': 'Không tìm thấy tài khoản khách hàng'}, status=status.HTTP_404_NOT_FOUND)
+
+        if (customer.loyalty_points or 0) < cost:
+            return Response(
+                {'error': f'Bạn cần {cost} điểm để đổi voucher này (hiện có {customer.loyalty_points or 0} điểm).'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        customer.loyalty_points = (customer.loyalty_points or 0) - cost
+        customer.save(update_fields=['loyalty_points'])
+
+        unique_suffix = py_uuid.uuid4().hex[:6].upper()
+        personal_code = f"RD-{voucher.code[:12]}-{unique_suffix}"
+        valid_until = timezone.now() + timedelta(days=max(1, int(voucher.expiry_days or 30)))
+
+        cv = CustomerVoucher.objects.create(
+            customer=customer,
+            voucher=voucher,
+            code=personal_code,
+            source_booking=None,
+            valid_until=valid_until,
+        )
+
+        LoyaltyPointTransaction.objects.create(
+            customer=customer,
+            points=-cost,
+            tx_type='redeem',
+            description=f"Đổi {cost} điểm lấy voucher {voucher.title} ({personal_code})",
+        )
+
+    log_activity(
+        request=request,
+        actor=customer,
+        module='voucher',
+        action='CREATE',
+        target_type='CustomerVoucher',
+        target_id=str(cv.id),
+        target_label=personal_code,
+        description=f"{customer.full_name} đã đổi {cost} điểm lấy voucher '{voucher.title}' ({personal_code})",
+    )
+
+    return Response({
+        'message': f'Đổi thành công voucher "{voucher.title}"! Mã đã được lưu vào Kho voucher của bạn.',
+        'loyalty_points': customer.loyalty_points,
+        'voucher': CustomerVoucherSerializer(cv).data,
     })

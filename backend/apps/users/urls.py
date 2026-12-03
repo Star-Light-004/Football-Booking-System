@@ -15,6 +15,7 @@ from .views import (
     toggle_status,
     role_permissions_view,
     reset_role_permissions_view,
+    get_loyalty_profile,
 )
 
 urlpatterns = [
@@ -27,6 +28,7 @@ urlpatterns = [
     path('roles/permissions/reset/', reset_role_permissions_view),
     path('', get_users),
     path('profile/', get_profile),
+    path('loyalty/', get_loyalty_profile),
     path('<uuid:user_id>/update/', update_user),
     path('<uuid:user_id>/change-password/', change_password),
     path('send-otp/', send_password_otp),

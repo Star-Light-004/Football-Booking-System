@@ -765,6 +765,12 @@ def update_booking(request, booking_id):
             except Exception as v_err:
                 print("Lỗi tặng voucher khi hoàn thành đơn:", v_err)
 
+            try:
+                from apps.users.loyalty import award_loyalty_points_for_booking
+                award_loyalty_points_for_booking(booking, request=request)
+            except Exception as l_err:
+                print("Lỗi cộng điểm loyalty khi hoàn thành đơn:", l_err)
+
         # 🔹 Hoàn lại Voucher cho khách nếu đơn này có áp dụng voucher
         if str(new_status).lower() in ['cancelled', 'canceled'] and str(old_status).lower() not in ['cancelled', 'canceled']:
             try:

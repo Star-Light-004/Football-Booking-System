@@ -39,6 +39,10 @@ class Customers(models.Model):
         help_text='Bỏ chọn để khóa tài khoản người dùng.',
     )
 
+    # ── Tích điểm & Hạng thành viên ──────────────────────────────────────────
+    loyalty_points = models.IntegerField(default=0, verbose_name='Điểm khả dụng')
+    lifetime_points = models.IntegerField(default=0, verbose_name='Tổng điểm tích lũy')
+
     class Meta:
         managed = True
         db_table = 'customers'
@@ -86,3 +90,29 @@ class PasswordOTP(models.Model):
 
     def __str__(self):
         return f"{self.email} ({self.purpose}) - {self.otp_code}"
+
+
+class LoyaltyPointTransaction(models.Model):
+    TX_TYPES = (
+        ('earn', 'Tích điểm'),
+        ('redeem', 'Đổi voucher'),
+        ('adjust', 'Điều chỉnh'),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(Customers, on_delete=models.CASCADE, related_name='point_transactions')
+    booking_id = models.UUIDField(null=True, blank=True, db_index=True)
+    points = models.IntegerField()
+    tx_type = models.CharField(max_length=20, choices=TX_TYPES, default='earn')
+    description = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        managed = True
+        db_table = 'loyalty_point_transactions'
+        ordering = ['-created_at']
+        verbose_name = 'Giao dịch điểm thưởng'
+        verbose_name_plural = 'Giao dịch điểm thưởng'
+
+    def __str__(self):
+        return f"{self.customer.full_name} ({self.points:+d}đ): {self.description}"

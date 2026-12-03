@@ -8,7 +8,7 @@ class VoucherSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'code', 'title', 'description', 'discount_type',
             'discount_value', 'max_discount', 'min_booking_price',
-            'applicable_to', 'expiry_days', 'is_system_reward', 'is_active', 'created_at'
+            'applicable_to', 'expiry_days', 'points_cost', 'is_system_reward', 'is_active', 'created_at'
         ]
 
 
@@ -21,7 +21,7 @@ class AdminVoucherSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'code', 'title', 'description', 'discount_type',
             'discount_value', 'max_discount', 'min_booking_price',
-            'applicable_to', 'expiry_days', 'usage_limit', 'is_system_reward', 'is_active',
+            'applicable_to', 'expiry_days', 'usage_limit', 'points_cost', 'is_system_reward', 'is_active',
             'total_issued', 'total_used', 'created_at', 'updated_at'
         ]
 
