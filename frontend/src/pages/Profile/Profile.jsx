@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import PageHero from "../../components/PageHero/PageHero";
 import axiosClient from "../../api/axiosClient";
 import "./Profile.css";
@@ -9,6 +9,7 @@ import { getMyVouchers, getRedeemableVouchers, redeemVoucherWithPoints } from ".
 import { useToast, ToastContainer } from "../../components/Toast/Toast";
 
 const Profile = () => {
+  const location = useLocation();
   const [user, setUser] = useState(null);
   const [recentBookings, setRecentBookings] = useState([]);
   const [userVouchers, setUserVouchers] = useState([]);
@@ -40,6 +41,15 @@ const Profile = () => {
   const [showNewPwd, setShowNewPwd] = useState(false);
   const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const { toasts, removeToast, toast } = useToast();
+
+  useEffect(() => {
+    if (location.hash === "#loyalty") {
+      setLoyaltyTab("redeem");
+      setTimeout(() => {
+        document.getElementById("loyalty-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    }
+  }, [location.hash]);
 
   useEffect(() => {
     if (otpCountdown <= 0) return;
@@ -364,128 +374,161 @@ const Profile = () => {
         </div>
 
         {/* ═══ ĐIỂM THƯỞNG & HẠNG THÀNH VIÊN (LOYALTY) ═══ */}
-        <section className="profile-loyalty-section">
+        <section id="loyalty-section" className="profile-loyalty-section">
           <div className="profile-loyalty-card">
-            <div className="profile-loyalty-top">
-              <div>
-                <span
-                  className="profile-tier-badge"
-                  style={{
-                    background: loyaltyData?.tier_info?.current_tier?.bg || "#fef3c7",
-                    color: loyaltyData?.tier_info?.current_tier?.color || "#b45309",
-                  }}
+            <div className="profile-loyalty-banner">
+              <div className="profile-loyalty-top">
+                <div>
+                  <div className="profile-loyalty-eyebrow">CHƯƠNG TRÌNH KHÁCH HÀNG THÂN THIẾT</div>
+                  <span
+                    className="profile-tier-badge"
+                    style={{
+                      background: loyaltyData?.tier_info?.current_tier?.bg || "#fef3c7",
+                      color: loyaltyData?.tier_info?.current_tier?.color || "#b45309",
+                    }}
+                  >
+                    <span className="material-symbols-outlined">workspace_premium</span>
+                    {loyaltyData?.tier_info?.current_tier?.name || "Thành viên Đồng"}
+                  </span>
+                  <p className="profile-loyalty-perk">
+                    {loyaltyData?.tier_info?.current_tier?.perk || "Tích lũy 1 điểm cho mỗi 10.000đ thanh toán"}
+                  </p>
+                </div>
+
+                <div className="profile-points-summary">
+                  <div>
+                    <small>Điểm khả dụng</small>
+                    <strong>{(loyaltyData?.loyalty_points || 0).toLocaleString("vi-VN")} điểm</strong>
+                  </div>
+                  <div className="profile-points-divider" />
+                  <div>
+                    <small>Tổng tích lũy</small>
+                    <span>{(loyaltyData?.lifetime_points || 0).toLocaleString("vi-VN")} điểm</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="profile-tier-progress">
+                <div className="profile-tier-progress-labels">
+                  <span>
+                    {loyaltyData?.tier_info?.next_tier
+                      ? `Còn ${loyaltyData.tier_info.points_to_next} điểm để lên ${loyaltyData.tier_info.next_tier.name}`
+                      : "Bạn đang ở hạng thành viên cao nhất!"}
+                  </span>
+                  <span>{loyaltyData?.tier_info?.progress_percent || 0}%</span>
+                </div>
+                <div className="profile-tier-progress-track">
+                  <div
+                    className="profile-tier-progress-fill"
+                    style={{ width: `${loyaltyData?.tier_info?.progress_percent || 0}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="profile-tier-milestones">
+                {(loyaltyData?.tiers_list || [
+                  { key: "dong", name: "Đồng", min_points: 0 },
+                  { key: "bac", name: "Bạc", min_points: 100 },
+                  { key: "vang", name: "Vàng", min_points: 300 },
+                  { key: "kim_cuong", name: "Kim Cương", min_points: 700 },
+                ]).map((t) => {
+                  const reached = (loyaltyData?.lifetime_points || 0) >= t.min_points;
+                  return (
+                    <div key={t.key} className={`profile-milestone-pill ${reached ? "reached" : ""}`}>
+                      <span className="material-symbols-outlined">{reached ? "check_circle" : "lock"}</span>
+                      <span>{t.name.replace("Thành viên ", "")} ({t.min_points}+)</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="profile-loyalty-body">
+              <div className="profile-loyalty-tabs">
+                <button
+                  type="button"
+                  className={loyaltyTab === "redeem" ? "active" : ""}
+                  onClick={() => setLoyaltyTab("redeem")}
                 >
-                  <span className="material-symbols-outlined">workspace_premium</span>
-                  {loyaltyData?.tier_info?.current_tier?.name || "Thành viên Đồng"}
-                </span>
-                <p className="profile-loyalty-perk">
-                  {loyaltyData?.tier_info?.current_tier?.perk || "Tích lũy 1 điểm cho mỗi 10.000đ thanh toán"}
-                </p>
+                  <span className="material-symbols-outlined">redeem</span>
+                  Đổi điểm lấy Voucher ({redeemableVouchers.length})
+                </button>
+                <button
+                  type="button"
+                  className={loyaltyTab === "history" ? "active" : ""}
+                  onClick={() => setLoyaltyTab("history")}
+                >
+                  <span className="material-symbols-outlined">history</span>
+                  Lịch sử điểm ({loyaltyData?.transactions?.length || 0})
+                </button>
               </div>
 
-              <div className="profile-points-summary">
-                <div>
-                  <small>Điểm khả dụng</small>
-                  <strong>{(loyaltyData?.loyalty_points || 0).toLocaleString("vi-VN")} điểm</strong>
-                </div>
-                <div>
-                  <small>Tổng tích lũy</small>
-                  <span>{(loyaltyData?.lifetime_points || 0).toLocaleString("vi-VN")} điểm</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="profile-tier-progress">
-              <div className="profile-tier-progress-labels">
-                <span>
-                  {loyaltyData?.tier_info?.next_tier
-                    ? `Còn ${loyaltyData.tier_info.points_to_next} điểm để lên ${loyaltyData.tier_info.next_tier.name}`
-                    : "Bạn đang ở hạng thành viên cao nhất!"}
-                </span>
-                <span>{loyaltyData?.tier_info?.progress_percent || 0}%</span>
-              </div>
-              <div className="profile-tier-progress-track">
-                <div
-                  className="profile-tier-progress-fill"
-                  style={{ width: `${loyaltyData?.tier_info?.progress_percent || 0}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="profile-loyalty-tabs">
-              <button
-                type="button"
-                className={loyaltyTab === "redeem" ? "active" : ""}
-                onClick={() => setLoyaltyTab("redeem")}
-              >
-                Đổi điểm lấy Voucher ({redeemableVouchers.length})
-              </button>
-              <button
-                type="button"
-                className={loyaltyTab === "history" ? "active" : ""}
-                onClick={() => setLoyaltyTab("history")}
-              >
-                Lịch sử điểm ({loyaltyData?.transactions?.length || 0})
-              </button>
-            </div>
-
-            {loyaltyTab === "redeem" ? (
-              redeemableVouchers.length > 0 ? (
-                <div className="profile-redeem-grid">
-                  {redeemableVouchers.map((rv) => {
-                    const enough = (loyaltyData?.loyalty_points || 0) >= (rv.points_cost || 0);
-                    return (
-                      <div key={rv.id} className="profile-redeem-card">
-                        <div>
-                          <div className="profile-redeem-cost">{rv.points_cost} điểm</div>
-                          <h4>{rv.title}</h4>
-                          <p>
-                            {rv.discount_type === "percent"
-                              ? `Giảm ${rv.discount_value}% (tối đa ${Number(rv.max_discount || 0).toLocaleString("vi-VN")}đ)`
-                              : `Giảm ${Number(rv.discount_value).toLocaleString("vi-VN")}đ`}
-                            {" • "}Đơn từ {Number(rv.min_booking_price || 0).toLocaleString("vi-VN")}đ
-                          </p>
+              {loyaltyTab === "redeem" ? (
+                redeemableVouchers.length > 0 ? (
+                  <div className="profile-redeem-grid">
+                    {redeemableVouchers.map((rv) => {
+                      const enough = (loyaltyData?.loyalty_points || 0) >= (rv.points_cost || 0);
+                      const pctVal = Number(rv.discount_value || 0);
+                      return (
+                        <div key={rv.id} className="profile-redeem-card">
+                          <div className="profile-redeem-accent" />
+                          <div className="profile-redeem-content">
+                            <div className="profile-redeem-head">
+                              <span className="profile-redeem-cost">
+                                <span className="material-symbols-outlined">stars</span>
+                                {rv.points_cost} điểm
+                              </span>
+                              <span className="profile-redeem-expiry">HSD {rv.expiry_days || 30} ngày</span>
+                            </div>
+                            <h4>{rv.title}</h4>
+                            <p>
+                              {rv.discount_type === "percent"
+                                ? `Giảm ${pctVal}%${rv.max_discount ? ` (tối đa ${Number(rv.max_discount).toLocaleString("vi-VN")}đ)` : ""}`
+                                : `Giảm ${Number(rv.discount_value).toLocaleString("vi-VN")}đ`}
+                              {" • "}Đơn từ {Number(rv.min_booking_price || 0).toLocaleString("vi-VN")}đ
+                            </p>
+                            <button
+                              type="button"
+                              disabled={!enough || redeemingId === rv.id}
+                              onClick={() => handleRedeemVoucher(rv)}
+                              className="profile-redeem-btn"
+                            >
+                              {redeemingId === rv.id
+                                ? "Đang đổi..."
+                                : enough
+                                ? "Đổi Voucher ngay"
+                                : `Cần thêm ${rv.points_cost - (loyaltyData?.loyalty_points || 0)} điểm`}
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={!enough || redeemingId === rv.id}
-                          onClick={() => handleRedeemVoucher(rv)}
-                          className="profile-redeem-btn"
-                        >
-                          {redeemingId === rv.id
-                            ? "Đang đổi..."
-                            : enough
-                            ? "Đổi ngay"
-                            : `Thiếu ${rv.points_cost - (loyaltyData?.loyalty_points || 0)} điểm`}
-                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="profile-loyalty-empty">
+                    Hiện chưa có voucher đổi điểm nào. Quản trị viên có thể bật đổi điểm trong mục Quản lý Voucher.
+                  </div>
+                )
+              ) : loyaltyData?.transactions?.length > 0 ? (
+                <div className="profile-points-history">
+                  {loyaltyData.transactions.map((tx) => (
+                    <div key={tx.id} className="profile-points-tx-row">
+                      <div>
+                        <strong>{tx.description}</strong>
+                        <small>{tx.created_at ? new Date(tx.created_at).toLocaleString("vi-VN") : ""}</small>
                       </div>
-                    );
-                  })}
+                      <span className={tx.points >= 0 ? "pts-plus" : "pts-minus"}>
+                        {tx.points >= 0 ? `+${tx.points}` : tx.points} điểm
+                      </span>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <div className="profile-loyalty-empty">
-                  Hiện chưa có voucher đổi điểm nào. Quản trị viên có thể bật đổi điểm trong mục Quản lý Voucher.
+                  Bạn chưa có giao dịch điểm thưởng nào. Đặt sân &amp; thanh toán để tích điểm ngay!
                 </div>
-              )
-            ) : loyaltyData?.transactions?.length > 0 ? (
-              <div className="profile-points-history">
-                {loyaltyData.transactions.map((tx) => (
-                  <div key={tx.id} className="profile-points-tx-row">
-                    <div>
-                      <strong>{tx.description}</strong>
-                      <small>{tx.created_at ? new Date(tx.created_at).toLocaleString("vi-VN") : ""}</small>
-                    </div>
-                    <span className={tx.points >= 0 ? "pts-plus" : "pts-minus"}>
-                      {tx.points >= 0 ? `+${tx.points}` : tx.points} điểm
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="profile-loyalty-empty">
-                Bạn chưa có giao dịch điểm thưởng nào. Đặt sân &amp; thanh toán để tích điểm ngay!
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </section>
 

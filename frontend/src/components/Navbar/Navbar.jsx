@@ -636,12 +636,32 @@ const Navbar = () => {
                 )}
               </div>
 
-              <div style={{ marginTop: 18, textAlign: "right" }}>
+              <div style={{ marginTop: 18, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                <Link
+                  to="/profile#loyalty"
+                  onClick={() => setShowVoucherModal(false)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "9px 16px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    borderRadius: 10,
+                    fontWeight: 700,
+                    fontSize: "0.84rem",
+                    textDecoration: "none",
+                    boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "1.05rem" }}>redeem</span>
+                  Đổi điểm lấy Voucher
+                </Link>
                 <button
                   type="button"
                   onClick={() => setShowVoucherModal(false)}
                   style={{
-                    padding: "8px 20px",
+                    padding: "9px 20px",
                     background: "#f1f5f9",
                     border: "none",
                     borderRadius: 10,

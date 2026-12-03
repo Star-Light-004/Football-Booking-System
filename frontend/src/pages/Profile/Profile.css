@@ -788,6 +788,11 @@
 }
 
 /* ── Loyalty & Đổi điểm lấy Voucher ── */
+.profile-info-item strong {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
 .profile-loyalty-section {
     margin: 22px 0;
 }
@@ -795,9 +800,23 @@
 .profile-loyalty-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 22px 24px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.profile-loyalty-banner {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
+    color: #ffffff;
+    padding: 24px 26px 20px;
+}
+
+.profile-loyalty-eyebrow {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #a7f3d0;
+    margin-bottom: 8px;
 }
 
 .profile-loyalty-top {
@@ -805,7 +824,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
 
 .profile-tier-badge {
@@ -814,8 +833,9 @@
     gap: 6px;
     padding: 6px 14px;
     border-radius: 999px;
-    font-size: 0.85rem;
+    font-size: 0.86rem;
     font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .profile-tier-badge .material-symbols-outlined {
@@ -825,41 +845,49 @@
 .profile-loyalty-perk {
     margin: 8px 0 0;
     font-size: 0.85rem;
-    color: #475569;
+    color: #d1fae5;
 }
 
 .profile-points-summary {
     display: flex;
     align-items: center;
-    gap: 24px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 12px 18px;
+    gap: 20px;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    padding: 12px 20px;
+}
+
+.profile-points-divider {
+    width: 1px;
+    height: 32px;
+    background: rgba(255, 255, 255, 0.22);
 }
 
 .profile-points-summary small {
     display: block;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    color: #64748b;
+    color: #a7f3d0;
     text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 
 .profile-points-summary strong {
-    font-size: 1.25rem;
+    font-size: 1.35rem;
     font-weight: 800;
-    color: #059669;
+    color: #fde68a;
 }
 
 .profile-points-summary span {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 700;
-    color: #0f172a;
+    color: #ffffff;
 }
 
 .profile-tier-progress {
-    margin-bottom: 18px;
+    margin-bottom: 14px;
 }
 
 .profile-tier-progress-labels {
@@ -867,41 +895,81 @@
     justify-content: space-between;
     font-size: 0.8rem;
     font-weight: 600;
-    color: #475569;
+    color: #ecfdf5;
     margin-bottom: 6px;
 }
 
 .profile-tier-progress-track {
     height: 9px;
     border-radius: 999px;
-    background: #e2e8f0;
+    background: rgba(255, 255, 255, 0.2);
     overflow: hidden;
 }
 
 .profile-tier-progress-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #10b981, #059669);
+    background: linear-gradient(90deg, #fde68a, #fbbf24);
     transition: width 0.3s ease;
+}
+
+.profile-tier-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-milestone-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #d1fae5;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.profile-milestone-pill.reached {
+    background: rgba(253, 230, 138, 0.2);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.4);
+}
+
+.profile-milestone-pill .material-symbols-outlined {
+    font-size: 14px;
+}
+
+.profile-loyalty-body {
+    padding: 20px 26px 24px;
 }
 
 .profile-loyalty-tabs {
     display: flex;
     gap: 8px;
     border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 12px;
-    margin-bottom: 16px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
 }
 
 .profile-loyalty-tabs button {
-    padding: 8px 16px;
-    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 10px;
     border: 1px solid #e2e8f0;
     background: #ffffff;
     color: #475569;
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 700;
     cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.profile-loyalty-tabs button .material-symbols-outlined {
+    font-size: 18px;
 }
 
 .profile-loyalty-tabs button.active {
@@ -912,42 +980,79 @@
 
 .profile-redeem-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 14px;
 }
 
 .profile-redeem-card {
     display: flex;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-redeem-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.1);
+}
+
+.profile-redeem-accent {
+    width: 6px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #10b981, #059669);
+}
+
+.profile-redeem-content {
+    flex: 1;
+    display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #f8fafc;
+    gap: 10px;
+    padding: 15px 16px;
+}
+
+.profile-redeem-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .profile-redeem-cost {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     padding: 3px 10px;
     border-radius: 999px;
     background: #fef3c7;
     color: #b45309;
     font-size: 0.76rem;
     font-weight: 800;
-    margin-bottom: 8px;
+}
+
+.profile-redeem-cost .material-symbols-outlined {
+    font-size: 14px;
+}
+
+.profile-redeem-expiry {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #64748b;
 }
 
 .profile-redeem-card h4 {
-    margin: 0 0 4px;
-    font-size: 0.95rem;
+    margin: 0;
+    font-size: 0.98rem;
     font-weight: 800;
     color: #0f172a;
 }
 
 .profile-redeem-card p {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.81rem;
     color: #475569;
     line-height: 1.45;
 }
@@ -955,12 +1060,13 @@
 .profile-redeem-btn {
     padding: 9px 14px;
     border: none;
-    border-radius: 8px;
+    border-radius: 9px;
     background: #059669;
     color: #ffffff;
     font-size: 0.83rem;
     font-weight: 700;
     cursor: pointer;
+    transition: background 0.15s ease;
 }
 
 .profile-redeem-btn:hover:not(:disabled) {
@@ -968,8 +1074,8 @@
 }
 
 .profile-redeem-btn:disabled {
-    background: #cbd5e1;
-    color: #475569;
+    background: #e2e8f0;
+    color: #64748b;
     cursor: not-allowed;
 }
 
