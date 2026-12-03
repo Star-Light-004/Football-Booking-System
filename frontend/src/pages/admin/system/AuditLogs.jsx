@@ -386,12 +386,12 @@ export default function AuditLogs() {
                           </div>
                         </td>
                         <td style={{ maxWidth: "360px", wordBreak: "break-word" }}>
-                          <div>{log.description}</div>
-                          {log.target_label && (
+                          <div style={{ fontWeight: 500, color: "#0f172a" }}>{log.description}</div>
+                          {log.target_label && !String(log.target_label).startsWith("/api/") && (
                             <small style={{ color: "#64748b" }}>Đối tượng: {log.target_label}</small>
                           )}
                         </td>
-                        <td style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                        <td style={{ fontSize: "0.78rem", color: "#64748b", whiteSpace: "nowrap" }}>
                           {log.ip_address || "—"}
                         </td>
                         <td>
@@ -476,12 +476,12 @@ export default function AuditLogs() {
             <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "0.86rem" }}>
               <div><strong>Người thực hiện:</strong> {selectedLog.actor_name} ({ROLE_LABELS[selectedLog.actor_role] || selectedLog.actor_role})</div>
               <div><strong>Phân hệ / Hành động:</strong> {MODULE_LABELS[selectedLog.module] || selectedLog.module} — {ACTION_LABELS[selectedLog.action] || selectedLog.action}</div>
-              <div><strong>Đối tượng:</strong> {selectedLog.target_label || selectedLog.target_id || "—"}</div>
+              <div><strong>Đối tượng:</strong> {selectedLog.target_label && !String(selectedLog.target_label).startsWith("/api/") ? selectedLog.target_label : (MODULE_LABELS[selectedLog.module] || selectedLog.module)}</div>
               <div><strong>Mô tả:</strong> {selectedLog.description}</div>
               <div><strong>Thiết bị (User-Agent):</strong> <span style={{ color: "#64748b", wordBreak: "break-all" }}>{selectedLog.user_agent || "—"}</span></div>
               {selectedLog.changes && (
                 <div>
-                  <strong>Dữ liệu thay đổi (Before → After):</strong>
+                  <strong>Chi tiết dữ liệu thay đổi / gửi lên:</strong>
                   <pre className="logs-detail-pre">{JSON.stringify(selectedLog.changes, null, 2)}</pre>
                 </div>
               )}

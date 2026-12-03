@@ -369,7 +369,7 @@
 
 .logs-filter-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(150px, 0.85fr));
+  grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) minmax(185px, 1.2fr) minmax(145px, 0.9fr) minmax(145px, 0.9fr);
   gap: 10px;
   margin-bottom: 16px;
 }
@@ -377,6 +377,15 @@
 .logs-filter-grid .users-filter-select {
   min-width: 0;
   width: 100%;
+  padding: 0;
+}
+
+.logs-filter-grid .users-filter-select select {
+  width: 100%;
+  min-width: 0;
+  padding-right: 1.9rem;
+  font-size: 0.83rem;
+  text-overflow: ellipsis;
 }
 
 .logs-date-field {

@@ -1,19 +1,6 @@
 import React, { useEffect, useState } from "react";
 import AdminSidebar from "../../../components/AdminSidebar/AdminSidebar";
 import { useToast, ToastContainer } from "../../../components/Toast/Toast";
-
-function TopHeader({ onRefresh }) {
-  return (
-    <header className="top-header">
-      <div className="search-wrapper" />
-      <div className="header-actions">
-        <button className="icon-btn" type="button" title="Làm mới cấu hình" onClick={onRefresh}>
-          <span className="material-symbols-outlined">refresh</span>
-        </button>
-      </div>
-    </header>
-  );
-}
 import {
   getSystemSettings,
   updateSystemSettings,
@@ -128,7 +115,6 @@ export default function SystemSettings() {
   return (
     <>
       <AdminSidebar />
-      <TopHeader onRefresh={loadSettings} />
       <main className="main-content admin-dashboard-main users-admin-main">
         <ToastContainer toasts={toasts} onRemove={removeToast} />
         <div className="content-area">
