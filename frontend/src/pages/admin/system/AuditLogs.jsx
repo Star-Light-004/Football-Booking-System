@@ -25,6 +25,8 @@ function TopHeader({ searchQuery, onSearchChange, onRefresh }) {
   );
 }
 import { getAuditLogs, cleanupAuditLogs } from "../../../api/systemApi";
+import "../dashboard/dashboard.css";
+import "../users/users.css";
 import "./SystemPages.css";
 
 const MODULE_LABELS = {
@@ -206,105 +208,142 @@ export default function AuditLogs() {
               <p>Theo dõi toàn bộ thao tác đăng nhập, đặt sân, thanh toán, cài đặt và thay đổi dữ liệu theo thời gian thực.</p>
             </div>
             <div className="dashboard-heading-actions">
-              <button type="button" className="btn-sys-secondary" onClick={handleCleanup}>
-                <span className="material-symbols-outlined">delete_sweep</span>
-                Dọn log &gt; 90 ngày
-              </button>
-              <button type="button" className="btn-sys-primary" onClick={handleExportCSV}>
+              <button type="button" className="btn-export" onClick={handleExportCSV}>
                 <span className="material-symbols-outlined">download</span>
                 Xuất CSV
               </button>
+              <button type="button" className="btn-add-user" style={{ background: "#475569" }} onClick={handleCleanup}>
+                <span className="material-symbols-outlined">delete_sweep</span>
+                Dọn log &gt; 90 ngày
+              </button>
             </div>
           </div>
 
-          <div className="logs-kpi-grid">
-            <div className="logs-kpi-card">
-              <div>
-                <span className="logs-kpi-label">Hoạt động hôm nay</span>
-                <span className="logs-kpi-value">{stats.today_count || 0}</span>
+          <div className="stats-grid">
+            <article className="users-stat-card users-stat-card--blue">
+              <div className="users-stat-card__top">
+                <span>HOẠT ĐỘNG HÔM NAY</span>
+                <span className="material-symbols-outlined">history</span>
               </div>
-              <span className="logs-kpi-icon blue material-symbols-outlined">history</span>
-            </div>
-            <div className="logs-kpi-card">
-              <div>
-                <span className="logs-kpi-label">Thao tác quản trị</span>
-                <span className="logs-kpi-value">{stats.admin_count || 0}</span>
+              <strong>
+                {(stats.today_count || 0).toLocaleString("vi-VN")}
+                <small> lượt</small>
+              </strong>
+              <p><span />Tổng tương tác trong ngày</p>
+            </article>
+            <article className="users-stat-card users-stat-card--mint">
+              <div className="users-stat-card__top">
+                <span>THAO TÁC QUẢN TRỊ</span>
+                <span className="material-symbols-outlined">admin_panel_settings</span>
               </div>
-              <span className="logs-kpi-icon purple material-symbols-outlined">admin_panel_settings</span>
-            </div>
-            <div className="logs-kpi-card">
-              <div>
-                <span className="logs-kpi-label">Đặt sân &amp; Thanh toán</span>
-                <span className="logs-kpi-value">{stats.booking_payment_count || 0}</span>
+              <strong>
+                {(stats.admin_count || 0).toLocaleString("vi-VN")}
+                <small> lượt</small>
+              </strong>
+              <p><span />Admin &amp; Nhân viên vận hành</p>
+            </article>
+            <article className="users-stat-card users-stat-card--green">
+              <div className="users-stat-card__top">
+                <span>ĐẶT SÂN &amp; THANH TOÁN</span>
+                <span className="material-symbols-outlined">payments</span>
               </div>
-              <span className="logs-kpi-icon green material-symbols-outlined">payments</span>
-            </div>
-            <div className="logs-kpi-card">
-              <div>
-                <span className="logs-kpi-label">Cảnh báo / Thất bại</span>
-                <span className="logs-kpi-value">{stats.failed_count || 0}</span>
+              <strong>
+                {(stats.booking_payment_count || 0).toLocaleString("vi-VN")}
+                <small> lượt</small>
+              </strong>
+              <p><span />Giao dịch &amp; lịch sân phát sinh</p>
+            </article>
+            <article className="users-stat-card users-stat-card--red">
+              <div className="users-stat-card__top">
+                <span>CẢNH BÁO / THẤT BẠI</span>
+                <span className="material-symbols-outlined">warning</span>
               </div>
-              <span className="logs-kpi-icon red material-symbols-outlined">warning</span>
-            </div>
+              <strong>
+                {(stats.failed_count || 0).toLocaleString("vi-VN")}
+                <small> lượt</small>
+              </strong>
+              <p><span />Đăng nhập sai hoặc lỗi API</p>
+            </article>
           </div>
 
-          <div className="system-card">
-            <div className="logs-filter-bar">
-              <select
-                value={moduleFilter}
-                onChange={(e) => {
-                  setModuleFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                {Object.entries(MODULE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
-              </select>
+          <div className="bookings-card" style={{ padding: "20px 22px" }}>
+            <section className="users-filter-bar" style={{ marginBottom: "16px", flexWrap: "wrap" }}>
+              <label className="users-filter-select">
+                <span className="material-symbols-outlined">category</span>
+                <select
+                  value={moduleFilter}
+                  onChange={(e) => {
+                    setModuleFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  {Object.entries(MODULE_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined">expand_more</span>
+              </label>
 
-              <select
-                value={actionFilter}
-                onChange={(e) => {
-                  setActionFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                {Object.entries(ACTION_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
-              </select>
+              <label className="users-filter-select">
+                <span className="material-symbols-outlined">bolt</span>
+                <select
+                  value={actionFilter}
+                  onChange={(e) => {
+                    setActionFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  {Object.entries(ACTION_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined">expand_more</span>
+              </label>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">Tất cả trạng thái</option>
-                <option value="success">Thành công</option>
-                <option value="failed">Thất bại / Lỗi</option>
-              </select>
+              <label className="users-filter-select">
+                <span className="material-symbols-outlined">verified</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="success">Thành công</option>
+                  <option value="failed">Thất bại / Lỗi</option>
+                </select>
+                <span className="material-symbols-outlined">expand_more</span>
+              </label>
 
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setPage(1);
-                }}
-                title="Từ ngày"
-              />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setPage(1);
-                }}
-                title="Đến ngày"
-              />
-            </div>
+              <label className="users-filter-select">
+                <span className="material-symbols-outlined">calendar_today</span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setPage(1);
+                  }}
+                  title="Từ ngày"
+                  style={{ border: "none", background: "transparent", outline: "none", font: "inherit", color: "inherit" }}
+                />
+              </label>
+
+              <label className="users-filter-select">
+                <span className="material-symbols-outlined">event</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setPage(1);
+                  }}
+                  title="Đến ngày"
+                  style={{ border: "none", background: "transparent", outline: "none", font: "inherit", color: "inherit" }}
+                />
+              </label>
+            </section>
 
             <div className="logs-table-wrap">
               <table className="logs-table">

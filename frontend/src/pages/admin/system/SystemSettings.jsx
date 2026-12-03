@@ -19,6 +19,8 @@ import {
   updateSystemSettings,
   resetSystemSettings,
 } from "../../../api/systemApi";
+import "../dashboard/dashboard.css";
+import "../users/users.css";
 import "./SystemPages.css";
 
 const TABS = [
@@ -138,14 +140,25 @@ export default function SystemSettings() {
               <h2>Cài đặt Hệ thống</h2>
               <p>Quản lý thông tin cụm sân, quy định đặt/hủy sân, cấu hình thanh toán QR và bảo trì.</p>
             </div>
+            <div className="dashboard-heading-actions">
+              <button
+                type="button"
+                className="btn-export"
+                onClick={handleReset}
+                disabled={saving}
+              >
+                <span className="material-symbols-outlined">restart_alt</span>
+                Khôi phục mặc định
+              </button>
+            </div>
           </div>
 
-          <div className="system-page-tabs">
+          <div className="users-mode-tabs">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
-                className={`system-tab-btn ${activeTab === tab.key ? "active" : ""}`}
+                className={`users-mode-tab ${activeTab === tab.key ? "active" : ""}`}
                 onClick={() => setActiveTab(tab.key)}
               >
                 <span className="material-symbols-outlined">{tab.icon}</span>
