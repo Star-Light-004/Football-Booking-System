@@ -1004,19 +1004,28 @@ export default function Users() {
         "Họ và tên",
         "Email",
         "Số điện thoại",
-        "Vai trò",
+        "Vai trò / Hạng thành viên",
+        "Điểm khả dụng",
         "Trạng thái",
         "Ngày tham gia",
       ];
-      const rows = dataToExport.map((u) => [
-        `"${u.id}"`,
-        `"${(u.name || "").replace(/"/g, '""')}"`,
-        `"${u.email || ""}"`,
-        `"${u.phone || ""}"`,
-        `"${u.role || ""}"`,
-        `"${u.status === "active" ? "Hoạt động" : "Đã khóa"}"`,
-        u.created_at ? new Date(u.created_at).toLocaleDateString("vi-VN") : "",
-      ]);
+      const rows = dataToExport.map((u) => {
+        const roleObj = ROLES.find((r) => r.value === u.role);
+        const roleDisplay =
+          u.role === "customer"
+            ? getLoyaltyTierBadge(u.lifetime_points || 0, u.loyalty_tier).name
+            : roleObj?.label || u.role || "";
+        return [
+          `"${u.id}"`,
+          `"${(u.name || "").replace(/"/g, '""')}"`,
+          `"${u.email || ""}"`,
+          `"${u.phone || ""}"`,
+          `"${roleDisplay}"`,
+          `"${u.role === "customer" ? u.loyalty_points ?? 0 : ""}"`,
+          `"${u.status === "active" ? "Hoạt động" : "Đã khóa"}"`,
+          u.created_at ? new Date(u.created_at).toLocaleDateString("vi-VN") : "",
+        ];
+      });
 
       const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((row) => row.join(","))].join("\r\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
