@@ -30,33 +30,9 @@ const ROLES = [
 ];
 
 /* ── Sub-components ── */
-function RoleBadge({ role, user }) {
-  if (role === "customer") {
-    const tier = getLoyaltyTierBadge(user?.lifetime_points || 0, user?.loyalty_tier);
-    return (
-      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: "3px" }}>
-        <span
-          className="role-badge"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-            background: tier.bg,
-            color: tier.color,
-            border: `1px solid ${tier.border}`,
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>{tier.icon}</span>
-          {tier.name}
-        </span>
-        <small style={{ fontSize: "0.72rem", color: "#64748b", paddingLeft: "4px" }}>
-          {(user?.loyalty_points || 0).toLocaleString("vi-VN")} điểm khả dụng
-        </small>
-      </div>
-    );
-  }
+function RoleBadge({ role }) {
   const map = {
-    customer: { label: "Thành viên Đồng", cls: "role-badge customer" },
+    customer: { label: "Người dùng", cls: "role-badge customer" },
     field_owner: { label: "Chủ sân", cls: "role-badge field-owner" },
     field_manager: { label: "Người quản lý sân", cls: "role-badge field-manager" },
     receptionist: { label: "Lễ tân", cls: "role-badge receptionist" },
@@ -245,6 +221,11 @@ function GuestFilters({ searchQuery, onSearchChange, bookingFilter, setBookingFi
 }
 
 function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
+  const loyaltyTier =
+    user.role === "customer"
+      ? getLoyaltyTierBadge(user.lifetime_points || 0, user.loyalty_tier)
+      : null;
+
   return (
     <tr className={!user.is_active && user.status === "locked" ? "row-locked" : ""}>
       <td className="users-name-cell">
@@ -254,6 +235,30 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
           </span>
           <div>
             <strong>{user.name}</strong>
+            {loyaltyTier && (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginTop: "3px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "3px",
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    background: loyaltyTier.bg,
+                    color: loyaltyTier.color,
+                    border: `1px solid ${loyaltyTier.border}`,
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "13px" }}>{loyaltyTier.icon}</span>
+                  {loyaltyTier.name}
+                </span>
+                <span style={{ fontSize: "0.72rem", color: "#64748b", fontWeight: 500 }}>
+                  {(user.loyalty_points || 0).toLocaleString("vi-VN")} điểm
+                </span>
+              </div>
+            )}
             <small>ID #{String(user.id || "").substring(0, 8).toUpperCase()}</small>
           </div>
         </div>
@@ -262,7 +267,7 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
       <td>{user.phone || "—"}</td>
 
       <td>
-        <RoleBadge role={user.role} user={user} />
+        <RoleBadge role={user.role} />
       </td>
 
       <td>
@@ -1002,26 +1007,28 @@ export default function Users() {
       const headers = [
         "Mã người dùng",
         "Họ và tên",
+        "Hạng thành viên",
+        "Điểm khả dụng",
         "Email",
         "Số điện thoại",
-        "Vai trò / Hạng thành viên",
-        "Điểm khả dụng",
+        "Vai trò",
         "Trạng thái",
         "Ngày tham gia",
       ];
       const rows = dataToExport.map((u) => {
         const roleObj = ROLES.find((r) => r.value === u.role);
-        const roleDisplay =
+        const tierName =
           u.role === "customer"
             ? getLoyaltyTierBadge(u.lifetime_points || 0, u.loyalty_tier).name
-            : roleObj?.label || u.role || "";
+            : "";
         return [
           `"${u.id}"`,
           `"${(u.name || "").replace(/"/g, '""')}"`,
+          `"${tierName}"`,
+          `"${u.role === "customer" ? u.loyalty_points ?? 0 : ""}"`,
           `"${u.email || ""}"`,
           `"${u.phone || ""}"`,
-          `"${roleDisplay}"`,
-          `"${u.role === "customer" ? u.loyalty_points ?? 0 : ""}"`,
+          `"${roleObj?.label || u.role || ""}"`,
           `"${u.status === "active" ? "Hoạt động" : "Đã khóa"}"`,
           u.created_at ? new Date(u.created_at).toLocaleDateString("vi-VN") : "",
         ];
