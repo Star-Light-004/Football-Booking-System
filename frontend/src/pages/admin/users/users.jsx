@@ -236,7 +236,7 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
           <div>
             <strong>{user.name}</strong>
             {loyaltyTier && (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginTop: "3px" }}>
+              <div style={{ marginTop: "3px" }}>
                 <span
                   style={{
                     display: "inline-flex",
@@ -253,9 +253,6 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: "13px" }}>{loyaltyTier.icon}</span>
                   {loyaltyTier.name}
-                </span>
-                <span style={{ fontSize: "0.72rem", color: "#64748b", fontWeight: 500 }}>
-                  {(user.loyalty_points || 0).toLocaleString("vi-VN")} điểm
                 </span>
               </div>
             )}
