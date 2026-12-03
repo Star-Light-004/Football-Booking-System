@@ -14,6 +14,7 @@ import { useToast, ToastContainer } from "../../../components/Toast/Toast";
 import { hasPermission, getCurrentUser } from "../../../utils/permissionUtils";
 import AdminSidebar from "../../../components/AdminSidebar/AdminSidebar";
 import { isSlotExpired, getLocalDateString } from "../../../utils/timeslotUtils";
+import { getLoyaltyTierBadge } from "../../../utils/loyaltyUtils";
 import ConfirmModal from "../../../components/ConfirmModal/ConfirmModal";
 import { LostFoundBookingPanel } from "./LostFoundPanel";
 import {
@@ -653,12 +654,26 @@ function BookingsTable({
                               <span className="material-symbols-outlined">directions_walk</span>
                               Vãng lai
                             </span>
-                          ) : (
-                            <span className="tag-member" title="Thành viên đã đăng ký tài khoản">
-                              <span className="material-symbols-outlined">verified</span>
-                              Thành viên
-                            </span>
-                          )}
+                          ) : (() => {
+                            const tier = getLoyaltyTierBadge(b.lifetime_points || 0, b.loyalty_tier);
+                            return (
+                              <span
+                                className="tag-member"
+                                title={`${tier.name} — Đã đăng ký tài khoản`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "3px",
+                                  background: tier.bg,
+                                  color: tier.color,
+                                  border: `1px solid ${tier.border}`,
+                                }}
+                              >
+                                <span className="material-symbols-outlined">{tier.icon}</span>
+                                {tier.name}
+                              </span>
+                            );
+                          })()}
                         </div>
 
                         <div className="customer-phone" style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "2px" }}>
@@ -1220,20 +1235,29 @@ function CustomerDropdownSelect({
                     </span>
                     Vãng lai
                   </span>
-                ) : (
-                  <span
-                    className="tag-member"
-                    style={{ fontSize: "10px", padding: "1px 5px" }}
-                  >
+                ) : (() => {
+                  const tier = getLoyaltyTierBadge(selectedUser.lifetime_points || 0, selectedUser.loyalty_tier);
+                  return (
                     <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "11px" }}
+                      className="tag-member"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "3px",
+                        fontSize: "10px",
+                        padding: "1px 6px",
+                        background: tier.bg,
+                        color: tier.color,
+                        border: `1px solid ${tier.border}`,
+                      }}
                     >
-                      verified
+                      <span className="material-symbols-outlined" style={{ fontSize: "11px" }}>
+                        {tier.icon}
+                      </span>
+                      {tier.name}
                     </span>
-                    Thành viên
-                  </span>
-                )}
+                  );
+                })()}
               </div>
               <span className="dropdown-selected-sub">
                 {selectedUser.phone
@@ -2643,12 +2667,27 @@ function EditBookingModal({ booking, onClose, onSuccess, showToast }) {
                       <span className="material-symbols-outlined" style={{ fontSize: '11px' }}>directions_walk</span>
                       Vãng lai
                     </span>
-                  ) : (
-                    <span className="tag-member" style={{ fontSize: '10px', padding: '1px 5px' }}>
-                      <span className="material-symbols-outlined" style={{ fontSize: '11px' }}>verified</span>
-                      Thành viên
-                    </span>
-                  )}
+                  ) : (() => {
+                    const tier = getLoyaltyTierBadge(booking.lifetime_points || 0, booking.loyalty_tier);
+                    return (
+                      <span
+                        className="tag-member"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "3px",
+                          fontSize: '10px',
+                          padding: '1px 6px',
+                          background: tier.bg,
+                          color: tier.color,
+                          border: `1px solid ${tier.border}`,
+                        }}
+                      >
+                        <span className="material-symbols-outlined" style={{ fontSize: '11px' }}>{tier.icon}</span>
+                        {tier.name}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -4430,7 +4469,7 @@ export default function Bookings() {
       `"${b.id}"`,
       `"${(b.name || "").replace(/"/g, '""')}"`,
       `"${b.phone || ""}"`,
-      b.is_guest ? "Khách vãng lai" : "Thành viên",
+      b.is_guest ? "Khách vãng lai" : getLoyaltyTierBadge(b.lifetime_points || 0, b.loyalty_tier).name,
       `"${(b.fieldName || "").replace(/"/g, '""')}"`,
       b.date ? new Date(b.date).toLocaleDateString("vi-VN") : "",
       `"${b.timeSlot || ""}"`,

@@ -100,6 +100,7 @@ class BookingsSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(source='customer.phone', read_only=True)
     email = serializers.CharField(source='customer.email', read_only=True)
     is_guest = serializers.SerializerMethodField()
+    loyalty_tier = serializers.SerializerMethodField()
     field = serializers.CharField(source='field.field_name', read_only=True)
     date = serializers.DateField(source='booking_date', read_only=True)
     time = serializers.SerializerMethodField()
@@ -113,7 +114,7 @@ class BookingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Bookings
         fields = [
-            'id', 'name', 'phone', 'email', 'is_guest', 'field', 'field_id',
+            'id', 'name', 'phone', 'email', 'is_guest', 'loyalty_tier', 'field', 'field_id',
             'date', 'time', 'price', 'discount_amount', 'voucher_code',
             'status', 'notes', 'payment_info', 'services', 'created_at'
         ]
@@ -149,6 +150,15 @@ class BookingsSerializer(serializers.ModelSerializer):
         if not obj.customer:
             return True
         return not bool(obj.customer.password_hash)
+
+    def get_loyalty_tier(self, obj):
+        if not obj.customer or not obj.customer.password_hash:
+            return None
+        try:
+            from apps.users.loyalty import get_loyalty_tier_info
+            return get_loyalty_tier_info(getattr(obj.customer, 'lifetime_points', 0))['current_tier']
+        except Exception:
+            return None
 
     def get_payment_info(self, obj):
         return build_payment_info(obj)
