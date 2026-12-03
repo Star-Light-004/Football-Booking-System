@@ -91,6 +91,8 @@ def system_settings_view(request):
             description=f"{actor_name} đã cập nhật cài đặt hệ thống ({changed_keys})",
             changes=diff,
         )
+    else:
+        setattr(request, '_audit_logged', True)
 
     return Response({
         "success": True,

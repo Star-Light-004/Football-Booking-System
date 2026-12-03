@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { filterNavLinksByPermission } from "../../utils/permissionUtils";
+import { useSystemSettings } from "../../utils/systemSettings";
 import "./AdminSidebar.css";
 
 // ── Nav links chung cho toàn bộ trang admin ──────────────────────────────────
@@ -106,12 +107,15 @@ function AdminSidebar() {
 
   const displayName = adminUser?.full_name || adminUser?.fullname || adminUser?.phone || "Admin";
   const displayRole = ROLE_LABELS[adminUser?.role] || "Quản trị viên";
+  const sysSettings = useSystemSettings();
+  const siteName = sysSettings?.general?.site_name || "Sân Bóng Hải Châu";
+  const siteAddress = (sysSettings?.general?.address || "Hải Châu • Đà Nẵng").toUpperCase();
 
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <h1>Sân Bóng Hải Châu</h1>
-        <p>HẢI CHÂU • ĐÀ NẴNG</p>
+        <h1>{siteName}</h1>
+        <p>{siteAddress}</p>
       </div>
 
       <nav className="sidebar-nav">

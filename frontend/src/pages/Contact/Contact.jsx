@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHero from "../../components/PageHero/PageHero";
 import axiosClient from "../../api/axiosClient";
+import { useSystemSettings } from "../../utils/systemSettings";
 import "./Contact.css";
 
-const SUPPORT_PHONE = "1900 88 99 22";
-const SUPPORT_EMAIL = "hotro@footballbooking.vn";
+const DEFAULT_SUPPORT_PHONE = "1900 88 99 22";
+const DEFAULT_SUPPORT_EMAIL = "contact@sanbonghaichau.vn";
 
 const supportTopics = [
   "Mưa bão & đổi lịch",
@@ -21,6 +22,12 @@ const getBookingStatusLabel = (status) => {
 };
 
 const Contact = () => {
+  const sysSettings = useSystemSettings();
+  const SUPPORT_PHONE = sysSettings?.general?.hotline || DEFAULT_SUPPORT_PHONE;
+  const SUPPORT_EMAIL = sysSettings?.general?.email || DEFAULT_SUPPORT_EMAIL;
+  const openTime = sysSettings?.general?.open_time || "05:00";
+  const closeTime = sysSettings?.general?.close_time || "23:00";
+
   const [user, setUser] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [topic, setTopic] = useState(supportTopics[0]);
@@ -83,7 +90,7 @@ const Contact = () => {
         <section className="contact-channels" aria-label="Các kênh liên hệ">
           <article className="contact-channel-card">
             <span className="contact-channel-icon contact-channel-icon--green material-symbols-outlined">call</span>
-            <div><span className="contact-eyebrow">TỔNG ĐÀI HOTLINE</span><h2>{SUPPORT_PHONE}</h2><p>Miễn cước · Phục vụ từ 06:00 đến 23:00 hằng ngày</p></div>
+            <div><span className="contact-eyebrow">TỔNG ĐÀI HOTLINE</span><h2>{SUPPORT_PHONE}</h2><p>Miễn cước · Phục vụ từ {openTime} đến {closeTime} hằng ngày</p></div>
             <a href="tel:1900889922" className="contact-channel-button contact-channel-button--green"><span className="material-symbols-outlined">call</span>Gọi ngay tức thì</a>
           </article>
           <article className="contact-channel-card">

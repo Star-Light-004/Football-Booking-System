@@ -6,6 +6,7 @@ import {
   updateSystemSettings,
   resetSystemSettings,
 } from "../../../api/systemApi";
+import { saveCachedSystemSettings } from "../../../utils/systemSettings";
 import "../dashboard/dashboard.css";
 import "../users/users.css";
 import "./SystemPages.css";
@@ -89,7 +90,10 @@ export default function SystemSettings() {
     setSaving(true);
     try {
       const res = await updateSystemSettings(settings);
-      if (res.data?.settings) setSettings(res.data.settings);
+      if (res.data?.settings) {
+        setSettings(res.data.settings);
+        saveCachedSystemSettings(res.data.settings);
+      }
       toast.success(res.data?.message || "Đã lưu cài đặt hệ thống!");
     } catch (err) {
       toast.error(err.response?.data?.error || "Lưu cài đặt thất bại!");
@@ -103,7 +107,10 @@ export default function SystemSettings() {
     setSaving(true);
     try {
       const res = await resetSystemSettings();
-      if (res.data?.settings) setSettings(res.data.settings);
+      if (res.data?.settings) {
+        setSettings(res.data.settings);
+        saveCachedSystemSettings(res.data.settings);
+      }
       toast.success("Đã khôi phục cài đặt mặc định!");
     } catch (err) {
       toast.error(err.response?.data?.error || "Không thể khôi phục cài đặt!");

@@ -127,19 +127,19 @@ export default function AuditLogs() {
     fetchLogs();
   }, [fetchLogs]);
 
-  const formatTime = (iso) => {
-    if (!iso) return "";
+  const formatTimeParts = (iso) => {
+    if (!iso) return { time: "", date: "" };
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString("vi-VN", {
-      hour12: false,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
+    if (Number.isNaN(d.getTime())) return { time: iso, date: "" };
+    return {
+      time: d.toLocaleTimeString("vi-VN", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+      date: d.toLocaleDateString("vi-VN", { year: "numeric", month: "2-digit", day: "2-digit" }),
+    };
+  };
+
+  const formatTime = (iso) => {
+    const { time, date } = formatTimeParts(iso);
+    return date ? `${time} ${date}` : time;
   };
 
   const handleExportCSV = () => {
@@ -368,10 +368,13 @@ export default function AuditLogs() {
                       </td>
                     </tr>
                   ) : (
-                    logs.map((log) => (
+                    logs.map((log) => {
+                      const tp = formatTimeParts(log.created_at);
+                      return (
                       <tr key={log.id}>
-                        <td style={{ whiteSpace: "nowrap", fontSize: "0.8rem", color: "#475569" }}>
-                          {formatTime(log.created_at)}
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "0.84rem" }}>{tp.time}</div>
+                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{tp.date}</div>
                         </td>
                         <td>
                           <strong>{log.actor_name}</strong>
@@ -380,7 +383,7 @@ export default function AuditLogs() {
                           </div>
                         </td>
                         <td>
-                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
                             <span className="log-badge module">{MODULE_LABELS[log.module] || log.module}</span>
                             <span className={`log-badge ${log.action}`}>{ACTION_LABELS[log.action] || log.action}</span>
                           </div>
@@ -410,7 +413,8 @@ export default function AuditLogs() {
                           </button>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -479,10 +483,40 @@ export default function AuditLogs() {
               <div><strong>Đối tượng:</strong> {selectedLog.target_label && !String(selectedLog.target_label).startsWith("/api/") ? selectedLog.target_label : (MODULE_LABELS[selectedLog.module] || selectedLog.module)}</div>
               <div><strong>Mô tả:</strong> {selectedLog.description}</div>
               <div><strong>Thiết bị (User-Agent):</strong> <span style={{ color: "#64748b", wordBreak: "break-all" }}>{selectedLog.user_agent || "—"}</span></div>
-              {selectedLog.changes && (
+              {selectedLog.changes && typeof selectedLog.changes === "object" && (
                 <div>
-                  <strong>Chi tiết dữ liệu thay đổi / gửi lên:</strong>
-                  <pre className="logs-detail-pre">{JSON.stringify(selectedLog.changes, null, 2)}</pre>
+                  <strong style={{ display: "block", marginBottom: "8px" }}>Chi tiết thay đổi / dữ liệu tác động:</strong>
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", overflow: "hidden" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.83rem" }}>
+                      <thead>
+                        <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                          <th style={{ textAlign: "left", padding: "8px 12px", color: "#64748b", fontWeight: 700 }}>Thông tin</th>
+                          <th style={{ textAlign: "left", padding: "8px 12px", color: "#64748b", fontWeight: 700 }}>Chi tiết</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(selectedLog.changes).map(([k, v]) => (
+                          <tr key={k} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                            <td style={{ padding: "8px 12px", fontWeight: 600, color: "#334155", width: "38%" }}>{k}</td>
+                            <td style={{ padding: "8px 12px", color: "#0f172a", wordBreak: "break-word" }}>
+                              {v && typeof v === "object" && ("before" in v || "after" in v) ? (
+                                <span>
+                                  <span style={{ color: "#94a3b8", textDecoration: "line-through", marginRight: 6 }}>
+                                    {String(v.before ?? "—")}
+                                  </span>
+                                  → <strong style={{ color: "#059669", marginLeft: 4 }}>{String(v.after ?? "—")}</strong>
+                                </span>
+                              ) : typeof v === "object" ? (
+                                JSON.stringify(v)
+                              ) : (
+                                String(v ?? "—")
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

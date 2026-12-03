@@ -5,6 +5,7 @@ import "./Navbar.css";
 import notificationsApi from "../../api/notificationsApi";
 import { getMyVouchers } from "../../api/vouchersApi";
 import { onSyncEvent } from "../../utils/realtimeSync";
+import { useSystemSettings } from "../../utils/systemSettings";
 
 // ── Helper: lấy thông tin hiển thị theo role ──────────────────────────────
 const getRoleInfo = (role) => {
@@ -21,6 +22,7 @@ const getRoleInfo = (role) => {
 
 const Navbar = () => {
   const location = useLocation();
+  const sysSettings = useSystemSettings();
   // ✅ state user
   const [user, setUser] = useState(null);
   // ✅ state notifications
@@ -209,8 +211,9 @@ const Navbar = () => {
             </div>
             <div className="flex flex-col whitespace-nowrap shrink-0 justify-center">
               <div className="flex items-center gap-1.5 whitespace-nowrap" style={{ lineHeight: 1.35, paddingTop: 2 }}>
-                <span className="brand-text-main">SÂN BÓNG</span>
-                <span className="brand-text-accent">HẢI CHÂU</span>
+                <span className="brand-text-accent" style={{ textTransform: "uppercase" }}>
+                  {sysSettings?.general?.site_name || "SÂN BÓNG HẢI CHÂU"}
+                </span>
               </div>
               <span className="brand-tagline">HỆ THỐNG ĐẶT SÂN THÔNG MINH</span>
             </div>

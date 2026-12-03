@@ -1,8 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useSystemSettings } from "../../utils/systemSettings";
 import "./Footer.css";
 
 const Footer = () => {
+  const sysSettings = useSystemSettings();
+  const siteName = sysSettings?.general?.site_name || "Sân Bóng Hải Châu";
+  const hotline = sysSettings?.general?.hotline || "1900 88 99 22";
+  const openTime = sysSettings?.general?.open_time || "05:00";
+  const closeTime = sysSettings?.general?.close_time || "23:00";
+
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
@@ -15,8 +22,7 @@ const Footer = () => {
                 <span className="material-symbols-outlined">sports_soccer</span>
               </div>
               <div>
-                <span className="footer-logo__name">Sân Bóng</span>
-                <span className="footer-logo__name green"> Hải Châu</span>
+                <span className="footer-logo__name green">{siteName}</span>
               </div>
             </div>
             <p className="footer-brand__desc">
@@ -71,8 +77,8 @@ const Footer = () => {
               <div className="footer-phone">
                 <span className="material-symbols-outlined">call</span>
                 <div>
-                  <div className="footer-phone__number">1900 88 99 22</div>
-                  <div className="footer-phone__hours">Hỗ trợ từ 6:00 – 23:00 mỗi ngày</div>
+                  <div className="footer-phone__number">{hotline}</div>
+                  <div className="footer-phone__hours">Hỗ trợ từ {openTime} – {closeTime} mỗi ngày</div>
                 </div>
               </div>
               <ul className="footer-links">
@@ -90,7 +96,7 @@ const Footer = () => {
 
         {/* Bottom */}
         <div className="footer-bottom">
-          <p>© 2026 Sân Bóng Hải Châu. All rights reserved.</p>
+          <p>© 2026 {siteName}. All rights reserved.</p>
           <div className="footer-bottom__links">
             <button>Điều khoản dịch vụ</button>
             <button>Chính sách bảo mật & cookie</button>
