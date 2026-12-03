@@ -129,7 +129,7 @@ export default function SystemSettings() {
     <>
       <AdminSidebar />
       <TopHeader onRefresh={loadSettings} />
-      <main className="main-content admin-dashboard-main">
+      <main className="main-content admin-dashboard-main users-admin-main">
         <ToastContainer toasts={toasts} onRemove={removeToast} />
         <div className="content-area">
           <div className="page-heading">

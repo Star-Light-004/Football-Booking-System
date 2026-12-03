@@ -196,7 +196,7 @@ export default function AuditLogs() {
         }}
         onRefresh={fetchLogs}
       />
-      <main className="main-content admin-dashboard-main">
+      <main className="main-content admin-dashboard-main users-admin-main">
         <ToastContainer toasts={toasts} onRemove={removeToast} />
         <div className="content-area">
           <div className="page-heading">
@@ -267,7 +267,7 @@ export default function AuditLogs() {
           </div>
 
           <div className="bookings-card" style={{ padding: "20px 22px" }}>
-            <section className="users-filter-bar" style={{ marginBottom: "16px", flexWrap: "wrap" }}>
+            <section className="logs-filter-grid" aria-label="Bộ lọc nhật ký">
               <label className="users-filter-select">
                 <span className="material-symbols-outlined">category</span>
                 <select
@@ -316,8 +316,8 @@ export default function AuditLogs() {
                 <span className="material-symbols-outlined">expand_more</span>
               </label>
 
-              <label className="users-filter-select">
-                <span className="material-symbols-outlined">calendar_today</span>
+              <div className="logs-date-field" title="Từ ngày">
+                <span>Từ</span>
                 <input
                   type="date"
                   value={dateFrom}
@@ -325,13 +325,11 @@ export default function AuditLogs() {
                     setDateFrom(e.target.value);
                     setPage(1);
                   }}
-                  title="Từ ngày"
-                  style={{ border: "none", background: "transparent", outline: "none", font: "inherit", color: "inherit" }}
                 />
-              </label>
+              </div>
 
-              <label className="users-filter-select">
-                <span className="material-symbols-outlined">event</span>
+              <div className="logs-date-field" title="Đến ngày">
+                <span>Đến</span>
                 <input
                   type="date"
                   value={dateTo}
@@ -339,10 +337,8 @@ export default function AuditLogs() {
                     setDateTo(e.target.value);
                     setPage(1);
                   }}
-                  title="Đến ngày"
-                  style={{ border: "none", background: "transparent", outline: "none", font: "inherit", color: "inherit" }}
                 />
-              </label>
+              </div>
             </section>
 
             <div className="logs-table-wrap">
