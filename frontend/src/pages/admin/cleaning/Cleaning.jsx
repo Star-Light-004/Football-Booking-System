@@ -372,21 +372,49 @@ export default function Cleaning() {
             : "Sẵn sàng đón khách";
 
           if (latestLog) {
-            pitchStatus = latestLog.status || "clean";
+            // Kiểm tra xem log needs_clean có gắn với một đơn đặt sân đã bị xóa/hủy hay không
+            let isOrphanedNeedsClean = false;
             if (latestLog.status === "needs_clean") {
-              cleaningReason = "urgent";
-              completedMatch = {
-                time: latestLog.cleaned_match_time || "",
-                name: latestLog.cleaned_match_customer || "Khách đặt sân",
-                reason: latestLog.notes || latestLog.status_text || "Ca đá hoàn thành - Cần dọn gấp",
-              };
-              lastCleaned = latestLog.status_text || "Cần dọn dẹp";
-              reportedTime = latestLog.start_time || (latestLog.created_at ? new Date(latestLog.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "Vừa xong");
-              reportedBy = latestLog.cleaner_name || "Quản lý đặt sân";
-              reportedNotes = latestLog.notes || latestLog.status_text || "Cần dọn dẹp khẩn cấp";
-            } else if (latestLog.status === "clean") {
-              cleaningReason = null;
-              lastCleaned = latestLog.status_text || `Đã dọn xong lúc ${latestLog.start_time || ""}`.trim();
+              const logMatchTime = String(latestLog.cleaned_match_time || "").trim();
+              const logStartHM = (logMatchTime.match(/(\d{1,2}:\d{2})/) || [])[1] || "";
+              const logBookingId = String(latestLog.booking_id || latestLog.booking || "");
+              if (logStartHM || logBookingId) {
+                const stillHasActiveBooking = bookingList.some((b) => {
+                  const st = String(b.status || "").toLowerCase();
+                  if (st === "cancelled" || st === "canceled") return false;
+                  const bDate = String(b.date || b.booking_date || "").slice(0, 10);
+                  if (bDate && bDate !== todayStr) return false;
+                  const sameField =
+                    String(b.field_id || "") === String(fId) ||
+                    String(b.field || "").trim().toLowerCase() === String(fName || "").trim().toLowerCase();
+                  if (!sameField) return false;
+                  if (logBookingId && String(b.id || "") === logBookingId) return true;
+                  const bStartHM = (String(b.time || b.start_time || "").match(/(\d{1,2}:\d{2})/) || [])[1] || "";
+                  return Boolean(logStartHM && bStartHM && bStartHM.padStart(5, "0") === logStartHM.padStart(5, "0"));
+                });
+                if (!stillHasActiveBooking) {
+                  isOrphanedNeedsClean = true;
+                }
+              }
+            }
+
+            if (!isOrphanedNeedsClean) {
+              pitchStatus = latestLog.status || "clean";
+              if (latestLog.status === "needs_clean") {
+                cleaningReason = "urgent";
+                completedMatch = {
+                  time: latestLog.cleaned_match_time || "",
+                  name: latestLog.cleaned_match_customer || "Khách đặt sân",
+                  reason: latestLog.notes || latestLog.status_text || "Yêu cầu dọn dẹp sân",
+                };
+                lastCleaned = latestLog.status_text || "Cần dọn dẹp";
+                reportedTime = latestLog.start_time || (latestLog.created_at ? new Date(latestLog.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "Vừa xong");
+                reportedBy = latestLog.cleaner_name || "Quản lý đặt sân";
+                reportedNotes = latestLog.notes || latestLog.status_text || "Cần dọn dẹp khẩn cấp";
+              } else if (latestLog.status === "clean") {
+                cleaningReason = null;
+                lastCleaned = latestLog.status_text || `Đã dọn xong lúc ${latestLog.start_time || ""}`.trim();
+              }
             }
           }
 
@@ -776,7 +804,8 @@ export default function Cleaning() {
       cleanedSessionsList.some((s) => s.time === recentEndedBooking.time && isSessionToday(s, todayStr, todayFormatted)) ||
       Boolean(fieldCleaningStatus.cleanedBookingKey?.includes(recentEndedBooking.time))
     ) : true;
-    const needsCleanAfterMatch = fieldCleaningStatus.status === "needs_clean" || (recentEndedBooking && !isEndedBookingCleaned);
+    const hasEndedMatchNeedingClean = Boolean(recentEndedBooking && !isEndedBookingCleaned);
+    const needsCleanAfterMatch = fieldCleaningStatus.status === "needs_clean" || hasEndedMatchNeedingClean;
 
     let urgencyLevel = "free"; // "urgent" | "ongoing" | "ready" | "free"
     let statusText = "Đã dọn sạch sẽ — Sẵn sàng đón khách";
@@ -816,6 +845,7 @@ export default function Cleaning() {
       todayFormatted,
       currentMins,
       needsCleanAfterMatch,
+      hasEndedMatchNeedingClean,
       isEndedBookingCleaned,
       showDoneButton,
     };
@@ -1554,7 +1584,7 @@ export default function Cleaning() {
                         {/* Ô 2: Khối Tình trạng ca đá & Vệ sinh riêng biệt (Đúng giờ thực tế hiện tại) */}
                         <div className={`cleaning-facility-box ${isFieldNeedClean ? "box-needs-clean" : schedule.isOngoing ? "box-ongoing" : isInProgress ? "box-in-progress" : "box-clean"}`}>
                           {isFieldNeedClean ? (
-                            schedule.needsCleanAfterMatch ? (
+                            schedule.hasEndedMatchNeedingClean ? (
                               <>
                                 <div className="facility-box-label label-urgent">
                                   <span className="material-symbols-outlined">warning</span>
@@ -2009,7 +2039,7 @@ export default function Cleaning() {
                     </h3>
                     <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
                       {detailField.field_type || "Sân cỏ nhân tạo"} • {isFieldNeedClean
-                        ? (schedule.needsCleanAfterMatch ? "Ca vừa kết thúc, cần dọn gấp" : "Có yêu cầu dọn dẹp chuẩn bị sân trước giờ đá")
+                        ? (schedule.hasEndedMatchNeedingClean ? "Ca vừa kết thúc, cần dọn gấp" : "Có yêu cầu dọn dẹp chuẩn bị sân trước giờ đá")
                         : isClean
                           ? "Sân sạch sẽ, sẵn sàng đón khách"
                           : `Đang dọn dẹp (từ ${current.startTime || ""})`}
@@ -2150,18 +2180,18 @@ export default function Cleaning() {
                   <div className={`detail-match-card next-match ${isFieldNeedClean ? "urgency-urgent" : schedule.nextBooking ? "urgency-ready" : "is-empty"}`}>
                     <div className="detail-card-head">
                       <span className="material-symbols-outlined">
-                        {isFieldNeedClean ? (schedule.needsCleanAfterMatch ? "warning" : "notifications_active") : "alarm"}
+                        {isFieldNeedClean ? (schedule.hasEndedMatchNeedingClean ? "warning" : "notifications_active") : "alarm"}
                       </span>
                       <span>
                         {isFieldNeedClean
-                          ? (schedule.needsCleanAfterMatch ? "Ca thi đấu vừa kết thúc (Cần dọn)" : "Yêu cầu dọn dẹp trước giờ đá")
+                          ? (schedule.hasEndedMatchNeedingClean ? "Ca thi đấu vừa kết thúc (Cần dọn)" : "Yêu cầu dọn dẹp trước giờ đá")
                           : "Ca thi đấu tiếp theo"}
                       </span>
                     </div>
                     {isFieldNeedClean ? (
                       <div className="detail-card-main">
                         <div className="detail-match-slot">
-                          {schedule.needsCleanAfterMatch
+                          {schedule.hasEndedMatchNeedingClean
                             ? (schedule.recentEndedBooking?.time || current.completedMatch?.time || "Hoàn thành")
                             : (current.completedMatch?.time || schedule.nextBooking?.time || "Chuẩn bị sân")}
                         </div>
@@ -2169,20 +2199,20 @@ export default function Cleaning() {
                         <div
                           className="detail-countdown-pill"
                           style={
-                            schedule.needsCleanAfterMatch
+                            schedule.hasEndedMatchNeedingClean
                               ? { background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }
                               : { background: "#fef3c7", color: "#b45309", border: "1px solid #fcd34d" }
                           }
                         >
                           <span
                             className="material-symbols-outlined"
-                            style={{ color: schedule.needsCleanAfterMatch ? "#dc2626" : "#b45309" }}
+                            style={{ color: schedule.hasEndedMatchNeedingClean ? "#dc2626" : "#b45309" }}
                           >
                             cleaning_services
                           </span>
                           <span>
                             <strong>
-                              {schedule.needsCleanAfterMatch
+                              {schedule.hasEndedMatchNeedingClean
                                 ? "Cần dọn dẹp mặt sân & thu gom rác"
                                 : (current.issueType || current.notes || "Chuẩn bị & vệ sinh sân trước giờ thi đấu")}
                             </strong>

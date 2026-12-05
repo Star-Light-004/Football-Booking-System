@@ -937,6 +937,19 @@ def delete_booking(request, booking_id):
             except Exception as ts_err:
                 print("Lỗi mở lại timeslot khi xóa:", ts_err)
 
+            # 🔹 2.5. Xóa yêu cầu báo dọn vệ sinh đang chờ (needs_clean) gắn với đơn vừa xóa
+            try:
+                from apps.facility.models import PitchCleaning
+                slot_label = f"{booking.start_time.strftime('%H:%M')} - {booking.end_time.strftime('%H:%M')}" if booking.start_time and booking.end_time else ""
+                if slot_label:
+                    PitchCleaning.objects.filter(
+                        field_id=booking.field_id,
+                        status='needs_clean',
+                        cleaned_match_time__icontains=booking.start_time.strftime('%H:%M')
+                    ).delete()
+            except Exception as clean_err:
+                print("Lỗi dọn bản ghi PitchCleaning khi xóa booking:", clean_err)
+
             # 🔹 3. Giảm booking_count của sân nếu có
             try:
                 if booking.field and hasattr(booking.field, 'booking_count') and booking.field.booking_count and booking.field.booking_count > 0:
