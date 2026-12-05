@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { getFields } from "../../../api/fieldsApi";
 import { getBookings } from "../../../api/bookingsApi";
@@ -78,6 +78,7 @@ export default function Cleaning() {
   const [detailField, setDetailField] = useState(null);
   const [detailTimeslots, setDetailTimeslots] = useState([]);
   const [loadingDetailSlots, setLoadingDetailSlots] = useState(false);
+  const timeslotsCacheRef = useRef({});
   const [detailChecklist, setDetailChecklist] = useState({
     trash: true,
     balls: true,
@@ -86,17 +87,59 @@ export default function Cleaning() {
   });
 
   const openDetailModal = (field) => {
+    const targetDate = selectedDate || todayISO;
+    const cacheKey = `${field.id}_${targetDate}`;
+    const cached = timeslotsCacheRef.current[cacheKey];
     setDetailField(field);
+    if (cached) {
+      setDetailTimeslots(cached);
+      setLoadingDetailSlots(false);
+    } else {
+      setDetailTimeslots([]);
+    }
     setShowDetailModal(true);
   };
 
+  // Tải trước khung giờ của các sân trong nền để khi bấm "Xem chi tiết" hiển thị tức thì
+  useEffect(() => {
+    if (!fields.length) return;
+    let cancelled = false;
+    const targetDate = selectedDate || todayISO;
+
+    const prefetch = async () => {
+      await Promise.allSettled(
+        fields.map(async (f) => {
+          const key = `${f.id}_${targetDate}`;
+          if (timeslotsCacheRef.current[key]) return;
+          try {
+            const res = await timeslotsApi.getByField(f.id, targetDate);
+            if (cancelled) return;
+            const raw = Array.isArray(res.data) ? res.data : (res.data?.timeslots || res.data?.results || []);
+            const sorted = [...raw].sort((a, b) =>
+              String(a.start_time || "").localeCompare(String(b.start_time || ""))
+            );
+            timeslotsCacheRef.current[key] = sorted;
+          } catch {
+            // Bỏ qua lỗi prefetch đơn lẻ
+          }
+        })
+      );
+    };
+
+    prefetch();
+    return () => {
+      cancelled = true;
+    };
+  }, [fields, selectedDate, todayISO]);
+
   useEffect(() => {
     if (!showDetailModal || !detailField?.id) {
-      setDetailTimeslots([]);
       return;
     }
     let cancelled = false;
     const targetDate = selectedDate || todayISO;
+    const cacheKey = `${detailField.id}_${targetDate}`;
+    const hasCached = Array.isArray(timeslotsCacheRef.current[cacheKey]);
 
     const loadDetailSlots = (silent = false) => {
       if (!silent) setLoadingDetailSlots(true);
@@ -108,6 +151,7 @@ export default function Cleaning() {
           const sorted = [...raw].sort((a, b) =>
             String(a.start_time || "").localeCompare(String(b.start_time || ""))
           );
+          timeslotsCacheRef.current[cacheKey] = sorted;
           setDetailTimeslots(sorted);
         })
         .catch(() => {
@@ -118,7 +162,13 @@ export default function Cleaning() {
         });
     };
 
-    loadDetailSlots(false);
+    if (hasCached) {
+      setDetailTimeslots(timeslotsCacheRef.current[cacheKey]);
+      setLoadingDetailSlots(false);
+      loadDetailSlots(true);
+    } else {
+      loadDetailSlots(false);
+    }
 
     // Đồng bộ ngay khi Admin sửa/khóa/xóa khung giờ hoặc User đặt/hủy/đổi lịch
     const unsubSync = onSyncEvent((event) => {
