@@ -95,9 +95,16 @@ class PitchCleaningViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
-        # 2. Nếu đã có cùng status và ca đá hôm nay
+        # 2. Nếu đã có cùng status, cùng loại (khẩn cấp vs sau ca đá) và cùng ca đá hôm nay thì cập nhật
         status_existing = existing.filter(status=new_status)
         if match_time:
+            incoming_text = str(data.get('status_text') or '').lower()
+            is_incoming_urgent = 'khẩn cấp' in incoming_text or 'gấp' in incoming_text
+            if new_status == 'clean':
+                if is_incoming_urgent:
+                    status_existing = status_existing.filter(status_text__icontains='khẩn cấp')
+                else:
+                    status_existing = status_existing.exclude(status_text__icontains='khẩn cấp')
             match_existing = status_existing.filter(cleaned_match_time=match_time).first()
             if match_existing:
                 serializer = self.get_serializer(match_existing, data=data, partial=True)

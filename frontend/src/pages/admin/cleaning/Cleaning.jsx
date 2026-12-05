@@ -326,6 +326,7 @@ export default function Cleaning() {
           const cleanLogs = fieldLogs.filter((l) => l.status === "clean");
           const cleanedSessions = [];
           const cleanedTimes = [];
+          const seenCleanKeys = new Set();
 
           cleanLogs.forEach((log) => {
             let slotTime = log.cleaned_match_time || "";
@@ -335,8 +336,7 @@ export default function Cleaning() {
             }
             if (!slotTime && log.start_time) slotTime = log.start_time;
 
-            if (slotTime && !cleanedTimes.includes(slotTime)) {
-              cleanedTimes.push(slotTime);
+            if (slotTime) {
               const completedTimeStr = log.end_time || log.start_time || (log.created_at ? new Date(log.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "Hôm nay");
               const slotStartMatch = String(slotTime).match(/(\d{1,2}):(\d{2})/);
               const doneTimeMatch = String(completedTimeStr).match(/(\d{1,2}):(\d{2})/);
@@ -352,23 +352,28 @@ export default function Cleaning() {
                 (log.notes && (log.notes.toLowerCase().includes("khẩn cấp") || log.notes.toLowerCase().includes("gấp"))) ||
                 log.type === "urgent"
               );
-              const rawReporter = log.cleaner_name || "";
-              const displayReporter =
-                isUrgent && (!rawReporter || rawReporter === "Nhân viên vệ sinh" || rawReporter === "Nhân viên dọn dẹp")
-                  ? "Quản lý đặt sân"
-                  : rawReporter || "Quản lý đặt sân";
-              cleanedSessions.push({
-                id: log.id || `cl_${Date.now()}`,
-                time: slotTime,
-                name: log.cleaned_match_customer || "Khách đặt sân",
-                phone: "",
-                date: todayFormatted,
-                rawDate: todayStr,
-                completedAt: completedTimeStr,
-                type: isUrgent ? "urgent" : "match",
-                reportedBy: isUrgent ? displayReporter : "",
-                reason: log.notes || log.status_text || "Đã hoàn tất dọn dẹp",
-              });
+              const dedupeKey = `${slotTime}__${isUrgent ? "urgent" : "match"}`;
+              if (!seenCleanKeys.has(dedupeKey)) {
+                seenCleanKeys.add(dedupeKey);
+                if (!cleanedTimes.includes(slotTime)) cleanedTimes.push(slotTime);
+                const rawReporter = log.cleaner_name || "";
+                const displayReporter =
+                  isUrgent && (!rawReporter || rawReporter === "Nhân viên vệ sinh" || rawReporter === "Nhân viên dọn dẹp")
+                    ? "Quản lý đặt sân"
+                    : rawReporter || "Quản lý đặt sân";
+                cleanedSessions.push({
+                  id: log.id || `cl_${Date.now()}`,
+                  time: slotTime,
+                  name: log.cleaned_match_customer || "Khách đặt sân",
+                  phone: "",
+                  date: todayFormatted,
+                  rawDate: todayStr,
+                  completedAt: completedTimeStr,
+                  type: isUrgent ? "urgent" : "match",
+                  reportedBy: isUrgent ? displayReporter : "",
+                  reason: log.notes || log.status_text || "Đã hoàn tất dọn dẹp",
+                });
+              }
             }
           });
 
@@ -2112,6 +2117,25 @@ export default function Cleaning() {
                         <span className="material-symbols-outlined">sports_soccer</span>
                         <span>
                           Trạng thái sân: <strong>{detailField.is_available !== false ? "Đang hoạt động" : "Đang bảo trì"}</strong>
+                        </span>
+                      </div>
+                      <div className="cleaning-meta-item">
+                        <span className="material-symbols-outlined">fact_check</span>
+                        <span>
+                          Đã dọn hôm nay:{" "}
+                          <strong style={{ color: "#15803d" }}>{detailCleanedSessions.length} ca</strong>
+                          {" • "}
+                          Cần dọn:{" "}
+                          <strong
+                            style={{
+                              color:
+                                (slotsToRender.filter((s) => s.state === "needs_clean").length || (isFieldNeedClean ? 1 : 0)) > 0
+                                  ? "#dc2626"
+                                  : "#475569",
+                            }}
+                          >
+                            {slotsToRender.filter((s) => s.state === "needs_clean").length || (isFieldNeedClean ? 1 : 0)} ca
+                          </strong>
                         </span>
                       </div>
                     </div>
