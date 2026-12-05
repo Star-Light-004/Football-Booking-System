@@ -28,6 +28,7 @@ import {
   deleteTournamentRequest,
 } from "../../../api/tournamentsApi";
 import { getFields } from "../../../api/fieldsApi";
+import { hasPermission } from "../../../utils/permissionUtils";
 import { getServices } from "../../../api/servicesApi";
 import { getUsers } from "../../../api/usersApi";
 import { getFullImageUrl } from "../../../config";
@@ -895,10 +896,12 @@ const Tournaments = () => {
                 <span className="material-symbols-outlined">download</span>
                 Xuất CSV
               </button>
-              <button className="btn-add-tour" onClick={handleOpenCreate}>
-                <span className="material-symbols-outlined">add</span>
-                Thêm giải đấu
-              </button>
+              {hasPermission("bookings_create") && (
+                <button className="btn-add-tour" onClick={handleOpenCreate}>
+                  <span className="material-symbols-outlined">add</span>
+                  Thêm giải đấu
+                </button>
+              )}
             </div>
           </div>
 
@@ -1175,22 +1178,26 @@ const Tournaments = () => {
                               >
                                 <span className="material-symbols-outlined">visibility</span>
                               </button>
-                              <button
-                                type="button"
-                                className="btn-tour-icon btn-edit"
-                                onClick={() => handleOpenEdit(req)}
-                                title="Chỉnh sửa thông tin"
-                              >
-                                <span className="material-symbols-outlined">edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-tour-icon btn-delete"
-                                onClick={() => setSelectedDelete(req)}
-                                title="Xóa giải đấu"
-                              >
-                                <span className="material-symbols-outlined">delete</span>
-                              </button>
+                              {hasPermission("bookings_edit") && (
+                                <button
+                                  type="button"
+                                  className="btn-tour-icon btn-edit"
+                                  onClick={() => handleOpenEdit(req)}
+                                  title="Chỉnh sửa thông tin"
+                                >
+                                  <span className="material-symbols-outlined">edit</span>
+                                </button>
+                              )}
+                              {hasPermission("bookings_cancel") && (
+                                <button
+                                  type="button"
+                                  className="btn-tour-icon btn-delete"
+                                  onClick={() => setSelectedDelete(req)}
+                                  title="Xóa giải đấu"
+                                >
+                                  <span className="material-symbols-outlined">delete</span>
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -1963,18 +1970,20 @@ const Tournaments = () => {
                 </div>
 
                 <div className="modal-footer">
-                  <button
-                    type="button"
-                    className="btn-modal-action btn-delete-alt"
-                    onClick={() => {
-                      const toDel = selectedView;
-                      setSelectedView(null);
-                      setSelectedDelete(toDel);
-                    }}
-                  >
-                    <span className="material-symbols-outlined">delete</span>
-                    Xóa yêu cầu
-                  </button>
+                  {hasPermission("bookings_cancel") ? (
+                    <button
+                      type="button"
+                      className="btn-modal-action btn-delete-alt"
+                      onClick={() => {
+                        const toDel = selectedView;
+                        setSelectedView(null);
+                        setSelectedDelete(toDel);
+                      }}
+                    >
+                      <span className="material-symbols-outlined">delete</span>
+                      Xóa yêu cầu
+                    </button>
+                  ) : <div />}
                   <div style={{ display: "flex", gap: "0.6rem" }}>
                     <button
                       type="button"
@@ -1983,18 +1992,20 @@ const Tournaments = () => {
                     >
                       Đóng
                     </button>
-                    <button
-                      type="button"
-                      className="btn-confirm"
-                      onClick={() => {
-                        const toEdit = selectedView;
-                        setSelectedView(null);
-                        handleOpenEdit(toEdit);
-                      }}
-                    >
-                      <span className="material-symbols-outlined">edit</span>
-                      Chỉnh Sửa Yêu Cầu
-                    </button>
+                    {hasPermission("bookings_edit") && (
+                      <button
+                        type="button"
+                        className="btn-confirm"
+                        onClick={() => {
+                          const toEdit = selectedView;
+                          setSelectedView(null);
+                          handleOpenEdit(toEdit);
+                        }}
+                      >
+                        <span className="material-symbols-outlined">edit</span>
+                        Chỉnh Sửa Yêu Cầu
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

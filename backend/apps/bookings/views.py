@@ -1161,9 +1161,13 @@ def update_tournament_request(request, pk):
         if request.method == 'GET':
             return Response(TournamentRequestsSerializer(req).data)
 
-        _, err = _require_internal_staff(request)
+        caller, err = _require_internal_staff(request)
         if err:
             return err
+        if caller.role != 'admin':
+            from apps.users.permissions import check_role_has_permission
+            if not check_role_has_permission(caller.role, 'bookings_edit'):
+                return Response({"error": "Tài khoản không có quyền chỉnh sửa yêu cầu giải đấu."}, status=403)
 
         data = request.data
         if "status" in data:
@@ -1279,9 +1283,13 @@ def cancel_tournament_request(request, pk):
 @api_view(['DELETE', 'POST'])
 def delete_tournament_request(request, pk):
     try:
-        _, err = _require_internal_staff(request)
+        caller, err = _require_internal_staff(request)
         if err:
             return err
+        if caller.role != 'admin':
+            from apps.users.permissions import check_role_has_permission
+            if not check_role_has_permission(caller.role, 'bookings_cancel'):
+                return Response({"error": "Tài khoản không có quyền xóa yêu cầu giải đấu."}, status=403)
 
         req = TournamentRequests.objects.filter(id=pk).first()
         if not req:

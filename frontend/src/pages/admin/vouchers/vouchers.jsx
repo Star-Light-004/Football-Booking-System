@@ -777,10 +777,15 @@ export default function AdminVouchers() {
                       <td>
                         <div
                           className={`v-switch-control ${v.is_active ? "active" : "inactive"}`}
-                          onClick={() => handleToggleStatus(v)}
+                          onClick={() => hasPermission("vouchers_edit") && handleToggleStatus(v)}
                           role="button"
-                          tabIndex={0}
-                          title={v.is_active ? "Nhấn để chuyển sang Tạm ngưng" : "Nhấn để chuyển sang Hoạt động"}
+                          tabIndex={hasPermission("vouchers_edit") ? 0 : -1}
+                          style={!hasPermission("vouchers_edit") ? { cursor: "default", opacity: 0.7 } : undefined}
+                          title={
+                            hasPermission("vouchers_edit")
+                              ? (v.is_active ? "Nhấn để chuyển sang Tạm ngưng" : "Nhấn để chuyển sang Hoạt động")
+                              : "Chỉ có quyền xem"
+                          }
                         >
                           <div className="v-switch-track">
                             <div className="v-switch-thumb" />

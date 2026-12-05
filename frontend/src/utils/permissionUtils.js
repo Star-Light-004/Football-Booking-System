@@ -45,7 +45,6 @@ export const DEFAULT_PERMISSIONS = {
   cleaner: [
     'dashboard_view',
     'cleaning_manage',
-    'maintenance_manage',
   ],
   service_staff: [
     'dashboard_view',
