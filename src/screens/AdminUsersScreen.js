@@ -45,7 +45,10 @@ const ROLE_OPTIONS = [
 ];
 
 export default function AdminUsersScreen({ navigation }) {
-    const { user: currentUser } = React.useContext(AuthContext);
+    const { user: currentUser, can } = React.useContext(AuthContext);
+    const canCreateUser = can('users_create');
+    const canEditUser = can('users_edit');
+    const canDeleteUser = can('users_delete');
     // Main Sub-tabs: 'customers' | 'staff' | 'guests'
     const [mainTab, setMainTab] = useState('customers');
 
@@ -506,35 +509,41 @@ export default function AdminUsersScreen({ navigation }) {
                         </TouchableOpacity>
                     ) : null}
 
-                    <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditAccountModal(item)} activeOpacity={0.8}>
-                        <Ionicons name="create-outline" size={14} color="#0284c7" />
-                        <Text style={[styles.roleAssignText, { color: '#0284c7' }]}>Sửa</Text>
-                    </TouchableOpacity>
+                    {canEditUser && (
+                        <>
+                            <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditAccountModal(item)} activeOpacity={0.8}>
+                                <Ionicons name="create-outline" size={14} color="#0284c7" />
+                                <Text style={[styles.roleAssignText, { color: '#0284c7' }]}>Sửa</Text>
+                            </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditRole(item)} activeOpacity={0.8}>
-                        <Ionicons name="key" size={14} color="#006b2c" />
-                        <Text style={styles.roleAssignText}>Đổi Role</Text>
-                    </TouchableOpacity>
+                            <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditRole(item)} activeOpacity={0.8}>
+                                <Ionicons name="key" size={14} color="#006b2c" />
+                                <Text style={styles.roleAssignText}>Đổi Role</Text>
+                            </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={[styles.toggleStatusBtn, isActive ? styles.btnBlock : styles.btnActive]}
-                        onPress={() => handleToggleStatus(item)}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name={isActive ? "lock-closed" : "lock-open"} size={14} color={isActive ? "#b91c1c" : "#15803d"} />
-                        <Text style={[styles.toggleStatusText, { color: isActive ? '#b91c1c' : '#15803d' }]}>
-                            {isActive ? 'Khóa' : 'Mở'}
-                        </Text>
-                    </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.toggleStatusBtn, isActive ? styles.btnBlock : styles.btnActive]}
+                                onPress={() => handleToggleStatus(item)}
+                                activeOpacity={0.8}
+                            >
+                                <Ionicons name={isActive ? "lock-closed" : "lock-open"} size={14} color={isActive ? "#b91c1c" : "#15803d"} />
+                                <Text style={[styles.toggleStatusText, { color: isActive ? '#b91c1c' : '#15803d' }]}>
+                                    {isActive ? 'Khóa' : 'Mở'}
+                                </Text>
+                            </TouchableOpacity>
+                        </>
+                    )}
 
-                    <TouchableOpacity
-                        style={[styles.toggleStatusBtn, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}
-                        onPress={() => handleDeleteUser(item)}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="trash-outline" size={14} color="#b91c1c" />
-                        <Text style={[styles.toggleStatusText, { color: '#b91c1c' }]}>Xóa</Text>
-                    </TouchableOpacity>
+                    {canDeleteUser && (
+                        <TouchableOpacity
+                            style={[styles.toggleStatusBtn, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}
+                            onPress={() => handleDeleteUser(item)}
+                            activeOpacity={0.8}
+                        >
+                            <Ionicons name="trash-outline" size={14} color="#b91c1c" />
+                            <Text style={[styles.toggleStatusText, { color: '#b91c1c' }]}>Xóa</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
         );
@@ -561,39 +570,41 @@ export default function AdminUsersScreen({ navigation }) {
                 </View>
 
                 {/* Action Button */}
-                {mainTab === 'guests' ? (
-                    <TouchableOpacity
-                        style={{
-                            backgroundColor: '#006b2c',
-                            paddingHorizontal: 12,
-                            paddingVertical: 7,
-                            borderRadius: 8,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 4
-                        }}
-                        onPress={() => setGuestModalVisible(true)}
-                    >
-                        <Ionicons name="person-add" size={15} color="#ffffff" />
-                        <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm khách</Text>
-                    </TouchableOpacity>
-                ) : (
-                    <TouchableOpacity
-                        style={{
-                            backgroundColor: '#006b2c',
-                            paddingHorizontal: 12,
-                            paddingVertical: 7,
-                            borderRadius: 8,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 4
-                        }}
-                        onPress={openCreateAccountModal}
-                    >
-                        <Ionicons name="person-add" size={15} color="#ffffff" />
-                        <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm tài khoản</Text>
-                    </TouchableOpacity>
-                )}
+                {canCreateUser ? (
+                    mainTab === 'guests' ? (
+                        <TouchableOpacity
+                            style={{
+                                backgroundColor: '#006b2c',
+                                paddingHorizontal: 12,
+                                paddingVertical: 7,
+                                borderRadius: 8,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4
+                            }}
+                            onPress={() => setGuestModalVisible(true)}
+                        >
+                            <Ionicons name="person-add" size={15} color="#ffffff" />
+                            <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm khách</Text>
+                        </TouchableOpacity>
+                    ) : (
+                        <TouchableOpacity
+                            style={{
+                                backgroundColor: '#006b2c',
+                                paddingHorizontal: 12,
+                                paddingVertical: 7,
+                                borderRadius: 8,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4
+                            }}
+                            onPress={openCreateAccountModal}
+                        >
+                            <Ionicons name="person-add" size={15} color="#ffffff" />
+                            <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm tài khoản</Text>
+                        </TouchableOpacity>
+                    )
+                ) : null}
             </View>
 
             {/* Sub-menu Tabs: Người dùng | Hệ thống | Khách vãng lai */}

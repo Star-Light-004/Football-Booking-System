@@ -16,6 +16,7 @@ import { getStaffBookingsApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import apiCache from '../utils/apiCache';
+import { ROLE_ALLOWED_SCREENS } from '../utils/rbac';
 
 export default function StaffOperationsScreen({ navigation }) {
     const { user, logout } = useContext(AuthContext);
@@ -40,16 +41,7 @@ export default function StaffOperationsScreen({ navigation }) {
         maintenance: 'Nhân Viên Kỹ Thuật',
     };
 
-    const ROLE_ALLOWED_SCREENS = {
-        admin: ['StaffBookings', 'AdminTimeslots', 'AdminTournaments', 'AdminFields', 'Cleaning', 'Maintenance', 'AdminRevenue', 'AdminServices', 'AdminVouchers', 'AdminUsers', 'SystemSettings', 'AuditLogs', 'ProfileTab'],
-        field_owner: ['AdminRevenue', 'AdminFields', 'StaffBookings', 'AdminTournaments', 'AdminVouchers', 'AdminTimeslots', 'AdminServices', 'Cleaning', 'Maintenance', 'AdminUsers', 'SystemSettings', 'AuditLogs', 'ProfileTab'],
-        field_manager: ['StaffBookings', 'AdminTimeslots', 'AdminTournaments', 'AdminFields', 'Cleaning', 'Maintenance', 'AdminServices', 'AdminUsers', 'ProfileTab'],
-        receptionist: ['StaffBookings', 'Cleaning', 'AdminServices', 'AdminTournaments', 'ProfileTab'],
-        cashier: ['StaffBookings', 'AdminRevenue', 'AdminServices', 'ProfileTab'],
-        service_staff: ['AdminServices', 'StaffBookings', 'ProfileTab'],
-        cleaner: ['Cleaning', 'Maintenance', 'StaffBookings', 'ProfileTab'],
-        maintenance: ['Maintenance', 'AdminFields', 'Cleaning', 'ProfileTab'],
-    };
+    // ROLE_ALLOWED_SCREENS được đồng bộ tập trung từ ../utils/rbac
 
     const loadData = async () => {
         try {

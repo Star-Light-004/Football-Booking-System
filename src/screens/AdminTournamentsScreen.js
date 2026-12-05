@@ -27,6 +27,7 @@ import { getFieldsApi } from '../api/fieldsApi';
 import { getUsersApi } from '../api/usersApi';
 import AppConfirmDialog from '../components/AppConfirmDialog';
 import useFocusPolling from '../hooks/useFocusPolling';
+import { AuthContext } from '../context/AuthContext';
 
 const STATUS_MAP = {
     Pending: { label: 'Chờ xử lý', color: '#b45309', bg: '#fef3c7', border: '#fde68a' },
@@ -194,6 +195,10 @@ const getUpcomingMonday = () => {
 };
 
 export default function AdminTournamentsScreen({ navigation }) {
+    const { can } = React.useContext(AuthContext);
+    const canCreateTour = can('bookings_create');
+    const canEditTour = can('bookings_edit');
+    const canCancelTour = can('bookings_cancel');
     const [requests, setRequests] = useState([]);
     const [fieldsList, setFieldsList] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1060,57 +1065,63 @@ export default function AdminTournamentsScreen({ navigation }) {
                     </TouchableOpacity>
 
                     {/* Edit Button */}
-                    <TouchableOpacity
-                        style={styles.actionIconBtn}
-                        onPress={() => handleOpenEdit(item)}
-                        title="Chỉnh sửa"
-                    >
-                        <Ionicons name="create-outline" size={16} color="#006b2c" />
-                        <Text style={[styles.actionBtnText, { color: '#006b2c' }]}>Sửa</Text>
-                    </TouchableOpacity>
+                    {canEditTour && (
+                        <>
+                            <TouchableOpacity
+                                style={styles.actionIconBtn}
+                                onPress={() => handleOpenEdit(item)}
+                                title="Chỉnh sửa"
+                            >
+                                <Ionicons name="create-outline" size={16} color="#006b2c" />
+                                <Text style={[styles.actionBtnText, { color: '#006b2c' }]}>Sửa</Text>
+                            </TouchableOpacity>
 
-                    {/* Quick Status Action Buttons */}
-                    {(isPending || isContacted) && (
-                        <TouchableOpacity
-                            style={styles.approveBtn}
-                            onPress={() => handleUpdateStatus(item.id, 'Approved')}
-                            activeOpacity={0.85}
-                        >
-                            <Ionicons name="checkmark-done" size={14} color="#ffffff" />
-                            <Text style={styles.approveBtnText}>DUYỆT SÂN</Text>
-                        </TouchableOpacity>
-                    )}
+                            {/* Quick Status Action Buttons */}
+                            {(isPending || isContacted) && (
+                                <TouchableOpacity
+                                    style={styles.approveBtn}
+                                    onPress={() => handleUpdateStatus(item.id, 'Approved')}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="checkmark-done" size={14} color="#ffffff" />
+                                    <Text style={styles.approveBtnText}>DUYỆT SÂN</Text>
+                                </TouchableOpacity>
+                            )}
 
-                    {isPending && (
-                        <TouchableOpacity
-                            style={styles.contactActionBtn}
-                            onPress={() => handleUpdateStatus(item.id, 'Contacted')}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="chatbubble-ellipses-outline" size={14} color="#1d4ed8" />
-                            <Text style={styles.contactActionText}>Đã liên hệ</Text>
-                        </TouchableOpacity>
-                    )}
+                            {isPending && (
+                                <TouchableOpacity
+                                    style={styles.contactActionBtn}
+                                    onPress={() => handleUpdateStatus(item.id, 'Contacted')}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons name="chatbubble-ellipses-outline" size={14} color="#1d4ed8" />
+                                    <Text style={styles.contactActionText}>Đã liên hệ</Text>
+                                </TouchableOpacity>
+                            )}
 
-                    {!isApproved && item.status !== 'Rejected' && item.status !== 'Cancelled' && (
-                        <TouchableOpacity
-                            style={styles.rejectBtn}
-                            onPress={() => handleUpdateStatus(item.id, 'Rejected')}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="close" size={14} color="#b91c1c" />
-                            <Text style={styles.rejectBtnText}>Từ chối</Text>
-                        </TouchableOpacity>
+                            {!isApproved && item.status !== 'Rejected' && item.status !== 'Cancelled' && (
+                                <TouchableOpacity
+                                    style={styles.rejectBtn}
+                                    onPress={() => handleUpdateStatus(item.id, 'Rejected')}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons name="close" size={14} color="#b91c1c" />
+                                    <Text style={styles.rejectBtnText}>Từ chối</Text>
+                                </TouchableOpacity>
+                            )}
+                        </>
                     )}
 
                     {/* Delete Button */}
-                    <TouchableOpacity
-                        style={styles.deleteBtn}
-                        onPress={() => handleDeleteRequest(item)}
-                        title="Xóa hồ sơ"
-                    >
-                        <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                    </TouchableOpacity>
+                    {canCancelTour && (
+                        <TouchableOpacity
+                            style={styles.deleteBtn}
+                            onPress={() => handleDeleteRequest(item)}
+                            title="Xóa hồ sơ"
+                        >
+                            <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
         );
@@ -1139,14 +1150,16 @@ export default function AdminTournamentsScreen({ navigation }) {
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <TouchableOpacity
-                        style={styles.addBtn}
-                        onPress={() => setCreateModalVisible(true)}
-                        activeOpacity={0.85}
-                    >
-                        <Ionicons name="add" size={16} color="#ffffff" />
-                        <Text style={styles.addBtnText}>Đặt giải mới</Text>
-                    </TouchableOpacity>
+                    {canCreateTour && (
+                        <TouchableOpacity
+                            style={styles.addBtn}
+                            onPress={() => setCreateModalVisible(true)}
+                            activeOpacity={0.85}
+                        >
+                            <Ionicons name="add" size={16} color="#ffffff" />
+                            <Text style={styles.addBtnText}>Đặt giải mới</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
 

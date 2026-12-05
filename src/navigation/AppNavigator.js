@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
+import { canRoleAccessScreen } from '../utils/rbac';
 
 // Auth Screen (Management & Staff Portal)
 import LoginScreen from '../screens/LoginScreen';
@@ -31,6 +32,30 @@ import BookingDetailScreen from '../screens/BookingDetailScreen';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+const getStaffTabBarStyle = () => ({
+    height: Platform.OS === 'ios' ? 86 : 70,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+    paddingTop: 6,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+});
+
+const STAFF_TAB_LABEL_STYLE = {
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 15,
+    marginTop: 2,
+};
+
+const STAFF_TAB_ITEM_STYLE = {
+    paddingVertical: 2,
+};
+
 function MainTabs() {
     const { user } = useContext(AuthContext);
     const role = String(user?.role || 'admin').toLowerCase();
@@ -43,19 +68,12 @@ function MainTabs() {
                     headerShown: false,
                     tabBarActiveTintColor: '#006b2c',
                     tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: {
-                        height: Platform.OS === 'ios' ? 84 : 64,
-                        paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-                        paddingTop: 8,
-                        backgroundColor: '#ffffff',
-                        borderTopWidth: 1,
-                        borderTopColor: '#e2e8f0',
-                    },
-                    tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+                    tabBarStyle: getStaffTabBarStyle(),
+                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
+                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
                     tabBarIcon: ({ color, focused }) => {
                         let iconName = 'sparkles-outline';
                         if (route.name === 'CleaningTab') iconName = focused ? 'sparkles' : 'sparkles-outline';
-                        else if (route.name === 'MaintenanceTab') iconName = focused ? 'construct' : 'construct-outline';
                         else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
                         return <Ionicons name={iconName} size={22} color={color} />;
                     },
@@ -65,11 +83,6 @@ function MainTabs() {
                     name="CleaningTab"
                     component={CleaningScreen}
                     options={{ tabBarLabel: 'Vệ sinh sân' }}
-                />
-                <Tab.Screen
-                    name="MaintenanceTab"
-                    component={MaintenanceScreen}
-                    options={{ tabBarLabel: 'Báo hỏng' }}
                 />
                 <Tab.Screen
                     name="ProfileTab"
@@ -88,19 +101,13 @@ function MainTabs() {
                     headerShown: false,
                     tabBarActiveTintColor: '#b91c1c',
                     tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: {
-                        height: Platform.OS === 'ios' ? 84 : 64,
-                        paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-                        paddingTop: 8,
-                        backgroundColor: '#ffffff',
-                        borderTopWidth: 1,
-                        borderTopColor: '#e2e8f0',
-                    },
-                    tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+                    tabBarStyle: getStaffTabBarStyle(),
+                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
+                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
                     tabBarIcon: ({ color, focused }) => {
                         let iconName = 'construct-outline';
                         if (route.name === 'MaintenanceTab') iconName = focused ? 'construct' : 'construct-outline';
-                        else if (route.name === 'CleaningTab') iconName = focused ? 'sparkles' : 'sparkles-outline';
+                        else if (route.name === 'AdminFieldsTab') iconName = focused ? 'football' : 'football-outline';
                         else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
                         return <Ionicons name={iconName} size={22} color={color} />;
                     },
@@ -112,9 +119,9 @@ function MainTabs() {
                     options={{ tabBarLabel: 'Bảo trì sự cố' }}
                 />
                 <Tab.Screen
-                    name="CleaningTab"
-                    component={CleaningScreen}
-                    options={{ tabBarLabel: 'Vệ sinh' }}
+                    name="AdminFieldsTab"
+                    component={AdminFieldsScreen}
+                    options={{ tabBarLabel: 'Sân bóng' }}
                 />
                 <Tab.Screen
                     name="ProfileTab"
@@ -133,15 +140,9 @@ function MainTabs() {
                     headerShown: false,
                     tabBarActiveTintColor: '#c2410c',
                     tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: {
-                        height: Platform.OS === 'ios' ? 84 : 64,
-                        paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-                        paddingTop: 8,
-                        backgroundColor: '#ffffff',
-                        borderTopWidth: 1,
-                        borderTopColor: '#e2e8f0',
-                    },
-                    tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+                    tabBarStyle: getStaffTabBarStyle(),
+                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
+                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
                     tabBarIcon: ({ color, focused }) => {
                         let iconName = 'cube-outline';
                         if (route.name === 'ServicesTab') iconName = focused ? 'cube' : 'cube-outline';
@@ -178,22 +179,9 @@ function MainTabs() {
                     headerShown: false,
                     tabBarActiveTintColor: '#006b2c',
                     tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: {
-                        height: Platform.OS === 'ios' ? 84 : 64,
-                        paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-                        paddingTop: 8,
-                        backgroundColor: '#ffffff',
-                        borderTopWidth: 1,
-                        borderTopColor: '#e2e8f0',
-                        elevation: 10,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.05,
-                        shadowRadius: 8,
-                    },
-                    tabBarLabelStyle: {
-                        fontSize: 11,
-                        fontWeight: '700',
-                    },
+                    tabBarStyle: getStaffTabBarStyle(),
+                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
+                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
                     tabBarIcon: ({ color, focused, size }) => {
                         let iconName;
                         if (route.name === 'StaffBookingsTab') {
@@ -274,50 +262,68 @@ export default function AppNavigator() {
         );
     }
 
+    const role = String(user?.role || '').toLowerCase();
+
     return (
         <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#f8fafc' } }}>
             {!user ? (
                 // Luồng Đăng nhập Quản Trị & Nhân Sự
                 <Stack.Screen name="Login" component={LoginScreen} />
             ) : (
-                // Phân hệ Quản Trị & Vận Hành sau khi đăng nhập thành công
+                // Phân hệ Quản Trị & Vận Hành được phân quyền chặt theo Role (RBAC)
                 <>
                     <Stack.Screen name="Main" component={MainTabs} />
 
-                    {/* Màn hình Quản trị viên & Nhân sự */}
-                    <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
-                    <Stack.Screen name="StaffBookings" component={StaffBookingsScreen} />
-                    <Stack.Screen name="AdminFields" component={AdminFieldsScreen} />
-                    <Stack.Screen name="AdminTimeslots" component={AdminTimeslotsScreen} />
-                    <Stack.Screen name="AdminServices" component={AdminServicesScreen} />
-                    <Stack.Screen name="AdminVouchers" component={AdminVouchersScreen} />
-                    <Stack.Screen name="AdminRevenue" component={AdminRevenueScreen} />
-                    <Stack.Screen name="AdminTournaments" component={AdminTournamentsScreen} />
-                    <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
-                    <Stack.Screen name="SystemSettings" component={SystemSettingsScreen} />
-                    <Stack.Screen name="AuditLogs" component={AuditLogsScreen} />
-                    <Stack.Screen name="StaffOperations" component={StaffOperationsScreen} />
-                    <Stack.Screen name="Cleaning" component={CleaningScreen} />
-                    <Stack.Screen name="Maintenance" component={MaintenanceScreen} />
-                    <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
+                    {canRoleAccessScreen(role, 'AdminDashboard') && (
+                        <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'StaffBookings') && (
+                        <Stack.Screen name="StaffBookings" component={StaffBookingsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminFields') && (
+                        <Stack.Screen name="AdminFields" component={AdminFieldsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminTimeslots') && (
+                        <Stack.Screen name="AdminTimeslots" component={AdminTimeslotsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminServices') && (
+                        <Stack.Screen name="AdminServices" component={AdminServicesScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminVouchers') && (
+                        <Stack.Screen name="AdminVouchers" component={AdminVouchersScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminRevenue') && (
+                        <Stack.Screen name="AdminRevenue" component={AdminRevenueScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminTournaments') && (
+                        <Stack.Screen name="AdminTournaments" component={AdminTournamentsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AdminUsers') && (
+                        <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'SystemSettings') && (
+                        <Stack.Screen name="SystemSettings" component={SystemSettingsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'AuditLogs') && (
+                        <Stack.Screen name="AuditLogs" component={AuditLogsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'StaffOperations') && (
+                        <Stack.Screen name="StaffOperations" component={StaffOperationsScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'Cleaning') && (
+                        <Stack.Screen name="Cleaning" component={CleaningScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'Maintenance') && (
+                        <Stack.Screen name="Maintenance" component={MaintenanceScreen} />
+                    )}
+                    {canRoleAccessScreen(role, 'BookingDetail') && (
+                        <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
+                    )}
                     <Stack.Screen name="Profile" component={ProfileScreen} />
                     <Stack.Screen name="ProfileTab" component={ProfileScreen} />
-                    <Stack.Screen name="OperationsTab" component={StaffOperationsScreen} />
-
-                    {/* Safe Aliases */}
-                    <Stack.Screen name="Home" component={AdminDashboardScreen} />
-                    <Stack.Screen name="HomeTab" component={AdminDashboardScreen} />
-                    <Stack.Screen name="Fields" component={AdminFieldsScreen} />
-                    <Stack.Screen name="FieldsTab" component={AdminFieldsScreen} />
-                    <Stack.Screen name="Bookings" component={StaffBookingsScreen} />
-                    <Stack.Screen name="BookingsTab" component={StaffBookingsScreen} />
-                    <Stack.Screen name="FieldDetail" component={AdminFieldsScreen} />
-                    <Stack.Screen name="Booking" component={StaffBookingsScreen} />
-                    <Stack.Screen name="Payment" component={AdminRevenueScreen} />
-                    <Stack.Screen name="Lookup" component={StaffBookingsScreen} />
-                    <Stack.Screen name="LookupTab" component={StaffBookingsScreen} />
-                    <Stack.Screen name="TournamentRequest" component={AdminTournamentsScreen} />
-                    <Stack.Screen name="Contact" component={StaffOperationsScreen} />
+                    {canRoleAccessScreen(role, 'OperationsTab') && (
+                        <Stack.Screen name="OperationsTab" component={StaffOperationsScreen} />
+                    )}
                 </>
             )}
         </Stack.Navigator>

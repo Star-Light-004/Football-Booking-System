@@ -55,9 +55,12 @@ const PRESET_TIME_SLOTS = [
 ];
 
 export default function StaffBookingsScreen({ route, navigation }) {
-    const { user } = useContext(AuthContext);
+    const { user, can } = useContext(AuthContext);
     const userRole = String(user?.role || 'admin').toLowerCase();
     const isAdmin = ['admin', 'field_owner', 'field_manager'].includes(userRole);
+    const canCreateBooking = can('bookings_create');
+    const canEditBooking = can('bookings_edit');
+    const canCancelBooking = can('bookings_cancel');
 
     const [bookings, setBookings] = useState([]);
     const [fields, setFields] = useState([]);
@@ -1582,24 +1585,28 @@ export default function StaffBookingsScreen({ route, navigation }) {
                         )}
 
                         {/* 4. Chỉnh sửa đơn */}
-                        <TouchableOpacity
-                            style={styles.actionIconBtnEdit}
-                            onPress={() => openEditBooking(item)}
-                            title="Chỉnh sửa đơn"
-                            activeOpacity={0.8}
-                        >
-                            <MaterialIcons name="edit" size={17} color="#475569" />
-                        </TouchableOpacity>
+                        {canEditBooking && (
+                            <TouchableOpacity
+                                style={styles.actionIconBtnEdit}
+                                onPress={() => openEditBooking(item)}
+                                title="Chỉnh sửa đơn"
+                                activeOpacity={0.8}
+                            >
+                                <MaterialIcons name="edit" size={17} color="#475569" />
+                            </TouchableOpacity>
+                        )}
 
                         {/* 5. Xóa đơn */}
-                        <TouchableOpacity
-                            style={styles.actionIconBtnDelete}
-                            onPress={() => handleDeleteBooking(bId)}
-                            title="Xóa đơn"
-                            activeOpacity={0.8}
-                        >
-                            <MaterialIcons name="delete" size={17} color="#dc2626" />
-                        </TouchableOpacity>
+                        {canCancelBooking && (
+                            <TouchableOpacity
+                                style={styles.actionIconBtnDelete}
+                                onPress={() => handleDeleteBooking(bId)}
+                                title="Xóa đơn"
+                                activeOpacity={0.8}
+                            >
+                                <MaterialIcons name="delete" size={17} color="#dc2626" />
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </View>
@@ -1664,15 +1671,14 @@ export default function StaffBookingsScreen({ route, navigation }) {
                 <View style={styles.webPageHeader}>
                     <View style={styles.headerTopRow}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                            <TouchableOpacity
-                                style={styles.headerBackBtnMini}
-                                onPress={() => {
-                                    if (navigation.canGoBack()) navigation.goBack();
-                                    else navigation.navigate('AdminDashboard');
-                                }}
-                            >
-                                <Ionicons name="arrow-back" size={18} color="#111827" />
-                            </TouchableOpacity>
+                            {navigation.canGoBack() && (
+                                <TouchableOpacity
+                                    style={styles.headerBackBtnMini}
+                                    onPress={() => navigation.goBack()}
+                                >
+                                    <Ionicons name="arrow-back" size={18} color="#111827" />
+                                </TouchableOpacity>
+                            )}
                             <Text style={styles.webEyebrowText}>
                                 VẬN HÀNH CƠ SỞ <Text style={{ color: '#94a3b8' }}>›</Text> QUẢN LÝ ĐẶT SÂN
                             </Text>
@@ -1692,17 +1698,19 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                 <Text style={styles.btnAddBookingMainText}>Quét QR</Text>
                             </TouchableOpacity>
 
-                            <TouchableOpacity
-                                style={styles.btnAddBookingMain}
-                                onPress={() => {
-                                    setNewField(fields[0]?.field_name || fields[0]?.name || '');
-                                    setAddModalVisible(true);
-                                }}
-                                activeOpacity={0.85}
-                            >
-                                <Ionicons name="add" size={16} color="#ffffff" />
-                                <Text style={styles.btnAddBookingMainText}>+ Thêm đơn</Text>
-                            </TouchableOpacity>
+                            {canCreateBooking && (
+                                <TouchableOpacity
+                                    style={styles.btnAddBookingMain}
+                                    onPress={() => {
+                                        setNewField(fields[0]?.field_name || fields[0]?.name || '');
+                                        setAddModalVisible(true);
+                                    }}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="add" size={16} color="#ffffff" />
+                                    <Text style={styles.btnAddBookingMainText}>+ Thêm đơn</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     </View>
 

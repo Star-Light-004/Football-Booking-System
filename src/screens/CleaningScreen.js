@@ -1546,16 +1546,15 @@ Sân sạch sẽ hiện tại: ${cleanCount}/${fields.length} sân`;
             {/* Top Bar */}
             <View style={styles.topBar}>
                 <View style={styles.topBarLeft}>
-                    <TouchableOpacity
-                        style={styles.iconCircleBtn}
-                        onPress={() => {
-                            if (navigation && navigation.canGoBack()) navigation.goBack();
-                            else if (navigation) navigation.navigate('AdminDashboard');
-                        }}
-                    >
-                        <Ionicons name="arrow-back" size={20} color="#111827" />
-                    </TouchableOpacity>
-                    <View style={{ marginLeft: 10 }}>
+                    {navigation && navigation.canGoBack() && (
+                        <TouchableOpacity
+                            style={styles.iconCircleBtn}
+                            onPress={() => navigation.goBack()}
+                        >
+                            <Ionicons name="arrow-back" size={20} color="#111827" />
+                        </TouchableOpacity>
+                    )}
+                    <View style={{ marginLeft: navigation && navigation.canGoBack() ? 10 : 0 }}>
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › VỆ SINH & DỌN DẸP SÂN</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản lý Vệ sinh Sân bãi</Text>

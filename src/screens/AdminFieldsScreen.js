@@ -22,8 +22,13 @@ import apiCache from '../utils/apiCache';
 import { MEDIA_URL } from '../config';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
+import { AuthContext } from '../context/AuthContext';
 
 export default function AdminFieldsScreen({ navigation }) {
+    const { can } = React.useContext(AuthContext);
+    const canCreateField = can('fields_create');
+    const canEditField = can('fields_edit');
+    const canDeleteField = can('fields_delete');
     const [fields, setFields] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -389,30 +394,36 @@ export default function AdminFieldsScreen({ navigation }) {
                             <Text style={styles.viewActionText}>Chi tiết</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={styles.editActionBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
-                            <Ionicons name="create-outline" size={14} color="#111827" />
-                            <Text style={styles.editActionText}>Sửa</Text>
-                        </TouchableOpacity>
+                        {canEditField && (
+                            <>
+                                <TouchableOpacity style={styles.editActionBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
+                                    <Ionicons name="create-outline" size={14} color="#111827" />
+                                    <Text style={styles.editActionText}>Sửa</Text>
+                                </TouchableOpacity>
 
-                        <TouchableOpacity
-                            style={[
-                                styles.maintActionBtn,
-                                isAvail
-                                    ? { backgroundColor: '#fff7ed', borderColor: '#fed7aa' }
-                                    : { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }
-                            ]}
-                            onPress={() => handleToggleMaintenance(item)}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name={isAvail ? "construct-outline" : "checkmark-circle"} size={14} color={isAvail ? "#ea580c" : "#059669"} />
-                            <Text style={[styles.maintActionText, { color: isAvail ? "#ea580c" : "#059669", fontWeight: '700' }]}>
-                                {isAvail ? 'Khóa bảo trì' : 'Mở hoạt động'}
-                            </Text>
-                        </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.maintActionBtn,
+                                        isAvail
+                                            ? { backgroundColor: '#fff7ed', borderColor: '#fed7aa' }
+                                            : { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }
+                                    ]}
+                                    onPress={() => handleToggleMaintenance(item)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons name={isAvail ? "construct-outline" : "checkmark-circle"} size={14} color={isAvail ? "#ea580c" : "#059669"} />
+                                    <Text style={[styles.maintActionText, { color: isAvail ? "#ea580c" : "#059669", fontWeight: '700' }]}>
+                                        {isAvail ? 'Khóa bảo trì' : 'Mở hoạt động'}
+                                    </Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
 
-                        <TouchableOpacity style={styles.deleteActionBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
-                            <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                        </TouchableOpacity>
+                        {canDeleteField && (
+                            <TouchableOpacity style={styles.deleteActionBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
+                                <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </View>
@@ -435,10 +446,12 @@ export default function AdminFieldsScreen({ navigation }) {
                     </View>
                 </View>
 
-                <TouchableOpacity style={styles.addBtn} onPress={openAddModal} activeOpacity={0.85}>
-                    <Ionicons name="add" size={16} color="#ffffff" />
-                    <Text style={styles.addBtnText}>+ Thêm sân</Text>
-                </TouchableOpacity>
+                {canCreateField && (
+                    <TouchableOpacity style={styles.addBtn} onPress={openAddModal} activeOpacity={0.85}>
+                        <Ionicons name="add" size={16} color="#ffffff" />
+                        <Text style={styles.addBtnText}>+ Thêm sân</Text>
+                    </TouchableOpacity>
+                )}
             </View>
 
             {/* Main responsive container */}
@@ -661,17 +674,19 @@ export default function AdminFieldsScreen({ navigation }) {
 
                         {/* Modal Footer: Action Buttons */}
                         <View style={styles.detailFooterRow}>
-                            <TouchableOpacity
-                                style={styles.detailEditBtn}
-                                onPress={() => {
-                                    const target = detailField;
-                                    setDetailVisible(false);
-                                    openEditModal(target);
-                                }}
-                            >
-                                <Ionicons name="create-outline" size={16} color="#006b2c" />
-                                <Text style={styles.detailEditBtnText}>Sửa sân</Text>
-                            </TouchableOpacity>
+                            {canEditField && (
+                                <TouchableOpacity
+                                    style={styles.detailEditBtn}
+                                    onPress={() => {
+                                        const target = detailField;
+                                        setDetailVisible(false);
+                                        openEditModal(target);
+                                    }}
+                                >
+                                    <Ionicons name="create-outline" size={16} color="#006b2c" />
+                                    <Text style={styles.detailEditBtnText}>Sửa sân</Text>
+                                </TouchableOpacity>
+                            )}
 
                             <TouchableOpacity
                                 style={styles.modalDoneBtn}

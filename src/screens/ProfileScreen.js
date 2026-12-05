@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AuthContext, ADMIN_ROLES, DEFAULT_ADMIN_USER } from '../context/AuthContext';
+import { AuthContext } from '../context/AuthContext';
+import { canRoleAccessScreen } from '../utils/rbac';
 
 export default function ProfileScreen({ navigation }) {
     const { user, logout } = useContext(AuthContext);
@@ -113,19 +114,15 @@ export default function ProfileScreen({ navigation }) {
             {/* Top Bar */}
             <View style={styles.topBar}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <TouchableOpacity
-                        style={styles.backCircleBtn}
-                        onPress={() => {
-                            if (navigation.canGoBack()) {
-                                navigation.goBack();
-                            } else {
-                                navigation.navigate('AdminDashboard');
-                            }
-                        }}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons name="arrow-back" size={20} color="#0f172a" />
-                    </TouchableOpacity>
+                    {navigation.canGoBack() && (
+                        <TouchableOpacity
+                            style={styles.backCircleBtn}
+                            onPress={() => navigation.goBack()}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="arrow-back" size={20} color="#0f172a" />
+                        </TouchableOpacity>
+                    )}
 
                     <View style={styles.brandRow}>
                         <View style={styles.logoBadge}>
@@ -190,173 +187,53 @@ export default function ProfileScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* PHÂN HỆ QUẢN TRỊ & ĐIỀU HÀNH */}
-                <View style={styles.sectionWrap}>
-                    <View style={styles.sectionHeaderRow}>
-                        <Ionicons name="apps" size={18} color="#006b2c" />
-                        <Text style={styles.sectionTitle}>Các Phân Hệ Quản Trị & Vận Hành</Text>
-                    </View>
+                {/* PHÂN HỆ QUẢN TRỊ & ĐIỀU HÀNH (Lọc chặt theo Role RBAC) */}
+                {(() => {
+                    const ALL_MODULES = [
+                        { screen: 'AdminDashboard', title: 'Bảng điều khiển KPI & Tổng quan', sub: 'Doanh thu, tỉ lệ lấp đầy sân & đơn đặt mới', icon: 'grid', color: '#055b35', bg: '#ecfdf5' },
+                        { screen: 'StaffBookings', title: 'Quản lý Đặt sân & Lịch thi đấu', sub: 'Tiếp đón khách, đặt tại quầy & đổi ca', icon: 'calendar', color: '#2563eb', bg: '#eff6ff' },
+                        { screen: 'AdminFields', title: 'Quản lý Sân bóng & Mặt cỏ', sub: 'Thêm sân 5/7/11, bảo trì & cập nhật giá', icon: 'football', color: '#006b2c', bg: '#f0fdf4' },
+                        { screen: 'AdminRevenue', title: 'Báo cáo Doanh thu & SePay VietQR', sub: 'Thống kê dòng tiền, số dư & phương thức thanh toán', icon: 'cash', color: '#006b2c', bg: '#ecfdf5' },
+                        { screen: 'AdminTimeslots', title: 'Khung giờ & Ca vàng (Peak Hours)', sub: 'Thiết lập slot thi đấu và phụ thu giờ cao điểm', icon: 'time', color: '#b45309', bg: '#fef3c7' },
+                        { screen: 'AdminServices', title: 'Kho Dịch Vụ, F&B & Giày Thi Đấu', sub: 'Quản lý tồn kho nước giải khát & phụ kiện', icon: 'cube', color: '#c2410c', bg: '#ffedd5' },
+                        { screen: 'Cleaning', title: 'Giám sát Vệ sinh & Đồ Thất Lạc', sub: 'Quy trình dọn rác sân và kho đồ bỏ quên', icon: 'sparkles', color: '#0f766e', bg: '#ccfbf1' },
+                        { screen: 'Maintenance', title: 'Bảo Trì Sự Cố & Dàn Đèn LED', sub: 'Tiếp nhận báo hỏng và phiếu sửa chữa mặt sân', icon: 'construct', color: '#b91c1c', bg: '#fee2e2' },
+                        { screen: 'AdminTournaments', title: 'Điều Phối Giải Đấu Thể Thao', sub: 'Tiếp nhận và duyệt hồ sơ giải bóng đá', icon: 'trophy', color: '#1d4ed8', bg: '#dbeafe' },
+                        { screen: 'AdminUsers', title: 'Quản Trị Người Dùng & Tài Khoản', sub: 'Danh sách khách hàng & nhân sự vận hành', icon: 'people', color: '#0284c7', bg: '#e0f2fe' },
+                    ];
+                    const allowedModules = ALL_MODULES.filter((m) => canRoleAccessScreen(currentRole, m.screen));
+                    if (allowedModules.length === 0) return null;
 
-                    <View style={styles.actionGroupCard}>
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminDashboard')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#ecfdf5' }]}>
-                                <Ionicons name="grid" size={18} color="#055b35" />
+                    return (
+                        <View style={styles.sectionWrap}>
+                            <View style={styles.sectionHeaderRow}>
+                                <Ionicons name="apps" size={18} color="#006b2c" />
+                                <Text style={styles.sectionTitle}>Chức Năng Được Phân Quyền</Text>
                             </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Bảng điều khiển KPI & Tổng quan</Text>
-                                <Text style={styles.actionSubtitle}>Doanh thu, tỉ lệ lấp đầy sân & đơn đặt mới</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
 
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('StaffBookings')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#eff6ff' }]}>
-                                <Ionicons name="calendar" size={18} color="#2563eb" />
+                            <View style={styles.actionGroupCard}>
+                                {allowedModules.map((mod, idx) => (
+                                    <React.Fragment key={mod.screen}>
+                                        {idx > 0 && <View style={styles.itemDivider} />}
+                                        <TouchableOpacity
+                                            style={styles.actionRow}
+                                            onPress={() => navigation.navigate(mod.screen)}
+                                        >
+                                            <View style={[styles.actionIconBox, { backgroundColor: mod.bg }]}>
+                                                <Ionicons name={mod.icon} size={18} color={mod.color} />
+                                            </View>
+                                            <View style={styles.actionTextWrap}>
+                                                <Text style={styles.actionTitle}>{mod.title}</Text>
+                                                <Text style={styles.actionSubtitle}>{mod.sub}</Text>
+                                            </View>
+                                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
+                                        </TouchableOpacity>
+                                    </React.Fragment>
+                                ))}
                             </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Quản lý Đặt sân & Lịch thi đấu</Text>
-                                <Text style={styles.actionSubtitle}>Tiếp đón khách, đặt tại quầy & đổi ca</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminFields')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#f0fdf4' }]}>
-                                <Ionicons name="football" size={18} color="#006b2c" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Quản lý Sân bóng & Mặt cỏ</Text>
-                                <Text style={styles.actionSubtitle}>Thêm sân 5/7/11, bảo trì & cập nhật giá</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminRevenue')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#ecfdf5' }]}>
-                                <Ionicons name="cash" size={18} color="#006b2c" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Báo cáo Doanh thu & SePay VietQR</Text>
-                                <Text style={styles.actionSubtitle}>Thống kê dòng tiền, số dư & phương thức thanh toán</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminTimeslots')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#fef3c7' }]}>
-                                <Ionicons name="time" size={18} color="#b45309" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Khung giờ & Ca vàng (Peak Hours)</Text>
-                                <Text style={styles.actionSubtitle}>Thiết lập slot thi đấu và phụ thu giờ cao điểm</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminServices')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#ffedd5' }]}>
-                                <Ionicons name="cube" size={18} color="#c2410c" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Kho Dịch Vụ, F&B & Giày Thi Đấu</Text>
-                                <Text style={styles.actionSubtitle}>Quản lý tồn kho nước giải khát & phụ kiện</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('Cleaning')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#ccfbf1' }]}>
-                                <Ionicons name="sparkles" size={18} color="#0f766e" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Giám sát Vệ sinh & Đồ Thất Lạc</Text>
-                                <Text style={styles.actionSubtitle}>Quy trình dọn rác sân và kho đồ bỏ quên</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('Maintenance')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#fee2e2' }]}>
-                                <Ionicons name="construct" size={18} color="#b91c1c" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Bảo Trì Sự Cố & Dàn Đèn LED</Text>
-                                <Text style={styles.actionSubtitle}>Tiếp nhận báo hỏng và phiếu sửa chữa mặt sân</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminTournaments')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#dbeafe' }]}>
-                                <Ionicons name="trophy" size={18} color="#1d4ed8" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Điều Phối Giải Đấu Thể Thao</Text>
-                                <Text style={styles.actionSubtitle}>Tiếp nhận và duyệt hồ sơ giải bóng đá</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-
-                        <View style={styles.itemDivider} />
-
-                        <TouchableOpacity
-                            style={styles.actionRow}
-                            onPress={() => navigation.navigate('AdminUsers')}
-                        >
-                            <View style={[styles.actionIconBox, { backgroundColor: '#e0f2fe' }]}>
-                                <Ionicons name="people" size={18} color="#0284c7" />
-                            </View>
-                            <View style={styles.actionTextWrap}>
-                                <Text style={styles.actionTitle}>Quản Trị Người Dùng & Tài Khoản</Text>
-                                <Text style={styles.actionSubtitle}>Danh sách khách hàng & nhân sự vận hành</Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                        </TouchableOpacity>
-                    </View>
-                </View>
+                        </View>
+                    );
+                })()}
 
                 {/* 4. NÚT ĐĂNG XUẤT TÀI KHOẢN QUẢN LÝ */}
                 <TouchableOpacity style={styles.resetBtn} onPress={handleLogout}>

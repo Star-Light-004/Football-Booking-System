@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AuthContext } from '../context/AuthContext';
+import { canRoleAccessScreen } from '../utils/rbac';
 
 export default function AdminBottomNav({ activeTab = 'dashboard', navigation }) {
-    const navItems = [
+    const { user } = useContext(AuthContext);
+    const role = String(user?.role || '').toLowerCase();
+    const allNavItems = [
         {
             key: 'dashboard',
             label: 'Tổng quan',
@@ -45,6 +49,8 @@ export default function AdminBottomNav({ activeTab = 'dashboard', navigation }) 
             tabScreen: 'AdminOperationsTab'
         },
     ];
+
+    const navItems = allNavItems.filter((item) => canRoleAccessScreen(role, item.screen));
 
     const handleNavigate = (item) => {
         if (activeTab === item.key) return;

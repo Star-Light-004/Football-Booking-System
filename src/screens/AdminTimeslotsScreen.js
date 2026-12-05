@@ -26,6 +26,7 @@ import {
     deleteAllSlotsApi
 } from '../api/timeslotsApi';
 import useFocusPolling from '../hooks/useFocusPolling';
+import { AuthContext } from '../context/AuthContext';
 
 const generateDates = () => {
     const list = [];
@@ -69,6 +70,10 @@ const DEFAULT_SLOT_TEMPLATES = [
 ];
 
 export default function AdminTimeslotsScreen({ navigation }) {
+    const { can } = React.useContext(AuthContext);
+    const canCreateSlot = can('timeslots_create');
+    const canEditSlot = can('timeslots_edit');
+    const canDeleteSlot = can('timeslots_delete');
     const [fields, setFields] = useState([]);
     const [selectedField, setSelectedField] = useState(null);
     const dateList = generateDates();
@@ -457,10 +462,12 @@ export default function AdminTimeslotsScreen({ navigation }) {
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <TouchableOpacity style={styles.addBtn} onPress={openAddModal} activeOpacity={0.85}>
-                        <Ionicons name="add" size={16} color="#ffffff" />
-                        <Text style={styles.addBtnText}>+ Thêm ca</Text>
-                    </TouchableOpacity>
+                    {canCreateSlot && (
+                        <TouchableOpacity style={styles.addBtn} onPress={openAddModal} activeOpacity={0.85}>
+                            <Ionicons name="add" size={16} color="#ffffff" />
+                            <Text style={styles.addBtnText}>+ Thêm ca</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
 
@@ -470,35 +477,41 @@ export default function AdminTimeslotsScreen({ navigation }) {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
             >
                 {/* Quick Action Bar (3 CTA Buttons) */}
-                <View style={styles.quickActionRow}>
-                    <TouchableOpacity
-                        style={styles.primaryActionBtn}
-                        onPress={openGenModal}
-                        activeOpacity={0.85}
-                    >
-                        <Ionicons name="sparkles" size={16} color="#ffffff" />
-                        <Text style={styles.primaryActionBtnText}>Tạo tự động 30 ngày</Text>
-                    </TouchableOpacity>
+                {(canCreateSlot || canDeleteSlot) && (
+                    <View style={styles.quickActionRow}>
+                        {canCreateSlot && (
+                            <>
+                                <TouchableOpacity
+                                    style={styles.primaryActionBtn}
+                                    onPress={openGenModal}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="sparkles" size={16} color="#ffffff" />
+                                    <Text style={styles.primaryActionBtnText}>Tạo tự động 30 ngày</Text>
+                                </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={styles.secondaryActionBtn}
-                        onPress={openAddModal}
-                        activeOpacity={0.85}
-                    >
-                        <Ionicons name="add-circle-outline" size={16} color="#006b2c" />
-                        <Text style={styles.secondaryActionBtnText}>+ Ca lẻ</Text>
-                    </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.secondaryActionBtn}
+                                    onPress={openAddModal}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="add-circle-outline" size={16} color="#006b2c" />
+                                    <Text style={styles.secondaryActionBtnText}>+ Ca lẻ</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
 
-                    {slots.length > 0 && (
-                        <TouchableOpacity
-                            style={styles.dangerActionBtn}
-                            onPress={handleDeleteAll}
-                            activeOpacity={0.85}
-                        >
-                            <Ionicons name="trash-outline" size={16} color="#b91c1c" />
-                        </TouchableOpacity>
-                    )}
-                </View>
+                        {canDeleteSlot && slots.length > 0 && (
+                            <TouchableOpacity
+                                style={styles.dangerActionBtn}
+                                onPress={handleDeleteAll}
+                                activeOpacity={0.85}
+                            >
+                                <Ionicons name="trash-outline" size={16} color="#b91c1c" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                )}
 
                 {/* 2x2 Bento Metric Overview */}
                 <View style={styles.bentoGrid}>
@@ -724,21 +737,25 @@ export default function AdminTimeslotsScreen({ navigation }) {
                                                     />
                                                 </TouchableOpacity>
 
-                                                <TouchableOpacity
-                                                    style={styles.actionIconBtn}
-                                                    onPress={() => openEditModal(s)}
-                                                    activeOpacity={0.8}
-                                                >
-                                                    <Ionicons name="create-outline" size={15} color="#111827" />
-                                                </TouchableOpacity>
+                                                {canEditSlot && (
+                                                    <TouchableOpacity
+                                                        style={styles.actionIconBtn}
+                                                        onPress={() => openEditModal(s)}
+                                                        activeOpacity={0.8}
+                                                    >
+                                                        <Ionicons name="create-outline" size={15} color="#111827" />
+                                                    </TouchableOpacity>
+                                                )}
 
-                                                <TouchableOpacity
-                                                    style={styles.actionIconBtn}
-                                                    onPress={() => handleDeleteSingleSlot(s)}
-                                                    activeOpacity={0.8}
-                                                >
-                                                    <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                                                </TouchableOpacity>
+                                                {canDeleteSlot && (
+                                                    <TouchableOpacity
+                                                        style={styles.actionIconBtn}
+                                                        onPress={() => handleDeleteSingleSlot(s)}
+                                                        activeOpacity={0.8}
+                                                    >
+                                                        <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                                                    </TouchableOpacity>
+                                                )}
                                             </View>
                                         )}
                                     </View>

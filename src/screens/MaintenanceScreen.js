@@ -684,16 +684,15 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
             {/* Top Bar: Chuẩn hóa 100% theo phong cách chung của các màn hình trong App */}
             <View style={styles.topBar}>
                 <View style={styles.topBarLeft}>
-                    <TouchableOpacity
-                        style={styles.iconCircleBtn}
-                        onPress={() => {
-                            if (navigation && navigation.canGoBack()) navigation.goBack();
-                            else if (navigation) navigation.navigate('AdminDashboard');
-                        }}
-                    >
-                        <Ionicons name="arrow-back" size={20} color="#111827" />
-                    </TouchableOpacity>
-                    <View style={{ marginLeft: 10 }}>
+                    {navigation && navigation.canGoBack() && (
+                        <TouchableOpacity
+                            style={styles.iconCircleBtn}
+                            onPress={() => navigation.goBack()}
+                        >
+                            <Ionicons name="arrow-back" size={20} color="#111827" />
+                        </TouchableOpacity>
+                    )}
+                    <View style={{ marginLeft: navigation && navigation.canGoBack() ? 10 : 0 }}>
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › BẢO TRÌ & SỰ CỐ</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản lý Bảo Trì Sân</Text>

@@ -1,6 +1,8 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginApi } from '../api/authApi';
+import { getRolePermissionsApi } from '../api/usersApi';
+import { hasRolePermission } from '../utils/rbac';
 import { setUnauthorizedHandler } from '../api/axiosClient';
 
 export const ADMIN_ROLES = [
@@ -29,10 +31,32 @@ export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
+    const [rolePermissions, setRolePermissions] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const isStaff = user?.role ? ADMIN_ROLES.includes(user.role.toLowerCase()) : false;
     const isAdmin = user?.role?.toLowerCase() === 'admin';
+
+    const syncRolePermissions = useCallback(async () => {
+        try {
+            const data = await getRolePermissionsApi();
+            const matrix = data?.permissions || data;
+            if (matrix && typeof matrix === 'object') {
+                setRolePermissions(matrix);
+                await AsyncStorage.setItem('rolePermissions', JSON.stringify(matrix));
+            }
+        } catch (e) {
+            try {
+                const cached = await AsyncStorage.getItem('rolePermissions');
+                if (cached) setRolePermissions(JSON.parse(cached));
+            } catch (_) {}
+        }
+    }, []);
+
+    const can = useCallback(
+        (permissionKey) => hasRolePermission(user, permissionKey, rolePermissions),
+        [user, rolePermissions]
+    );
 
     useEffect(() => {
         setUnauthorizedHandler(() => {
@@ -46,12 +70,17 @@ export const AuthProvider = ({ children }) => {
                 const tokenRaw = await AsyncStorage.getItem('admin_access_token') || await AsyncStorage.getItem('access_token');
                 const storedUser = adminRaw ? JSON.parse(adminRaw) : (userRaw ? JSON.parse(userRaw) : null);
                 const validToken = storedUser?.token || tokenRaw;
+                const cachedMatrix = await AsyncStorage.getItem('rolePermissions');
+                if (cachedMatrix) {
+                    try { setRolePermissions(JSON.parse(cachedMatrix)); } catch (_) {}
+                }
 
                 if (storedUser && validToken && ADMIN_ROLES.includes(String(storedUser.role || '').toLowerCase())) {
                     if (!storedUser.token) {
                         storedUser.token = validToken;
                     }
                     setUser(storedUser);
+                    syncRolePermissions();
                 } else {
                     await AsyncStorage.multiRemove(['admin_user', 'user', 'admin_access_token', 'access_token']);
                     setUser(null);
@@ -91,6 +120,7 @@ export const AuthProvider = ({ children }) => {
             await AsyncStorage.setItem('admin_user', JSON.stringify(userData));
             await AsyncStorage.setItem('user', JSON.stringify(userData));
             setUser(userData);
+            syncRolePermissions();
             return userData;
         }
         throw new Error(response?.error || 'Đăng nhập không thành công');
@@ -141,7 +171,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, isLoading, isStaff, isAdmin, login, loginDemoRole, logout, switchRole }}>
+        <AuthContext.Provider value={{ user, rolePermissions, can, syncRolePermissions, isLoading, isStaff, isAdmin, login, loginDemoRole, logout, switchRole }}>
             {children}
         </AuthContext.Provider>
     );

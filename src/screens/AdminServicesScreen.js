@@ -21,10 +21,15 @@ import { getFieldsApi } from '../api/fieldsApi';
 import { MEDIA_URL } from '../config';
 import useFocusPolling from '../hooks/useFocusPolling';
 import apiCache from '../utils/apiCache';
+import { AuthContext } from '../context/AuthContext';
 
 const DEFAULT_CATEGORIES = ['Nước uống', 'Giày', 'Tất', 'Khác'];
 
 export default function AdminServicesScreen({ navigation }) {
+    const { can } = React.useContext(AuthContext);
+    const canCreateService = can('services_create');
+    const canEditService = can('services_edit');
+    const canDeleteService = can('services_delete');
     const [services, setServices] = useState([]);
     const [fields, setFields] = useState([]);
     const [statsData, setStatsData] = useState(null);
@@ -457,13 +462,17 @@ export default function AdminServicesScreen({ navigation }) {
                             <Text style={styles.quickRestockText}>+ Nhập kho</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={styles.editBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
-                            <Ionicons name="create-outline" size={15} color="#111827" />
-                        </TouchableOpacity>
+                        {canEditService && (
+                            <TouchableOpacity style={styles.editBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
+                                <Ionicons name="create-outline" size={15} color="#111827" />
+                            </TouchableOpacity>
+                        )}
 
-                        <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
-                            <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                        </TouchableOpacity>
+                        {canDeleteService && (
+                            <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
+                                <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </View>
@@ -475,16 +484,15 @@ export default function AdminServicesScreen({ navigation }) {
             {/* Top Bar: Standardized Emerald Modernism matching other screens */}
             <View style={styles.topBar}>
                 <View style={styles.topBarLeft}>
-                    <TouchableOpacity
-                        style={styles.iconCircleBtn}
-                        onPress={() => {
-                            if (navigation && navigation.canGoBack()) navigation.goBack();
-                            else if (navigation) navigation.navigate('AdminDashboard');
-                        }}
-                    >
-                        <Ionicons name="arrow-back" size={20} color="#111827" />
-                    </TouchableOpacity>
-                    <View style={{ marginLeft: 10 }}>
+                    {navigation && navigation.canGoBack() && (
+                        <TouchableOpacity
+                            style={styles.iconCircleBtn}
+                            onPress={() => navigation.goBack()}
+                        >
+                            <Ionicons name="arrow-back" size={20} color="#111827" />
+                        </TouchableOpacity>
+                    )}
+                    <View style={{ marginLeft: navigation && navigation.canGoBack() ? 10 : 0 }}>
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › DỊCH VỤ & TIỆN ÍCH</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản Lý Dịch Vụ</Text>
@@ -493,14 +501,16 @@ export default function AdminServicesScreen({ navigation }) {
                 </View>
 
                 <View style={styles.topBarRight}>
-                    <TouchableOpacity
-                        style={styles.addBtn}
-                        onPress={openAddModal}
-                        activeOpacity={0.85}
-                    >
-                        <Ionicons name="add" size={16} color="#ffffff" />
-                        <Text style={styles.addBtnText}>+ Thêm dịch vụ</Text>
-                    </TouchableOpacity>
+                    {canCreateService && (
+                        <TouchableOpacity
+                            style={styles.addBtn}
+                            onPress={openAddModal}
+                            activeOpacity={0.85}
+                        >
+                            <Ionicons name="add" size={16} color="#ffffff" />
+                            <Text style={styles.addBtnText}>+ Thêm dịch vụ</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
 

@@ -25,8 +25,13 @@ import {
     adminGetCustomerVouchersHistoryApi
 } from '../api/vouchersApi';
 import useFocusPolling from '../hooks/useFocusPolling';
+import { AuthContext } from '../context/AuthContext';
 
 export default function AdminVouchersScreen({ navigation }) {
+    const { can } = React.useContext(AuthContext);
+    const canCreateVoucher = can('vouchers_create');
+    const canEditVoucher = can('vouchers_edit');
+    const canDeleteVoucher = can('vouchers_delete');
     // Main Tab: 'vouchers' (Chính sách voucher) | 'history' (Lịch sử phát cho khách)
     const [mainTab, setMainTab] = useState('vouchers');
 
@@ -353,12 +358,16 @@ export default function AdminVouchersScreen({ navigation }) {
                     </View>
 
                     <View style={styles.actionGroup}>
-                        <TouchableOpacity style={styles.editBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
-                            <Ionicons name="create-outline" size={15} color="#111827" />
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
-                            <Ionicons name="trash-outline" size={15} color="#b91c1c" />
-                        </TouchableOpacity>
+                        {canEditVoucher && (
+                            <TouchableOpacity style={styles.editBtn} onPress={() => openEditModal(item)} activeOpacity={0.8}>
+                                <Ionicons name="create-outline" size={15} color="#111827" />
+                            </TouchableOpacity>
+                        )}
+                        {canDeleteVoucher && (
+                            <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item)} activeOpacity={0.8}>
+                                <Ionicons name="trash-outline" size={15} color="#b91c1c" />
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </View>
@@ -465,7 +474,7 @@ export default function AdminVouchersScreen({ navigation }) {
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    {mainTab === 'vouchers' && (
+                    {mainTab === 'vouchers' && canCreateVoucher && (
                         <TouchableOpacity style={styles.addBtn} onPress={openAddModal} activeOpacity={0.85}>
                             <Ionicons name="add" size={16} color="#ffffff" />
                             <Text style={styles.addBtnText}>+ Thêm mã</Text>
