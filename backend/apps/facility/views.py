@@ -20,10 +20,36 @@ class IsInternalStaff(BasePermission):
         return getattr(user, 'role', 'customer') != 'customer'
 
 
+class HasCleaningManagePermission(IsInternalStaff):
+    message = "Tài khoản không có quyền thao tác quản lý vệ sinh sân."
+
+    def has_permission(self, request, view):
+        user = get_authenticated_user(request)
+        if not user or getattr(user, 'role', 'customer') == 'customer':
+            return False
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            return True
+        from apps.users.permissions import check_role_has_permission
+        return user.role == 'admin' or check_role_has_permission(user.role, 'cleaning_manage')
+
+
+class HasMaintenanceManagePermission(IsInternalStaff):
+    message = "Tài khoản không có quyền thao tác quản lý bảo trì sân."
+
+    def has_permission(self, request, view):
+        user = get_authenticated_user(request)
+        if not user or getattr(user, 'role', 'customer') == 'customer':
+            return False
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            return True
+        from apps.users.permissions import check_role_has_permission
+        return user.role == 'admin' or check_role_has_permission(user.role, 'maintenance_manage')
+
+
 class PitchCleaningViewSet(viewsets.ModelViewSet):
     queryset = PitchCleaning.objects.all()
     serializer_class = PitchCleaningSerializer
-    permission_classes = [IsInternalStaff]
+    permission_classes = [HasCleaningManagePermission]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -108,7 +134,7 @@ class PitchCleaningViewSet(viewsets.ModelViewSet):
 class MaintenanceIssueViewSet(viewsets.ModelViewSet):
     queryset = MaintenanceIssue.objects.all()
     serializer_class = MaintenanceIssueSerializer
-    permission_classes = [IsInternalStaff]
+    permission_classes = [HasMaintenanceManagePermission]
 
     def get_queryset(self):
         qs = super().get_queryset()

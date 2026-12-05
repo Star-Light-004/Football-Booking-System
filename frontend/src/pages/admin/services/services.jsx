@@ -8,6 +8,7 @@ import { useToast, ToastContainer } from '../../../components/Toast/Toast';
 import AdminSidebar from '../../../components/AdminSidebar/AdminSidebar';
 import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal';
 import { onSyncEvent, broadcastSyncEvent } from '../../../utils/realtimeSync';
+import { hasPermission } from '../../../utils/permissionUtils';
 
 function TopHeader({ onAdd }) {
   return (
@@ -87,12 +88,16 @@ function ServicesTable({ services, onEdit, onDelete }) {
                 </td>
                 <td className="action-cell">
                   <div className="action-group">
-                    <button className="action-btn edit" onClick={() => onEdit(s)}>
-                      <span className="material-symbols-outlined">edit</span>
-                    </button>
-                    <button className="action-btn delete" onClick={() => onDelete(s.id)}>
-                      <span className="material-symbols-outlined">delete</span>
-                    </button>
+                    {hasPermission("services_edit") && (
+                      <button className="action-btn edit" onClick={() => onEdit(s)}>
+                        <span className="material-symbols-outlined">edit</span>
+                      </button>
+                    )}
+                    {hasPermission("services_delete") && (
+                      <button className="action-btn delete" onClick={() => onDelete(s.id)}>
+                        <span className="material-symbols-outlined">delete</span>
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -238,10 +243,12 @@ export default function AdminServices() {
                     <h2>Hệ thống dịch vụ</h2>
                     <p>Quản lý kho hàng, giá cả và trạng thái các dịch vụ đi kèm khi thuê sân. Cập nhật biến động tồn kho theo thời gian thực.</p>
                   </div>
-                  <button className="btn-primary-gradient" onClick={() => { setEditingService(null); setShowModal(true); }}>
-                    <span className="material-symbols-outlined">add</span>
-                    Thêm dịch vụ mới
-                  </button>
+                  {hasPermission("services_create") && (
+                    <button className="btn-primary-gradient" onClick={() => { setEditingService(null); setShowModal(true); }}>
+                      <span className="material-symbols-outlined">add</span>
+                      Thêm dịch vụ mới
+                    </button>
+                  )}
                 </div>
 
                 <div className="stats-row">

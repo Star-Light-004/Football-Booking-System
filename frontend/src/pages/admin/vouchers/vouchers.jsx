@@ -10,6 +10,7 @@ import {
 } from "../../../api/vouchersApi";
 import { broadcastSyncEvent, onSyncEvent } from "../../../utils/realtimeSync";
 import { useToast, ToastContainer } from "../../../components/Toast/Toast";
+import { hasPermission } from "../../../utils/permissionUtils";
 import "./vouchers.css";
 
 // Clean raw numbers from backend (e.g. "100000.00" -> 100000)
@@ -521,10 +522,12 @@ export default function AdminVouchers() {
                 Xuất CSV
               </button>
               {currentTab === "vouchers" ? (
-                <button className="btn-add-tour" onClick={handleOpenCreate}>
-                  <span className="material-symbols-outlined">add</span>
-                  Thêm voucher mới
-                </button>
+                hasPermission("vouchers_create") && (
+                  <button className="btn-add-tour" onClick={handleOpenCreate}>
+                    <span className="material-symbols-outlined">add</span>
+                    Thêm voucher mới
+                  </button>
+                )
               ) : (
                 <button
                   className="btn-export"
@@ -790,24 +793,28 @@ export default function AdminVouchers() {
 
                       <td>
                         <div className="v-actions-group">
-                          <button
-                            className="v-action-btn edit"
-                            onClick={() => handleOpenEdit(v)}
-                            title="Chỉnh sửa voucher"
-                          >
-                            <span className="material-symbols-outlined" style={{ fontSize: "1.1rem" }}>
-                              edit
-                            </span>
-                          </button>
-                          <button
-                            className="v-action-btn delete"
-                            onClick={() => setDeletingVoucher(v)}
-                            title="Xóa voucher"
-                          >
-                            <span className="material-symbols-outlined" style={{ fontSize: "1.1rem" }}>
-                              delete
-                            </span>
-                          </button>
+                          {hasPermission("vouchers_edit") && (
+                            <button
+                              className="v-action-btn edit"
+                              onClick={() => handleOpenEdit(v)}
+                              title="Chỉnh sửa voucher"
+                            >
+                              <span className="material-symbols-outlined" style={{ fontSize: "1.1rem" }}>
+                                edit
+                              </span>
+                            </button>
+                          )}
+                          {hasPermission("vouchers_delete") && (
+                            <button
+                              className="v-action-btn delete"
+                              onClick={() => setDeletingVoucher(v)}
+                              title="Xóa voucher"
+                            >
+                              <span className="material-symbols-outlined" style={{ fontSize: "1.1rem" }}>
+                                delete
+                              </span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

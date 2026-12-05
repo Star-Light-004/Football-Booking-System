@@ -287,29 +287,33 @@ function UserRow({ user, onEdit, onDelete, onToggleStatus }) {
 
       <td className="action-cell">
         <div className="row-actions">
-          <button className="action-btn edit" title="Chỉnh sửa" onClick={() => onEdit(user)}>
-            <span className="material-symbols-outlined">edit</span>
-          </button>
+          {hasPermission("users_edit") && (
+            <>
+              <button className="action-btn edit" title="Chỉnh sửa" onClick={() => onEdit(user)}>
+                <span className="material-symbols-outlined">edit</span>
+              </button>
 
-          {user.status === "active" ? (
-            <button
-              className="action-btn block"
-              title="Khóa tài khoản"
-              onClick={() => onToggleStatus(user)}
-            >
-              <span className="material-symbols-outlined">lock</span>
-            </button>
-          ) : (
-            <button
-              className="action-btn enable"
-              title="Mở khóa tài khoản"
-              onClick={() => onToggleStatus(user)}
-            >
-              <span className="material-symbols-outlined">lock_open</span>
-            </button>
+              {user.status === "active" ? (
+                <button
+                  className="action-btn block"
+                  title="Khóa tài khoản"
+                  onClick={() => onToggleStatus(user)}
+                >
+                  <span className="material-symbols-outlined">lock</span>
+                </button>
+              ) : (
+                <button
+                  className="action-btn enable"
+                  title="Mở khóa tài khoản"
+                  onClick={() => onToggleStatus(user)}
+                >
+                  <span className="material-symbols-outlined">lock_open</span>
+                </button>
+              )}
+            </>
           )}
 
-          {getCurrentUser()?.role === "admin" && (
+          {hasPermission("users_delete") && (
             <button className="action-btn delete" title="Xóa" onClick={() => onDelete(user.id)}>
               <span className="material-symbols-outlined">delete</span>
             </button>
@@ -412,14 +416,16 @@ function GuestRow({ guest, onEdit, onDelete }) {
           >
             <span className="material-symbols-outlined">receipt_long</span>
           </Link>
-          <button
-            className="action-btn edit"
-            title="Chỉnh sửa thông tin"
-            onClick={() => onEdit(guest)}
-          >
-            <span className="material-symbols-outlined">edit</span>
-          </button>
-          {getCurrentUser()?.role === "admin" && (
+          {hasPermission("users_edit") && (
+            <button
+              className="action-btn edit"
+              title="Chỉnh sửa thông tin"
+              onClick={() => onEdit(guest)}
+            >
+              <span className="material-symbols-outlined">edit</span>
+            </button>
+          )}
+          {hasPermission("users_delete") && (
             <button
               className="action-btn delete"
               title="Xóa khách vãng lai"
@@ -1296,19 +1302,21 @@ export default function Users() {
                 <span className="material-symbols-outlined">download</span>
                 Xuất CSV
               </button>
-              {activeTab === "guests" ? (
-                <button
-                  className="btn-add-guest"
-                  onClick={() => setShowAddGuestModal(true)}
-                >
-                  <span className="material-symbols-outlined">person_add</span>
-                  Thêm khách vãng lai
-                </button>
-              ) : (
-                <button className="btn-add-user" onClick={() => setShowAddModal(true)}>
-                  <span className="material-symbols-outlined">person_add</span>
-                  {activeTab === "staff" ? "Thêm tài khoản hệ thống" : "Thêm người dùng"}
-                </button>
+              {hasPermission("users_create") && (
+                activeTab === "guests" ? (
+                  <button
+                    className="btn-add-guest"
+                    onClick={() => setShowAddGuestModal(true)}
+                  >
+                    <span className="material-symbols-outlined">person_add</span>
+                    Thêm khách vãng lai
+                  </button>
+                ) : (
+                  <button className="btn-add-user" onClick={() => setShowAddModal(true)}>
+                    <span className="material-symbols-outlined">person_add</span>
+                    {activeTab === "staff" ? "Thêm tài khoản hệ thống" : "Thêm người dùng"}
+                  </button>
+                )
               )}
             </div>
           </div>

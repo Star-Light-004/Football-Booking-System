@@ -7,6 +7,7 @@ import './fields.css';
 import { useToast, ToastContainer } from '../../../components/Toast/Toast';
 import AdminSidebar from '../../../components/AdminSidebar/AdminSidebar';
 import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal';
+import { hasPermission } from '../../../utils/permissionUtils';
 
 /* ── Sub-components ── */
 function TopHeader() {
@@ -74,7 +75,7 @@ function FilterControls({ fields, activeType, onTypeChange, onFiltered }) {
   );
 }
  
-function FieldsTable({ fields, onView, onEdit, onDelete }) {
+function FieldsTable({ fields, onView, onEdit, onDelete, canEdit = true, canDelete = true }) {
   return (
     <div className="fields-grid-container">
       <div className="fields-grid">
@@ -167,22 +168,26 @@ function FieldsTable({ fields, onView, onEdit, onDelete }) {
                   <span className="material-symbols-outlined">visibility</span>
                   Xem
                 </button>
-                <button
-                  className="card-action-btn edit"
-                  onClick={() => onEdit(f)}
-                  title="Chỉnh sửa"
-                >
-                  <span className="material-symbols-outlined">edit</span>
-                  Sửa
-                </button>
-                <button
-                  className="card-action-btn delete"
-                  onClick={() => onDelete(f.id)}
-                  title="Xóa"
-                >
-                  <span className="material-symbols-outlined">delete</span>
-                  Xóa
-                </button>
+                {canEdit && (
+                  <button
+                    className="card-action-btn edit"
+                    onClick={() => onEdit(f)}
+                    title="Chỉnh sửa"
+                  >
+                    <span className="material-symbols-outlined">edit</span>
+                    Sửa
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    className="card-action-btn delete"
+                    onClick={() => onDelete(f.id)}
+                    title="Xóa"
+                  >
+                    <span className="material-symbols-outlined">delete</span>
+                    Xóa
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1022,13 +1027,15 @@ export default function Fields() {
                 <p>Theo dõi, điều chỉnh và cập nhật trạng thái hoạt động theo thời gian thực của toàn bộ cụm sân thể thao.</p>
               </div>
 
-              <button
-                className="btn-add-field"
-                onClick={() => setShowModal(true)}
-              >
-                <span className="material-symbols-outlined">add</span>
-                Thêm sân mới
-              </button>
+              {hasPermission("fields_create") && (
+                <button
+                  className="btn-add-field"
+                  onClick={() => setShowModal(true)}
+                >
+                  <span className="material-symbols-outlined">add</span>
+                  Thêm sân mới
+                </button>
+              )}
             </div>
 
             <section className="fields-overview-grid" aria-label="Tổng quan sân bóng">
@@ -1061,7 +1068,14 @@ export default function Fields() {
               onFiltered={setFilteredFields}
             />
 
-            <FieldsTable fields={filteredFields} onView={setViewingField} onEdit={setEditingField} onDelete={handleDelete} />
+            <FieldsTable
+              fields={filteredFields}
+              onView={setViewingField}
+              onEdit={setEditingField}
+              onDelete={handleDelete}
+              canEdit={hasPermission("fields_edit")}
+              canDelete={hasPermission("fields_delete")}
+            />
           </div>
         )}
       </main>

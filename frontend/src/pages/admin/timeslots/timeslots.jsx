@@ -7,6 +7,7 @@ import AdminSidebar from "../../../components/AdminSidebar/AdminSidebar";
 import ConfirmModal from "../../../components/ConfirmModal/ConfirmModal";
 import { broadcastSyncEvent, onSyncEvent } from "../../../utils/realtimeSync";
 import { getLocalDateString, isSlotExpired } from "../../../utils/timeslotUtils";
+import { hasPermission } from "../../../utils/permissionUtils";
 
 /* ── Sidebar ── dùng AdminSidebar component chung */
 
@@ -727,14 +728,18 @@ const Timeslots = () => {
               <p>Xem, chỉnh sửa giá, vô hiệu hoá hoặc xoá các slot giờ thi đấu theo thời gian thực.</p>
             </div>
             <div className="ts-header-btns">
-              <button className="btn-export" onClick={handleDeleteAll}>
-                <span className="material-symbols-outlined">delete_sweep</span>
-                Xóa tất cả
-              </button>
-              <button className="btn-add-tour" onClick={() => setShowGenModal(true)}>
-                <span className="material-symbols-outlined">auto_awesome</span>
-                Tạo slot tự động
-              </button>
+              {hasPermission("timeslots_delete") && (
+                <button className="btn-export" onClick={handleDeleteAll}>
+                  <span className="material-symbols-outlined">delete_sweep</span>
+                  Xóa tất cả
+                </button>
+              )}
+              {hasPermission("timeslots_create") && (
+                <button className="btn-add-tour" onClick={() => setShowGenModal(true)}>
+                  <span className="material-symbols-outlined">auto_awesome</span>
+                  Tạo slot tự động
+                </button>
+              )}
             </div>
           </div>
 
@@ -872,34 +877,40 @@ const Timeslots = () => {
                         </span>
                       </td>
                       <td className="ts-actions">
-                        {/* Toggle khóa/mở */}
-                        <button
-                          className={`btn-action toggle ${slot.status === 'blocked' ? 'unblock' : 'block'}`}
-                          title={slot.status === 'blocked' ? 'Mở lại' : 'Vô hiệu hóa'}
-                          onClick={() => handleToggleStatus(slot)}
-                          disabled={slot.status === 'booked'}
-                        >
-                          <span className="material-symbols-outlined">
-                            {slot.status === 'blocked' ? 'lock_open' : 'lock'}
-                          </span>
-                        </button>
-                        {/* Sửa */}
-                        <button
-                          className="btn-action edit"
-                          title="Sửa giá / thông tin"
-                          onClick={() => setEditingSlot(slot)}
-                        >
-                          <span className="material-symbols-outlined">edit</span>
-                        </button>
+                        {hasPermission("timeslots_edit") && (
+                          <>
+                            {/* Toggle khóa/mở */}
+                            <button
+                              className={`btn-action toggle ${slot.status === 'blocked' ? 'unblock' : 'block'}`}
+                              title={slot.status === 'blocked' ? 'Mở lại' : 'Vô hiệu hóa'}
+                              onClick={() => handleToggleStatus(slot)}
+                              disabled={slot.status === 'booked'}
+                            >
+                              <span className="material-symbols-outlined">
+                                {slot.status === 'blocked' ? 'lock_open' : 'lock'}
+                              </span>
+                            </button>
+                            {/* Sửa */}
+                            <button
+                              className="btn-action edit"
+                              title="Sửa giá / thông tin"
+                              onClick={() => setEditingSlot(slot)}
+                            >
+                              <span className="material-symbols-outlined">edit</span>
+                            </button>
+                          </>
+                        )}
                         {/* Xóa */}
-                        <button
-                          className="btn-action delete"
-                          title="Xóa slot"
-                          onClick={() => handleDelete(slot.id)}
-                          disabled={slot.status === 'booked'}
-                        >
-                          <span className="material-symbols-outlined">delete</span>
-                        </button>
+                        {hasPermission("timeslots_delete") && (
+                          <button
+                            className="btn-action delete"
+                            title="Xóa slot"
+                            onClick={() => handleDelete(slot.id)}
+                            disabled={slot.status === 'booked'}
+                          >
+                            <span className="material-symbols-outlined">delete</span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))

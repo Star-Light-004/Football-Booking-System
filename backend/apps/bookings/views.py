@@ -621,9 +621,16 @@ def update_booking(request, booking_id):
         if err:
             return err
         data = request.data
-        if getattr(caller, 'role', 'customer') == 'customer':
+        caller_role = getattr(caller, 'role', 'customer')
+        if caller_role == 'customer':
             if str(booking.customer_id) != str(caller.id) or data.get("status") != "Cancelled":
                 return Response({"error": "Bạn không có quyền chỉnh sửa đơn đặt sân này."}, status=403)
+        elif caller_role != 'admin':
+            from apps.users.permissions import check_role_has_permission
+            is_cancelling = str(data.get("status", "")).lower() == "cancelled"
+            required_perm = 'bookings_cancel' if is_cancelling else 'bookings_edit'
+            if not check_role_has_permission(caller_role, required_perm):
+                return Response({"error": "Tài khoản không có quyền thực hiện thao tác này trên đơn đặt sân."}, status=403)
 
         # Lưu giá trị cũ trước khi cập nhật
         old_date = booking.booking_date
@@ -903,8 +910,14 @@ def delete_booking(request, booking_id):
         from django.db import transaction
         with transaction.atomic():
             booking = Bookings.objects.get(id=booking_id)
-            if getattr(caller, 'role', 'customer') == 'customer' and str(booking.customer_id) != str(caller.id):
-                return Response({"error": "Bạn không có quyền xóa đơn đặt sân này."}, status=403)
+            caller_role = getattr(caller, 'role', 'customer')
+            if caller_role == 'customer':
+                if str(booking.customer_id) != str(caller.id):
+                    return Response({"error": "Bạn không có quyền xóa đơn đặt sân này."}, status=403)
+            elif caller_role != 'admin':
+                from apps.users.permissions import check_role_has_permission
+                if not check_role_has_permission(caller_role, 'bookings_cancel'):
+                    return Response({"error": "Tài khoản không có quyền xóa hoặc hủy đơn đặt sân."}, status=403)
 
             # 🔹 1. Hoàn lại tồn kho dịch vụ nếu đơn đã bị trừ kho trước đó
             try:

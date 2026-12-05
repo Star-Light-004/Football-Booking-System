@@ -5,6 +5,7 @@ import { getRevenueAnalytics } from '../../../api/paymentsApi';
 import { getFields } from '../../../api/fieldsApi';
 import { getMaintenanceIssues } from '../../../api/facilityApi';
 import { onSyncEvent } from '../../../utils/realtimeSync';
+import { hasPermission } from '../../../utils/permissionUtils';
 import './revenue.css';
 
 const formatCurrency = (val) => {
@@ -1263,14 +1264,16 @@ export default function Revenue() {
                 </optgroup>
               </select>
 
-              <button
-                type="button"
-                className="btn-export-main"
-                onClick={() => setOpenExport((prev) => !prev)}
-              >
-                <span className="material-symbols-outlined">download</span>
-                Xuất file
-              </button>
+              {hasPermission('revenue_export') && (
+                <button
+                  type="button"
+                  className="btn-export-main"
+                  onClick={() => setOpenExport((prev) => !prev)}
+                >
+                  <span className="material-symbols-outlined">download</span>
+                  Xuất file
+                </button>
+              )}
             </div>
           </div>
 

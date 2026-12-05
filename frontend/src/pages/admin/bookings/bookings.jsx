@@ -908,7 +908,7 @@ function BookingsTable({
                       })()}
 
                       {/* Nút duyệt nhanh nếu đang Chờ xác nhận */}
-                      {String(b.status || "").toLowerCase() === "pending" && (
+                      {hasPermission("bookings_edit") && String(b.status || "").toLowerCase() === "pending" && (
                         <button
                           className="action-btn approve"
                           title="Xác nhận duyệt đơn ngay"
@@ -918,21 +918,25 @@ function BookingsTable({
                         </button>
                       )}
 
-                      <button
-                        className="action-btn edit"
-                        title="Chỉnh sửa đơn"
-                        onClick={() => onEdit(b)}
-                      >
-                        <span className="material-symbols-outlined">edit</span>
-                      </button>
+                      {hasPermission("bookings_edit") && (
+                        <button
+                          className="action-btn edit"
+                          title="Chỉnh sửa đơn"
+                          onClick={() => onEdit(b)}
+                        >
+                          <span className="material-symbols-outlined">edit</span>
+                        </button>
+                      )}
 
-                      <button
-                        className="action-btn delete"
-                        title="Xóa đơn"
-                        onClick={() => onDelete(b)}
-                      >
-                        <span className="material-symbols-outlined">delete</span>
-                      </button>
+                      {hasPermission("bookings_cancel") && (
+                        <button
+                          className="action-btn delete"
+                          title="Xóa đơn"
+                          onClick={() => onDelete(b)}
+                        >
+                          <span className="material-symbols-outlined">delete</span>
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -4615,14 +4619,16 @@ export default function Bookings() {
                 Xuất CSV
               </button>
 
-              <button
-                className="btn-new-booking"
-                onClick={() => openAddBooking()}
-                type="button"
-              >
-                <span className="material-symbols-outlined">add</span>
-                Thêm đơn mới
-              </button>
+              {hasPermission("bookings_create") && (
+                <button
+                  className="btn-new-booking"
+                  onClick={() => openAddBooking()}
+                  type="button"
+                >
+                  <span className="material-symbols-outlined">add</span>
+                  Thêm đơn mới
+                </button>
+              )}
             </div>
           </div>
 
