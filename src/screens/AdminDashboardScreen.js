@@ -80,7 +80,7 @@ export default function AdminDashboardScreen({ navigation }) {
     const getRoleInfo = (rawRole) => {
         const r = String(rawRole || '').toLowerCase();
         if (r === 'admin') return { label: 'Quản Trị Viên', color: '#15803d', bg: '#dcfce7', icon: 'shield-checkmark' };
-        if (r === 'field_owner') return { label: 'Chủ Sân Bóng (PRO)', color: '#006b2c', bg: '#f0fdf4', icon: 'business' };
+        if (r === 'field_owner') return { label: 'Chủ Sân Bóng', color: '#006b2c', bg: '#f0fdf4', icon: 'business' };
         if (r === 'field_manager') return { label: 'Quản Lý Vận Hành', color: '#1d4ed8', bg: '#dbeafe', icon: 'briefcase' };
         if (r === 'receptionist') return { label: 'Lễ Tân Trực Ban', color: '#b45309', bg: '#fef3c7', icon: 'person' };
         if (r === 'cashier') return { label: 'Thu Ngân Quầy', color: '#0f766e', bg: '#ccfbf1', icon: 'card' };

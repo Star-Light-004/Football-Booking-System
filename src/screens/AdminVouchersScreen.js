@@ -459,9 +459,6 @@ export default function AdminVouchersScreen({ navigation }) {
                     <View style={{ marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Voucher & Khuyến Mãi</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRO</Text>
-                            </View>
                         </View>
                         <Text style={styles.topBarSubtitle}>QUẢN LÝ MÃ GIẢM GIÁ & LỊCH SỬ PHÁT</Text>
                     </View>

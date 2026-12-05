@@ -430,9 +430,6 @@ export default function AdminFieldsScreen({ navigation }) {
                     <View style={{ marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản Lý Sân Bóng</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRO</Text>
-                            </View>
                         </View>
                         <Text style={styles.topBarSubtitle}>HỆ THỐNG SÂN & CƠ SỞ VẬT CHẤT</Text>
                     </View>

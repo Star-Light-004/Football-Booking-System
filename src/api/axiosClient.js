@@ -27,6 +27,13 @@ const CACHEABLE_ENDPOINTS = [
 
 const inFlightGets = new Map();
 
+let unauthorizedHandler = null;
+let isHandlingUnauthorized = false;
+
+export const setUnauthorizedHandler = (handler) => {
+    unauthorizedHandler = handler;
+};
+
 // Tự động gắn JWT Token, role và user id vào request headers đồng bộ chuẩn 100% với Backend Django
 axiosClient.interceptors.request.use(
     async (config) => {
@@ -117,7 +124,11 @@ axiosClient.interceptors.response.use(
         return response;
     },
     async (error) => {
+        const reqUrl = String(error.config?.url || '');
+        const isLoginRequest = reqUrl.includes('/users/login');
+
         if (
+            !isLoginRequest &&
             error.response &&
             (error.response.status === 401 ||
                 (error.response.status === 403 &&
@@ -127,17 +138,21 @@ axiosClient.interceptors.response.use(
             try {
                 await AsyncStorage.removeItem('access_token');
                 await AsyncStorage.removeItem('admin_access_token');
-                for (const key of ['admin_user', 'user']) {
-                    const raw = await AsyncStorage.getItem(key);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && parsed.token) {
-                            delete parsed.token;
-                            await AsyncStorage.setItem(key, JSON.stringify(parsed));
-                        }
-                    }
-                }
+                await AsyncStorage.removeItem('admin_user');
+                await AsyncStorage.removeItem('user');
+                apiCache.clear();
             } catch (e) {}
+
+            if (typeof unauthorizedHandler === 'function' && !isHandlingUnauthorized) {
+                isHandlingUnauthorized = true;
+                try {
+                    unauthorizedHandler();
+                } finally {
+                    setTimeout(() => {
+                        isHandlingUnauthorized = false;
+                    }, 1500);
+                }
+            }
         }
         return Promise.reject(error);
     }

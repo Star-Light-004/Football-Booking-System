@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginApi } from '../api/authApi';
+import { setUnauthorizedHandler } from '../api/axiosClient';
 
 export const ADMIN_ROLES = [
     'admin',
@@ -34,15 +35,25 @@ export const AuthProvider = ({ children }) => {
     const isAdmin = user?.role?.toLowerCase() === 'admin';
 
     useEffect(() => {
+        setUnauthorizedHandler(() => {
+            setUser(null);
+        });
+
         const loadUser = async () => {
             try {
                 const adminRaw = await AsyncStorage.getItem('admin_user');
                 const userRaw = await AsyncStorage.getItem('user');
+                const tokenRaw = await AsyncStorage.getItem('admin_access_token') || await AsyncStorage.getItem('access_token');
                 const storedUser = adminRaw ? JSON.parse(adminRaw) : (userRaw ? JSON.parse(userRaw) : null);
-                
-                if (storedUser && ADMIN_ROLES.includes(String(storedUser.role || '').toLowerCase())) {
+                const validToken = storedUser?.token || tokenRaw;
+
+                if (storedUser && validToken && ADMIN_ROLES.includes(String(storedUser.role || '').toLowerCase())) {
+                    if (!storedUser.token) {
+                        storedUser.token = validToken;
+                    }
                     setUser(storedUser);
                 } else {
+                    await AsyncStorage.multiRemove(['admin_user', 'user', 'admin_access_token', 'access_token']);
                     setUser(null);
                 }
             } catch (e) {
@@ -53,13 +64,17 @@ export const AuthProvider = ({ children }) => {
             }
         };
         loadUser();
+
+        return () => {
+            setUnauthorizedHandler(null);
+        };
     }, []);
 
     const login = async (identifier, password) => {
         const response = await loginApi(identifier, password);
         if (response && response.user) {
             const userData = response.user;
-            const token = response.token || response.access_token || userData.token;
+            const token = response.token || response.access_token || response.access || userData.token;
             const role = String(userData.role || 'customer').toLowerCase();
             
             // Chỉ cho phép các role quản lý đăng nhập vào App

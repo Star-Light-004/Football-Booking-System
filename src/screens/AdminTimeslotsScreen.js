@@ -451,9 +451,6 @@ export default function AdminTimeslotsScreen({ navigation }) {
                     <View style={{ marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Khung Giờ & Giờ Vàng</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRIME</Text>
-                            </View>
                         </View>
                         <Text style={styles.topBarSubtitle}>ĐIỀU CHỈNH MA TRẬN CA & GIÁ PHỤ THU</Text>
                     </View>

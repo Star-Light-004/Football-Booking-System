@@ -1559,9 +1559,6 @@ Sân sạch sẽ hiện tại: ${cleanCount}/${fields.length} sân`;
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › VỆ SINH & DỌN DẸP SÂN</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản lý Vệ sinh Sân bãi</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRO</Text>
-                            </View>
                         </View>
                     </View>
                 </View>

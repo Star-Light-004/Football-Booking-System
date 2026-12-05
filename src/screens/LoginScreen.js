@@ -9,13 +9,12 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AuthContext, ADMIN_ROLES } from '../context/AuthContext';
+import { AuthContext } from '../context/AuthContext';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen() {
     const { login } = useContext(AuthContext);
     const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
@@ -27,7 +26,7 @@ export default function LoginScreen({ navigation }) {
         setErrorMessage('');
 
         if (!identifier.trim() || !password) {
-            setErrorMessage('Vui lòng nhập số điện thoại hoặc email và mật khẩu.');
+            setErrorMessage('Vui lòng nhập email hoặc số điện thoại và mật khẩu.');
             return;
         }
 
@@ -52,117 +51,114 @@ export default function LoginScreen({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
             >
-                {/* Top Header */}
-                <View style={styles.topHeader}>
-                    <View style={styles.topHeaderBrand}>
-                        <View style={styles.topLogoIcon}>
-                            <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
-                        </View>
-                        <Text style={styles.topBrandName}>Sân Bóng Hải Châu • Console</Text>
-                    </View>
-                    <View style={styles.headerTag}>
-                        <Text style={styles.headerTagText}>NỘI BỘ QUẢN LÝ</Text>
-                    </View>
-                </View>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {/* Deep Emerald Brand Hero (Đồng bộ AdminDashboard & StaffOperations) */}
+                    <View style={styles.heroSection}>
+                        <View style={styles.heroDecorCircle1} />
+                        <View style={styles.heroDecorCircle2} />
 
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                    {/* Hero Identity */}
-                    <View style={styles.heroBrandWrap}>
-                        <View style={styles.heroLogoOuter}>
-                            <Ionicons name="shield-checkmark" size={32} color="#ffffff" />
+                        <View style={styles.logoBox}>
+                            <Ionicons name="football" size={32} color="#ffffff" />
                         </View>
-                        <Text style={styles.heroBrandTitle}>Cổng Quản Trị & Vận Hành</Text>
-                        <Text style={styles.heroBrandSlogan}>
-                            Dành riêng cho Ban Quản Lý Cụm Sân, Chủ Sân & Nhân Viên Vận Hành Ca Trực
-                        </Text>
+                        <Text style={styles.brandTitle}>Sân Bóng Hải Châu</Text>
+                        <Text style={styles.brandSubtitle}>Hệ thống Quản trị & Điều hành Cụm sân</Text>
                     </View>
 
-                    {/* Main Form Panel */}
-                    <View style={styles.formCard}>
-                        <Text style={styles.formCardTitle}>Đăng Nhập Tài Khoản Quản Lý</Text>
+                    {/* Form Card */}
+                    <View style={styles.formContainer}>
+                        <View style={styles.formCard}>
+                            <Text style={styles.formTitle}>Đăng nhập</Text>
+                            <Text style={styles.formDesc}>
+                                Dành cho Quản trị viên, Chủ sân & Nhân viên vận hành
+                            </Text>
 
-                        {errorMessage ? (
-                            <View style={styles.errorAlert}>
-                                <Ionicons name="alert-circle" size={16} color="#b91c1c" style={{ marginRight: 6 }} />
-                                <Text style={styles.errorAlertText}>{errorMessage}</Text>
-                            </View>
-                        ) : null}
+                            {errorMessage ? (
+                                <View style={styles.errorAlert}>
+                                    <Ionicons name="alert-circle" size={18} color="#b91c1c" style={{ marginRight: 8 }} />
+                                    <Text style={styles.errorAlertText}>{errorMessage}</Text>
+                                </View>
+                            ) : null}
 
-                        {/* Input Identifier */}
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Tài khoản (Email / Số điện thoại)</Text>
-                            <View style={styles.inputFieldWrapper}>
-                                <Ionicons name="person-outline" size={18} color="#64748b" style={styles.inputLeftIcon} />
-                                <TextInput
-                                    style={styles.inputField}
-                                    placeholder="admin@sanbonghaichau.vn hoặc SĐT nhân viên"
-                                    placeholderTextColor="#94a3b8"
-                                    keyboardType="email-address"
-                                    autoCapitalize="none"
-                                    value={identifier}
-                                    onChangeText={setIdentifier}
-                                />
-                            </View>
-                        </View>
-
-                        {/* Input Password */}
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Mật khẩu bảo mật</Text>
-                            <View style={styles.inputFieldWrapper}>
-                                <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.inputLeftIcon} />
-                                <TextInput
-                                    style={[styles.inputField, { paddingRight: 40 }]}
-                                    placeholder="Nhập mật khẩu quản trị"
-                                    placeholderTextColor="#94a3b8"
-                                    secureTextEntry={!showPassword}
-                                    value={password}
-                                    onChangeText={setPassword}
-                                />
-                                <TouchableOpacity
-                                    style={styles.eyeBtn}
-                                    onPress={() => setShowPassword(!showPassword)}
-                                >
-                                    <Ionicons
-                                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                                        size={18}
-                                        color="#64748b"
+                            {/* Identifier */}
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Email hoặc Số điện thoại</Text>
+                                <View style={styles.inputWrapper}>
+                                    <Ionicons name="person-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={styles.inputField}
+                                        placeholder="Nhập email hoặc SĐT quản lý"
+                                        placeholderTextColor="#94a3b8"
+                                        keyboardType="email-address"
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                        returnKeyType="next"
+                                        value={identifier}
+                                        onChangeText={setIdentifier}
                                     />
-                                </TouchableOpacity>
+                                </View>
                             </View>
+
+                            {/* Password */}
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Mật khẩu</Text>
+                                <View style={styles.inputWrapper}>
+                                    <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={[styles.inputField, { paddingRight: 36 }]}
+                                        placeholder="Nhập mật khẩu"
+                                        placeholderTextColor="#94a3b8"
+                                        secureTextEntry={!showPassword}
+                                        returnKeyType="done"
+                                        onSubmitEditing={handleLogin}
+                                        value={password}
+                                        onChangeText={setPassword}
+                                    />
+                                    <TouchableOpacity
+                                        style={styles.eyeBtn}
+                                        onPress={() => setShowPassword(!showPassword)}
+                                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                    >
+                                        <Ionicons
+                                            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                                            size={19}
+                                            color="#64748b"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+
+                            {/* Submit Button */}
+                            <TouchableOpacity
+                                style={[styles.submitBtn, loading && { opacity: 0.75 }]}
+                                onPress={handleLogin}
+                                disabled={loading}
+                                activeOpacity={0.85}
+                            >
+                                {loading ? (
+                                    <ActivityIndicator color="#ffffff" />
+                                ) : (
+                                    <>
+                                        <Text style={styles.submitBtnText}>Đăng nhập</Text>
+                                        <Ionicons name="arrow-forward" size={18} color="#ffffff" style={{ marginLeft: 8 }} />
+                                    </>
+                                )}
+                            </TouchableOpacity>
                         </View>
 
-                        {/* Primary Submit Button */}
-                        <TouchableOpacity
-                            style={styles.ctaSubmitBtn}
-                            onPress={handleLogin}
-                            disabled={loading}
-                            activeOpacity={0.85}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color="#ffffff" />
-                            ) : (
-                                <>
-                                    <Ionicons name="log-in-outline" size={18} color="#ffffff" style={{ marginRight: 6 }} />
-                                    <Text style={styles.ctaSubmitBtnText}>Đăng nhập vào hệ thống</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
+                        <View style={styles.footerRow}>
+                            <Ionicons name="location-outline" size={14} color="#64748b" />
+                            <Text style={styles.footerText}>Cụm Sân Bóng Hải Châu • Đà Nẵng</Text>
+                        </View>
                     </View>
-
-                    {/* Security Notice Footer */}
-                    <View style={styles.securityNotice}>
-                        <Ionicons name="shield-outline" size={14} color="#64748b" />
-                        <Text style={styles.securityNoticeText}>
-                            Ứng dụng phân quyền RBAC đa cấp độ • Dữ liệu mã hóa đồng bộ thời gian thực
-                        </Text>
-                    </View>
-
-                    <View style={{ height: 30 }} />
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
@@ -172,102 +168,100 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#f8fafc',
-    },
-    topHeader: {
-        height: 54,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        backgroundColor: '#ffffff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
-    },
-    topHeaderBrand: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    topLogoIcon: {
-        width: 30,
-        height: 30,
-        borderRadius: 8,
-        backgroundColor: '#006b2c',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    topBrandName: {
-        fontSize: 15,
-        fontWeight: '800',
-        color: '#0f172a',
-    },
-    headerTag: {
-        backgroundColor: '#ecfdf5',
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 6,
-        borderWidth: 1,
-        borderColor: '#bbf7d0',
-    },
-    headerTagText: {
-        fontSize: 10,
-        fontWeight: '800',
-        color: '#006b2c',
-        letterSpacing: 0.5,
+        backgroundColor: '#064e3b',
     },
     scrollContent: {
-        padding: 16,
-        gap: 16,
+        flexGrow: 1,
+        backgroundColor: '#f8fafc',
     },
-    heroBrandWrap: {
+    heroSection: {
+        backgroundColor: '#064e3b',
+        paddingTop: 36,
+        paddingBottom: 56,
+        paddingHorizontal: 24,
         alignItems: 'center',
-        paddingVertical: 8,
+        borderBottomLeftRadius: 28,
+        borderBottomRightRadius: 28,
+        overflow: 'hidden',
+        position: 'relative',
     },
-    heroLogoOuter: {
-        width: 60,
-        height: 60,
-        borderRadius: 18,
+    heroDecorCircle1: {
+        position: 'absolute',
+        width: 180,
+        height: 180,
+        borderRadius: 90,
+        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+        top: -50,
+        right: -40,
+    },
+    heroDecorCircle2: {
+        position: 'absolute',
+        width: 140,
+        height: 140,
+        borderRadius: 70,
+        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+        bottom: -40,
+        left: -30,
+    },
+    logoBox: {
+        width: 66,
+        height: 66,
+        borderRadius: 20,
         backgroundColor: '#006b2c',
+        borderWidth: 2,
+        borderColor: 'rgba(167, 243, 208, 0.35)',
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 10,
-        shadowColor: '#006b2c',
-        shadowOffset: { width: 0, height: 4 },
+        marginBottom: 14,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.25,
-        shadowRadius: 8,
+        shadowRadius: 10,
         elevation: 6,
     },
-    heroBrandTitle: {
-        fontSize: 20,
+    brandTitle: {
+        fontSize: 22,
+        fontWeight: '800',
+        color: '#ffffff',
+        letterSpacing: -0.3,
+        marginBottom: 4,
+    },
+    brandSubtitle: {
+        fontSize: 13,
+        color: '#a7f3d0',
+        fontWeight: '500',
+        textAlign: 'center',
+    },
+    formContainer: {
+        flex: 1,
+        paddingHorizontal: 18,
+        marginTop: -28,
+        paddingBottom: 28,
+        justifyContent: 'space-between',
+    },
+    formCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 20,
+        padding: 20,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        shadowColor: '#0f172a',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.08,
+        shadowRadius: 16,
+        elevation: 5,
+    },
+    formTitle: {
+        fontSize: 18,
         fontWeight: '800',
         color: '#0f172a',
         marginBottom: 4,
     },
-    heroBrandSlogan: {
-        fontSize: 12,
+    formDesc: {
+        fontSize: 12.5,
         color: '#64748b',
-        textAlign: 'center',
-        paddingHorizontal: 12,
+        marginBottom: 18,
         lineHeight: 18,
-    },
-    formCard: {
-        backgroundColor: '#ffffff',
-        borderRadius: 16,
-        padding: 18,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    formCardTitle: {
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#0f172a',
-        marginBottom: 14,
     },
     errorAlert: {
         flexDirection: 'row',
@@ -275,72 +269,78 @@ const styles = StyleSheet.create({
         backgroundColor: '#fef2f2',
         borderWidth: 1,
         borderColor: '#fecaca',
-        borderRadius: 10,
+        borderRadius: 12,
         paddingHorizontal: 12,
         paddingVertical: 10,
-        marginBottom: 12,
+        marginBottom: 14,
     },
     errorAlertText: {
-        fontSize: 12,
+        fontSize: 12.5,
         color: '#b91c1c',
         flex: 1,
         fontWeight: '600',
+        lineHeight: 18,
     },
     inputGroup: {
-        marginBottom: 12,
+        marginBottom: 14,
     },
     inputLabel: {
-        fontSize: 12,
-        fontWeight: '600',
+        fontSize: 12.5,
+        fontWeight: '700',
         color: '#334155',
         marginBottom: 6,
     },
-    inputFieldWrapper: {
+    inputWrapper: {
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: '#f8fafc',
-        borderRadius: 10,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: '#cbd5e1',
         paddingHorizontal: 12,
-        height: 44,
+        height: 48,
     },
-    inputLeftIcon: {
-        marginRight: 8,
+    inputIcon: {
+        marginRight: 10,
     },
     inputField: {
         flex: 1,
-        fontSize: 13,
+        fontSize: 14,
         color: '#0f172a',
         padding: 0,
     },
     eyeBtn: {
         padding: 6,
     },
-    ctaSubmitBtn: {
+    submitBtn: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: '#006b2c',
-        borderRadius: 10,
-        height: 46,
-        marginTop: 6,
+        borderRadius: 12,
+        height: 48,
+        marginTop: 8,
+        shadowColor: '#006b2c',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
+        elevation: 4,
     },
-    ctaSubmitBtnText: {
+    submitBtnText: {
         color: '#ffffff',
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: '700',
     },
-    securityNotice: {
+    footerRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
-        paddingVertical: 6,
+        gap: 5,
+        marginTop: 24,
     },
-    securityNoticeText: {
-        fontSize: 11,
+    footerText: {
+        fontSize: 12,
         color: '#64748b',
-        textAlign: 'center',
+        fontWeight: '500',
     },
 });

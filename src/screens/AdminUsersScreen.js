@@ -289,6 +289,7 @@ export default function AdminUsersScreen({ navigation }) {
     // Dynamic RBAC Telemetry from database
     const kpis = useMemo(() => {
         const registered = users.filter(u => !u.is_guest);
+        const guests = users.filter(u => Boolean(u.is_guest)).length;
         const total = registered.length;
         const staff = registered.filter(u => u.role && u.role !== 'customer').length;
         const customers = total - staff;
@@ -297,6 +298,7 @@ export default function AdminUsersScreen({ navigation }) {
             total,
             staff,
             customers,
+            guests,
             activeCount: activeUsers
         };
     }, [users]);
@@ -553,12 +555,7 @@ export default function AdminUsersScreen({ navigation }) {
                         <Ionicons name="arrow-back" size={20} color="#111827" />
                     </TouchableOpacity>
                     <View style={{ marginLeft: 10 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <Text style={styles.topBarTitle}>Quản Trị Người Dùng</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>HỆ THỐNG</Text>
-                            </View>
-                        </View>
+                        <Text style={styles.topBarTitle}>Quản Trị Người Dùng</Text>
                         <Text style={styles.topBarSubtitle}>QUẢN TRỊ TÀI KHOẢN</Text>
                     </View>
                 </View>
@@ -604,7 +601,7 @@ export default function AdminUsersScreen({ navigation }) {
                 {[
                     { key: 'customers', label: `Người dùng (${kpis.customers})` },
                     { key: 'staff', label: `Hệ thống (${kpis.staff})` },
-                    { key: 'guests', label: 'Khách vãng lai' },
+                    { key: 'guests', label: `Khách vãng lai (${kpis.guests})` },
                 ].map(t => {
                     const isSel = mainTab === t.key;
                     return (
@@ -769,7 +766,7 @@ export default function AdminUsersScreen({ navigation }) {
                                     </View>
                                 </View>
                                 <Text style={styles.bentoBigNum}>
-                                    {users.filter(u => u.is_guest || u.role === 'customer').length} <Text style={styles.bentoUnit}>khách</Text>
+                                    {users.filter(u => Boolean(u.is_guest)).length} <Text style={styles.bentoUnit}>khách</Text>
                                 </Text>
                                 <Text style={styles.bentoSubText}>Đặt sân tại quầy / vãng lai</Text>
                             </View>
@@ -782,7 +779,7 @@ export default function AdminUsersScreen({ navigation }) {
                                     </View>
                                 </View>
                                 <Text style={styles.bentoBigNum}>
-                                    {users.filter(u => (u.is_guest || u.role === 'customer') && (u.booking_count > 0 || u.bookings_count > 0)).length} <Text style={styles.bentoUnit}>hồ sơ</Text>
+                                    {users.filter(u => Boolean(u.is_guest) && (u.booking_count > 0 || u.bookings_count > 0)).length} <Text style={styles.bentoUnit}>hồ sơ</Text>
                                 </Text>
                                 <Text style={[styles.bentoSubText, { color: '#15803d', fontWeight: '700' }]}>Phát sinh giao dịch</Text>
                             </View>
@@ -815,7 +812,7 @@ export default function AdminUsersScreen({ navigation }) {
                             <View style={styles.usersGrid}>
                                 {users
                                     .filter(u => {
-                                        const isGuestMatch = u.is_guest || u.role === 'customer';
+                                        const isGuestMatch = Boolean(u.is_guest);
                                         if (!isGuestMatch) return false;
                                         const q = searchQuery.toLowerCase().trim();
                                         if (!q) return true;

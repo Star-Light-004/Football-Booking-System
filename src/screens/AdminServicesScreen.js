@@ -488,9 +488,6 @@ export default function AdminServicesScreen({ navigation }) {
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › DỊCH VỤ & TIỆN ÍCH</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản Lý Dịch Vụ</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRO</Text>
-                            </View>
                         </View>
                     </View>
                 </View>

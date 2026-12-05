@@ -1133,9 +1133,6 @@ export default function AdminTournamentsScreen({ navigation }) {
                     <View style={{ marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Điều Phối Giải Đấu</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>DOANH NGHIỆP</Text>
-                            </View>
                         </View>
                         <Text style={styles.topBarSubtitle}>TIẾP NHẬN & PHÊ DUYỆT GIẢI SỰ KIỆN</Text>
                     </View>

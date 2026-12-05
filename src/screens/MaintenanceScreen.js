@@ -697,9 +697,6 @@ Tỷ lệ hoàn thành: ${statsKPIs.rate}%`;
                         <Text style={styles.dashboardEyebrow}>VẬN HÀNH CƠ SỞ › BẢO TRÌ & SỰ CỐ</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản lý Bảo Trì Sân</Text>
-                            <View style={styles.proPill}>
-                                <Text style={styles.proPillText}>PRO</Text>
-                            </View>
                         </View>
                     </View>
                 </View>
