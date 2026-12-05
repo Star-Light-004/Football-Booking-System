@@ -41,8 +41,8 @@ export default function StaffOperationsScreen({ navigation }) {
     };
 
     const ROLE_ALLOWED_SCREENS = {
-        admin: ['StaffBookings', 'AdminTimeslots', 'AdminTournaments', 'AdminFields', 'Cleaning', 'Maintenance', 'AdminRevenue', 'AdminServices', 'AdminVouchers', 'AdminUsers', 'ProfileTab'],
-        field_owner: ['AdminRevenue', 'AdminFields', 'StaffBookings', 'AdminTournaments', 'AdminVouchers', 'AdminTimeslots', 'ProfileTab'],
+        admin: ['StaffBookings', 'AdminTimeslots', 'AdminTournaments', 'AdminFields', 'Cleaning', 'Maintenance', 'AdminRevenue', 'AdminServices', 'AdminVouchers', 'AdminUsers', 'SystemSettings', 'AuditLogs', 'ProfileTab'],
+        field_owner: ['AdminRevenue', 'AdminFields', 'StaffBookings', 'AdminTournaments', 'AdminVouchers', 'AdminTimeslots', 'AdminServices', 'Cleaning', 'Maintenance', 'AdminUsers', 'SystemSettings', 'AuditLogs', 'ProfileTab'],
         field_manager: ['StaffBookings', 'AdminTimeslots', 'AdminTournaments', 'AdminFields', 'Cleaning', 'Maintenance', 'AdminServices', 'AdminUsers', 'ProfileTab'],
         receptionist: ['StaffBookings', 'Cleaning', 'AdminServices', 'AdminTournaments', 'ProfileTab'],
         cashier: ['StaffBookings', 'AdminRevenue', 'AdminServices', 'ProfileTab'],
@@ -141,6 +141,8 @@ export default function StaffOperationsScreen({ navigation }) {
             categoryColor: '#374151',
             items: [
                 { label: 'Quản trị tài khoản', sub: 'Danh sách nhân viên & khách hàng', icon: 'people', screen: 'AdminUsers', color: '#0284c7', bg: '#e0f2fe' },
+                { label: 'Cài đặt hệ thống', sub: 'Thông tin sân, bảo trì & thông báo', icon: 'settings', screen: 'SystemSettings', color: '#0f766e', bg: '#ccfbf1' },
+                { label: 'Nhật ký hoạt động', sub: 'Theo dõi thao tác & lịch sử hệ thống', icon: 'document-text', screen: 'AuditLogs', color: '#4338ca', bg: '#e0e7ff' },
                 { label: 'Hồ sơ cá nhân', sub: 'Cập nhật mật khẩu & thông tin tài khoản', icon: 'person', screen: 'ProfileTab', color: '#006b2c', bg: '#f0fdf4' },
             ]
         }

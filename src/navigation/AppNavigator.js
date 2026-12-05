@@ -24,6 +24,8 @@ import AdminVouchersScreen from '../screens/AdminVouchersScreen';
 import AdminRevenueScreen from '../screens/AdminRevenueScreen';
 import AdminTournamentsScreen from '../screens/AdminTournamentsScreen';
 import AdminUsersScreen from '../screens/AdminUsersScreen';
+import SystemSettingsScreen from '../screens/SystemSettingsScreen';
+import AuditLogsScreen from '../screens/AuditLogsScreen';
 import BookingDetailScreen from '../screens/BookingDetailScreen';
 
 const Tab = createBottomTabNavigator();
@@ -292,6 +294,8 @@ export default function AppNavigator() {
                     <Stack.Screen name="AdminRevenue" component={AdminRevenueScreen} />
                     <Stack.Screen name="AdminTournaments" component={AdminTournamentsScreen} />
                     <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
+                    <Stack.Screen name="SystemSettings" component={SystemSettingsScreen} />
+                    <Stack.Screen name="AuditLogs" component={AuditLogsScreen} />
                     <Stack.Screen name="StaffOperations" component={StaffOperationsScreen} />
                     <Stack.Screen name="Cleaning" component={CleaningScreen} />
                     <Stack.Screen name="Maintenance" component={MaintenanceScreen} />

@@ -11,7 +11,7 @@ export const getUserProfileApi = async () => {
 };
 
 export const createUserApi = async (data) => {
-    const res = await axiosClient.post('/users/register/', data);
+    const res = await axiosClient.post('/users/create/', data);
     return res.data;
 };
 

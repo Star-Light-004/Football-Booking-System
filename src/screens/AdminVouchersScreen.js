@@ -66,6 +66,7 @@ export default function AdminVouchersScreen({ navigation }) {
     const [maxDiscount, setMaxDiscount] = useState('50000');
     const [minBookingPrice, setMinBookingPrice] = useState('100000');
     const [expiryDays, setExpiryDays] = useState('30');
+    const [pointsCost, setPointsCost] = useState('0');
     const [usageLimit, setUsageLimit] = useState('100');
     const [applicableTo, setApplicableTo] = useState('all');
     const [isActive, setIsActive] = useState(true);
@@ -165,6 +166,7 @@ export default function AdminVouchersScreen({ navigation }) {
         setMaxDiscount('50000');
         setMinBookingPrice('100000');
         setExpiryDays('30');
+        setPointsCost('0');
         setUsageLimit('100');
         setApplicableTo('all');
         setIsActive(true);
@@ -181,6 +183,7 @@ export default function AdminVouchersScreen({ navigation }) {
         setMaxDiscount(v.max_discount ? String(v.max_discount) : '');
         setMinBookingPrice(v.min_booking_price ? String(v.min_booking_price) : '0');
         setExpiryDays(String(v.expiry_days || '30'));
+        setPointsCost(String(v.points_cost ?? 0));
         setUsageLimit(v.usage_limit ? String(v.usage_limit) : '');
         setApplicableTo(v.applicable_to || 'all');
         setIsActive(v.is_active !== false);
@@ -212,6 +215,7 @@ export default function AdminVouchersScreen({ navigation }) {
                 max_discount: maxDiscount ? (parseFloat(maxDiscount) || null) : null,
                 min_booking_price: minBookingPrice ? (parseFloat(minBookingPrice) || 0) : 0,
                 expiry_days: parseInt(expiryDays, 10) || 30,
+                points_cost: Math.max(0, parseInt(pointsCost, 10) || 0),
                 usage_limit: usageLimit ? (parseInt(usageLimit, 10) || null) : null,
                 applicable_to: applicableTo,
                 is_active: isActive
@@ -856,6 +860,16 @@ export default function AdminVouchersScreen({ navigation }) {
                                 keyboardType="numeric"
                                 value={expiryDays}
                                 onChangeText={setExpiryDays}
+                            />
+
+                            <Text style={styles.formLabel}>Điểm đổi voucher (Loyalty - 0 = không đổi điểm)</Text>
+                            <TextInput
+                                style={styles.formInput}
+                                placeholder="Ví dụ: 50 (nhập 0 nếu chỉ phát thông thường)"
+                                placeholderTextColor="#94a3b8"
+                                keyboardType="numeric"
+                                value={pointsCost}
+                                onChangeText={setPointsCost}
                             />
 
                             <Text style={styles.formLabel}>Giới hạn số lượt dùng</Text>

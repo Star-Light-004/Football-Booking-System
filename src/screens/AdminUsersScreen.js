@@ -16,6 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AuthContext } from '../context/AuthContext';
+import { getLoyaltyTierBadge } from '../utils/loyaltyUtils';
 import apiCache from '../utils/apiCache';
 import {
     getUsersApi,
@@ -43,8 +45,9 @@ const ROLE_OPTIONS = [
 ];
 
 export default function AdminUsersScreen({ navigation }) {
-    // Main Sub-tabs: 'system' | 'guests' | 'roles'
-    const [mainTab, setMainTab] = useState('system');
+    const { user: currentUser } = React.useContext(AuthContext);
+    // Main Sub-tabs: 'customers' | 'staff' | 'guests'
+    const [mainTab, setMainTab] = useState('customers');
 
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -57,6 +60,27 @@ export default function AdminUsersScreen({ navigation }) {
     const [selectedUser, setSelectedUser] = useState(null);
     const [selectedRole, setSelectedRole] = useState('customer');
     const [saving, setSaving] = useState(false);
+
+    // Modal Create Account (User / Staff)
+    const [createModalVisible, setCreateModalVisible] = useState(false);
+    const [newFullname, setNewFullname] = useState('');
+    const [newPhone, setNewPhone] = useState('');
+    const [newEmail, setNewEmail] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [newRole, setNewRole] = useState('customer');
+    const [createErrors, setCreateErrors] = useState({});
+    const [savingNewUser, setSavingNewUser] = useState(false);
+
+    // Modal Edit Account Info
+    const [editModalVisible, setEditModalVisible] = useState(false);
+    const [editingAccount, setEditingAccount] = useState(null);
+    const [editFullname, setEditFullname] = useState('');
+    const [editPhone, setEditPhone] = useState('');
+    const [editEmail, setEditEmail] = useState('');
+    const [editRole, setEditRole] = useState('customer');
+    const [editErrors, setEditErrors] = useState({});
+    const [savingEditUser, setSavingEditUser] = useState(false);
 
     // Modal Create Guest Customer
     const [guestModalVisible, setGuestModalVisible] = useState(false);
@@ -277,9 +301,121 @@ export default function AdminUsersScreen({ navigation }) {
         };
     }, [users]);
 
+    const normalizePhone = (raw) => {
+        let cleaned = String(raw || '').replace(/[\s.\-()]/g, '');
+        if (cleaned.startsWith('+84')) cleaned = '0' + cleaned.slice(3);
+        return cleaned;
+    };
+
+    const availableRoles = currentUser?.role === 'admin'
+        ? ROLE_OPTIONS
+        : ROLE_OPTIONS.filter(r => r.value !== 'admin');
+
+    const openCreateAccountModal = () => {
+        setNewFullname('');
+        setNewPhone('');
+        setNewEmail('');
+        setNewPassword('');
+        setShowNewPassword(false);
+        setNewRole(mainTab === 'staff' ? 'field_manager' : 'customer');
+        setCreateErrors({});
+        setCreateModalVisible(true);
+    };
+
+    const handleCreateAccount = async () => {
+        const errs = {};
+        const trimmedName = newFullname.trim();
+        const trimmedEmail = newEmail.trim().toLowerCase();
+        const cleanPhone = normalizePhone(newPhone);
+
+        if (!trimmedName) errs.fullname = 'Vui lòng nhập họ và tên';
+        else if (trimmedName.length < 2 || trimmedName.length > 100) errs.fullname = 'Họ và tên phải từ 2 đến 100 ký tự';
+        else if (/^[\d\W_]+$/.test(trimmedName)) errs.fullname = 'Họ và tên không hợp lệ';
+
+        if (!cleanPhone) errs.phone = 'Vui lòng nhập số điện thoại';
+        else if (!/^0[35789][0-9]{8}$/.test(cleanPhone)) errs.phone = 'SĐT gồm 10 số, bắt đầu bằng 03, 05, 07, 08, 09';
+        else if (users.some(u => normalizePhone(u.phone) === cleanPhone)) errs.phone = 'Số điện thoại này đã được sử dụng';
+
+        if (trimmedEmail) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) errs.email = 'Email không đúng định dạng';
+            else if (users.some(u => (u.email || '').trim().toLowerCase() === trimmedEmail)) errs.email = 'Email này đã tồn tại trong hệ thống';
+        }
+
+        if (!newPassword) errs.password = 'Vui lòng nhập mật khẩu';
+        else if (!newPassword.trim() || newPassword.length < 8) errs.password = 'Mật khẩu phải có tối thiểu 8 ký tự';
+
+        setCreateErrors(errs);
+        if (Object.keys(errs).length > 0) return;
+
+        setSavingNewUser(true);
+        try {
+            await createUserApi({
+                fullname: trimmedName,
+                phone: cleanPhone,
+                email: trimmedEmail,
+                password: newPassword,
+                role: newRole,
+            });
+            setCreateModalVisible(false);
+            Alert.alert('Thành công', 'Đã tạo tài khoản mới thành công!');
+            loadUsers();
+        } catch (e) {
+            Alert.alert('Lỗi', e.response?.data?.error || 'Không thể tạo tài khoản mới.');
+        } finally {
+            setSavingNewUser(false);
+        }
+    };
+
+    const openEditAccountModal = (userItem) => {
+        setEditingAccount(userItem);
+        setEditFullname(userItem.name || userItem.full_name || '');
+        setEditPhone(userItem.phone || '');
+        setEditEmail(userItem.email || '');
+        setEditRole(userItem.role || 'customer');
+        setEditErrors({});
+        setEditModalVisible(true);
+    };
+
+    const handleSaveAccountEdit = async () => {
+        if (!editingAccount) return;
+        const errs = {};
+        const trimmedName = editFullname.trim();
+        const trimmedEmail = editEmail.trim().toLowerCase();
+        const cleanPhone = normalizePhone(editPhone);
+
+        if (!trimmedName || trimmedName.length < 2) errs.fullname = 'Họ và tên phải có tối thiểu 2 ký tự';
+        if (cleanPhone && !/^0[35789][0-9]{8}$/.test(cleanPhone)) errs.phone = 'SĐT gồm 10 số, bắt đầu bằng 03, 05, 07, 08, 09';
+        if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) errs.email = 'Email không đúng định dạng';
+
+        setEditErrors(errs);
+        if (Object.keys(errs).length > 0) return;
+
+        setSavingEditUser(true);
+        try {
+            await updateUserApi(editingAccount.id, {
+                fullname: trimmedName,
+                phone: cleanPhone,
+                email: trimmedEmail,
+                role: editRole,
+            });
+            setEditModalVisible(false);
+            Alert.alert('Thành công', 'Đã cập nhật thông tin tài khoản.');
+            loadUsers();
+        } catch (e) {
+            Alert.alert('Lỗi', e.response?.data?.error || 'Không thể cập nhật tài khoản.');
+        } finally {
+            setSavingEditUser(false);
+        }
+    };
+
     const filtered = users.filter(u => {
-        // Tách biệt: Tab Tài khoản hệ thống chỉ hiển thị tài khoản thành viên/nhân sự, không lẫn khách vãng lai
         if (u.is_guest) return false;
+
+        if (mainTab === 'customers') {
+            if (u.role && u.role !== 'customer') return false;
+        } else if (mainTab === 'staff') {
+            if (!u.role || u.role === 'customer') return false;
+        }
 
         const n = (u.name || u.full_name || u.username || '').toLowerCase();
         const p = (u.phone || '').toLowerCase();
@@ -288,10 +424,10 @@ export default function AdminUsersScreen({ navigation }) {
         const matchesQ = !q || n.includes(q) || p.includes(q) || e.includes(q);
         if (!matchesQ) return false;
 
-        if (filterRole === 'all') return true;
-        if (filterRole === 'staff') return u.role && u.role !== 'customer';
-        if (filterRole === 'customer') return !u.role || u.role === 'customer';
-        return u.role === filterRole;
+        if (mainTab === 'staff' && filterRole !== 'all') {
+            return u.role === filterRole;
+        }
+        return true;
     });
 
     const getRoleMeta = (r) => {
@@ -321,6 +457,28 @@ export default function AdminUsersScreen({ navigation }) {
                             </View>
                         </View>
 
+                        {(!item.role || item.role === 'customer') && (() => {
+                            const tier = getLoyaltyTierBadge(item.lifetime_points || 0, item.loyalty_tier);
+                            return (
+                                <View style={{
+                                    alignSelf: 'flex-start',
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    paddingHorizontal: 8,
+                                    paddingVertical: 2,
+                                    borderRadius: 999,
+                                    backgroundColor: tier.bg,
+                                    borderWidth: 1,
+                                    borderColor: tier.border,
+                                    marginTop: 4,
+                                }}>
+                                    <Ionicons name={tier.icon} size={11} color={tier.color} />
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: tier.color }}>{tier.name}</Text>
+                                </View>
+                            );
+                        })()}
+
                         <Text style={styles.userContact}>
                             {item.phone || 'Chưa cập nhật SĐT'} • {item.email || 'Chưa cập nhật email'}
                         </Text>
@@ -345,6 +503,11 @@ export default function AdminUsersScreen({ navigation }) {
                             <Text style={[styles.roleAssignText, { color: '#006b2c' }]}>Gọi điện</Text>
                         </TouchableOpacity>
                     ) : null}
+
+                    <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditAccountModal(item)} activeOpacity={0.8}>
+                        <Ionicons name="create-outline" size={14} color="#0284c7" />
+                        <Text style={[styles.roleAssignText, { color: '#0284c7' }]}>Sửa</Text>
+                    </TouchableOpacity>
 
                     <TouchableOpacity style={styles.roleAssignBtn} onPress={() => openEditRole(item)} activeOpacity={0.8}>
                         <Ionicons name="key" size={14} color="#006b2c" />
@@ -417,13 +580,30 @@ export default function AdminUsersScreen({ navigation }) {
                         <Ionicons name="person-add" size={15} color="#ffffff" />
                         <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm khách</Text>
                     </TouchableOpacity>
-                ) : null}
+                ) : (
+                    <TouchableOpacity
+                        style={{
+                            backgroundColor: '#006b2c',
+                            paddingHorizontal: 12,
+                            paddingVertical: 7,
+                            borderRadius: 8,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4
+                        }}
+                        onPress={openCreateAccountModal}
+                    >
+                        <Ionicons name="person-add" size={15} color="#ffffff" />
+                        <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>+ Thêm tài khoản</Text>
+                    </TouchableOpacity>
+                )}
             </View>
 
-            {/* Sub-menu Tabs: Tài khoản hệ thống | Khách vãng lai */}
-            <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', gap: 8 }}>
+            {/* Sub-menu Tabs: Người dùng | Hệ thống | Khách vãng lai */}
+            <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', gap: 6 }}>
                 {[
-                    { key: 'system', label: 'Tài khoản hệ thống' },
+                    { key: 'customers', label: `Người dùng (${kpis.customers})` },
+                    { key: 'staff', label: `Hệ thống (${kpis.staff})` },
                     { key: 'guests', label: 'Khách vãng lai' },
                 ].map(t => {
                     const isSel = mainTab === t.key;
@@ -439,9 +619,13 @@ export default function AdminUsersScreen({ navigation }) {
                                 borderWidth: 1,
                                 borderColor: isSel ? '#006b2c' : '#e2e8f0'
                             }}
-                            onPress={() => setMainTab(t.key)}
+                            onPress={() => {
+                                setMainTab(t.key);
+                                setFilterRole('all');
+                                setSearchQuery('');
+                            }}
                         >
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#ffffff' : '#64748b' }}>
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: isSel ? '#ffffff' : '#64748b' }} numberOfLines={1}>
                                 {t.label}
                             </Text>
                         </TouchableOpacity>
@@ -454,7 +638,7 @@ export default function AdminUsersScreen({ navigation }) {
                 showsVerticalScrollIndicator={false}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
             >
-                {mainTab === 'system' ? (
+                {mainTab !== 'guests' ? (
                     <>
                         {/* 2x2 Bento KPI Matrix */}
                         <View style={styles.bentoGrid}>
@@ -503,33 +687,36 @@ export default function AdminUsersScreen({ navigation }) {
                             </View>
                         </View>
 
-                        {/* Filter Chips: Wrap smoothly on mobile without being cut off */}
-                        <View style={styles.filterWrap}>
-                            {[
-                                { key: 'all', label: `Tất cả (${users.length})` },
-                                { key: 'staff', label: `Nhân sự (${kpis.staff})` },
-                                { key: 'customer', label: `Khách hàng (${kpis.customers})` },
-                                { key: 'admin', label: 'Admin' },
-                                { key: 'receptionist', label: 'Lễ tân' },
-                                { key: 'cashier', label: 'Thu ngân' },
-                                { key: 'cleaner', label: 'Vệ sinh' },
-                                { key: 'maintenance', label: 'Kỹ thuật' },
-                            ].map(tab => {
-                                const isSel = filterRole === tab.key;
-                                return (
-                                    <TouchableOpacity
-                                        key={tab.key}
-                                        style={[styles.filterChip, isSel && styles.filterChipActive]}
-                                        onPress={() => setFilterRole(tab.key)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Text style={[styles.filterChipText, isSel && styles.filterChipTextActive]}>
-                                            {tab.label}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
+                        {/* Filter Chips: Chỉ hiện bộ lọc vai trò ở tab Tài khoản hệ thống */}
+                        {mainTab === 'staff' && (
+                            <View style={styles.filterWrap}>
+                                {[
+                                    { key: 'all', label: `Tất cả (${kpis.staff})` },
+                                    { key: 'admin', label: 'Admin' },
+                                    { key: 'field_owner', label: 'Chủ sân' },
+                                    { key: 'field_manager', label: 'Quản lý' },
+                                    { key: 'receptionist', label: 'Lễ tân' },
+                                    { key: 'cashier', label: 'Thu ngân' },
+                                    { key: 'service_staff', label: 'Dịch vụ' },
+                                    { key: 'cleaner', label: 'Vệ sinh' },
+                                    { key: 'maintenance', label: 'Kỹ thuật' },
+                                ].map(tab => {
+                                    const isSel = filterRole === tab.key;
+                                    return (
+                                        <TouchableOpacity
+                                            key={tab.key}
+                                            style={[styles.filterChip, isSel && styles.filterChipActive]}
+                                            onPress={() => setFilterRole(tab.key)}
+                                            activeOpacity={0.8}
+                                        >
+                                            <Text style={[styles.filterChipText, isSel && styles.filterChipTextActive]}>
+                                                {tab.label}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+                        )}
 
                                 <View style={styles.searchWrapper}>
                                     <View style={styles.searchInner}>
@@ -861,6 +1048,319 @@ export default function AdminUsersScreen({ navigation }) {
                                     <ActivityIndicator color="#ffffff" size="small" />
                                 ) : (
                                     <Text style={styles.modalSubmitBtnText}>Lưu khách vãng lai</Text>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL: CREATE USER / STAFF ACCOUNT */}
+            <Modal
+                visible={createModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setCreateModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalCardWrapper}>
+                        <View style={styles.modalHeader}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.modalSubHeader}>
+                                    {newRole === 'customer' ? 'TÀI KHOẢN NGƯỜI DÙNG' : 'TÀI KHOẢN HỆ THỐNG'}
+                                </Text>
+                                <Text style={styles.modalMainHeader}>Thêm Tài Khoản Mới</Text>
+                            </View>
+                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setCreateModalVisible(false)}>
+                                <Ionicons name="close" size={20} color="#111827" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+                            <View style={{ gap: 12, marginTop: 4 }}>
+                                <View>
+                                    <Text style={styles.formLabel}>
+                                        Họ và tên <Text style={{ color: '#ef4444' }}>*</Text>
+                                    </Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: createErrors.fullname ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        placeholder="VD: Nguyễn Văn A"
+                                        placeholderTextColor="#94a3b8"
+                                        value={newFullname}
+                                        onChangeText={(val) => {
+                                            setNewFullname(val);
+                                            if (createErrors.fullname) setCreateErrors(p => ({ ...p, fullname: '' }));
+                                        }}
+                                    />
+                                    {!!createErrors.fullname && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{createErrors.fullname}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>
+                                        Số điện thoại <Text style={{ color: '#ef4444' }}>*</Text>
+                                    </Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: createErrors.phone ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        placeholder="VD: 0912345678"
+                                        placeholderTextColor="#94a3b8"
+                                        keyboardType="phone-pad"
+                                        value={newPhone}
+                                        onChangeText={(val) => {
+                                            setNewPhone(val);
+                                            if (createErrors.phone) setCreateErrors(p => ({ ...p, phone: '' }));
+                                        }}
+                                    />
+                                    {!!createErrors.phone && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{createErrors.phone}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>Email (không bắt buộc)</Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: createErrors.email ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        placeholder="VD: example@gmail.com"
+                                        placeholderTextColor="#94a3b8"
+                                        keyboardType="email-address"
+                                        autoCapitalize="none"
+                                        value={newEmail}
+                                        onChangeText={(val) => {
+                                            setNewEmail(val);
+                                            if (createErrors.email) setCreateErrors(p => ({ ...p, email: '' }));
+                                        }}
+                                    />
+                                    {!!createErrors.email && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{createErrors.email}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>
+                                        Mật khẩu <Text style={{ color: '#ef4444' }}>*</Text>
+                                    </Text>
+                                    <View style={{ position: 'relative' }}>
+                                        <TextInput
+                                            style={{
+                                                backgroundColor: '#f8fafc',
+                                                borderWidth: 1,
+                                                borderColor: createErrors.password ? '#ef4444' : '#cbd5e1',
+                                                borderRadius: 8,
+                                                paddingHorizontal: 12,
+                                                paddingRight: 40,
+                                                paddingVertical: 10,
+                                                fontSize: 13,
+                                                color: '#0f172a',
+                                            }}
+                                            placeholder="Ít nhất 8 ký tự"
+                                            placeholderTextColor="#94a3b8"
+                                            secureTextEntry={!showNewPassword}
+                                            value={newPassword}
+                                            onChangeText={(val) => {
+                                                setNewPassword(val);
+                                                if (createErrors.password) setCreateErrors(p => ({ ...p, password: '' }));
+                                            }}
+                                        />
+                                        <TouchableOpacity
+                                            style={{ position: 'absolute', right: 12, top: 10 }}
+                                            onPress={() => setShowNewPassword(p => !p)}
+                                        >
+                                            <Ionicons name={showNewPassword ? 'eye-off-outline' : 'eye-outline'} size={18} color="#64748b" />
+                                        </TouchableOpacity>
+                                    </View>
+                                    {!!createErrors.password && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{createErrors.password}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>
+                                        Vai trò <Text style={{ color: '#ef4444' }}>*</Text>
+                                    </Text>
+                                    <View style={{ gap: 6 }}>
+                                        {availableRoles.map(r => {
+                                            const isSel = newRole === r.value;
+                                            return (
+                                                <TouchableOpacity
+                                                    key={r.value}
+                                                    style={[styles.roleSelectOption, isSel && styles.roleSelectOptionActive]}
+                                                    onPress={() => setNewRole(r.value)}
+                                                    activeOpacity={0.8}
+                                                >
+                                                    <View style={[styles.roleOptionDot, { backgroundColor: r.color }]} />
+                                                    <View style={{ flex: 1, marginLeft: 10 }}>
+                                                        <Text style={[styles.roleOptionLabel, isSel && { color: '#006b2c', fontWeight: '800' }]}>
+                                                            {r.label}
+                                                        </Text>
+                                                    </View>
+                                                    {isSel && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
+                                                </TouchableOpacity>
+                                            );
+                                        })}
+                                    </View>
+                                </View>
+                            </View>
+                        </ScrollView>
+
+                        <View style={styles.modalFooterRow}>
+                            <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setCreateModalVisible(false)}>
+                                <Text style={styles.modalCancelBtnText}>Hủy</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.modalSubmitBtn, savingNewUser && { opacity: 0.7 }]}
+                                onPress={handleCreateAccount}
+                                disabled={savingNewUser}
+                            >
+                                {savingNewUser ? (
+                                    <ActivityIndicator color="#ffffff" size="small" />
+                                ) : (
+                                    <Text style={styles.modalSubmitBtnText}>Tạo tài khoản</Text>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL: EDIT ACCOUNT INFO */}
+            <Modal
+                visible={editModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setEditModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalCardWrapper}>
+                        <View style={styles.modalHeader}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.modalSubHeader}>CHỈNH SỬA HỒ SƠ</Text>
+                                <Text style={styles.modalMainHeader}>Cập Nhật Tài Khoản</Text>
+                            </View>
+                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setEditModalVisible(false)}>
+                                <Ionicons name="close" size={20} color="#111827" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+                            <View style={{ gap: 12, marginTop: 4 }}>
+                                <View>
+                                    <Text style={styles.formLabel}>Họ và tên *</Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: editErrors.fullname ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        value={editFullname}
+                                        onChangeText={(val) => {
+                                            setEditFullname(val);
+                                            if (editErrors.fullname) setEditErrors(p => ({ ...p, fullname: '' }));
+                                        }}
+                                    />
+                                    {!!editErrors.fullname && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{editErrors.fullname}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>Số điện thoại</Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: editErrors.phone ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        keyboardType="phone-pad"
+                                        value={editPhone}
+                                        onChangeText={(val) => {
+                                            setEditPhone(val);
+                                            if (editErrors.phone) setEditErrors(p => ({ ...p, phone: '' }));
+                                        }}
+                                    />
+                                    {!!editErrors.phone && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{editErrors.phone}</Text>
+                                    )}
+                                </View>
+
+                                <View>
+                                    <Text style={styles.formLabel}>Email</Text>
+                                    <TextInput
+                                        style={{
+                                            backgroundColor: '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: editErrors.email ? '#ef4444' : '#cbd5e1',
+                                            borderRadius: 8,
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 10,
+                                            fontSize: 13,
+                                            color: '#0f172a',
+                                        }}
+                                        keyboardType="email-address"
+                                        autoCapitalize="none"
+                                        value={editEmail}
+                                        onChangeText={(val) => {
+                                            setEditEmail(val);
+                                            if (editErrors.email) setEditErrors(p => ({ ...p, email: '' }));
+                                        }}
+                                    />
+                                    {!!editErrors.email && (
+                                        <Text style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>{editErrors.email}</Text>
+                                    )}
+                                </View>
+                            </View>
+                        </ScrollView>
+
+                        <View style={styles.modalFooterRow}>
+                            <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setEditModalVisible(false)}>
+                                <Text style={styles.modalCancelBtnText}>Hủy</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.modalSubmitBtn, savingEditUser && { opacity: 0.7 }]}
+                                onPress={handleSaveAccountEdit}
+                                disabled={savingEditUser}
+                            >
+                                {savingEditUser ? (
+                                    <ActivityIndicator color="#ffffff" size="small" />
+                                ) : (
+                                    <Text style={styles.modalSubmitBtnText}>Lưu thay đổi</Text>
                                 )}
                             </TouchableOpacity>
                         </View>

@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../context/AuthContext';
+import { getLoyaltyTierBadge } from '../utils/loyaltyUtils';
 import { getBookingsApi, updateBookingStatusApi, updateBookingApi, deleteBookingApi, createBookingApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import {
@@ -1440,18 +1441,21 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                     {customerName}
                                 </Text>
 
-                                {/* Tag Khách vãng lai / Thành viên (Like Web) */}
+                                {/* Tag Khách vãng lai / Hạng thành viên (Like Web) */}
                                 {isGuest ? (
                                     <View style={styles.tagGuestPill}>
                                         <Ionicons name="walk-outline" size={11} color="#0284c7" />
                                         <Text style={styles.tagGuestText}>Vãng lai</Text>
                                     </View>
-                                ) : (
-                                    <View style={styles.tagMemberPill}>
-                                        <Ionicons name="checkmark-circle-outline" size={11} color="#059669" />
-                                        <Text style={styles.tagMemberText}>Thành viên</Text>
-                                    </View>
-                                )}
+                                ) : (() => {
+                                    const tier = getLoyaltyTierBadge(item.customer_lifetime_points || item.lifetime_points || 0, item.loyalty_tier);
+                                    return (
+                                        <View style={[styles.tagMemberPill, { backgroundColor: tier.bg, borderColor: tier.border }]}>
+                                            <Ionicons name={tier.icon} size={11} color={tier.color} />
+                                            <Text style={[styles.tagMemberText, { color: tier.color }]}>{tier.name}</Text>
+                                        </View>
+                                    );
+                                })()}
                             </View>
 
                             {/* Phone number static display */}
@@ -2697,11 +2701,19 @@ export default function StaffBookingsScreen({ route, navigation }) {
                                             <Text style={styles.editSummaryLabel}>Khách hàng</Text>
                                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                                                 <Text style={styles.editSummaryVal}>{editingBooking.name || editingBooking.customer_name || 'Khách đặt'}</Text>
-                                                <View style={[styles.editTagMini, { backgroundColor: editingBooking.is_guest ? '#fef3c7' : '#e0f2fe' }]}>
-                                                    <Text style={[styles.editTagMiniText, { color: editingBooking.is_guest ? '#b45309' : '#0284c7' }]}>
-                                                        {editingBooking.is_guest ? 'Vãng lai' : 'Thành viên'}
-                                                    </Text>
-                                                </View>
+                                                {editingBooking.is_guest ? (
+                                                    <View style={[styles.editTagMini, { backgroundColor: '#fef3c7' }]}>
+                                                        <Text style={[styles.editTagMiniText, { color: '#b45309' }]}>Vãng lai</Text>
+                                                    </View>
+                                                ) : (() => {
+                                                    const tier = getLoyaltyTierBadge(editingBooking.customer_lifetime_points || editingBooking.lifetime_points || 0, editingBooking.loyalty_tier);
+                                                    return (
+                                                        <View style={[styles.editTagMini, { backgroundColor: tier.bg, flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                                                            <Ionicons name={tier.icon} size={10} color={tier.color} />
+                                                            <Text style={[styles.editTagMiniText, { color: tier.color }]}>{tier.name}</Text>
+                                                        </View>
+                                                    );
+                                                })()}
                                             </View>
                                         </View>
 
