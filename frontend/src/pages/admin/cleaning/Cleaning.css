@@ -3142,20 +3142,31 @@
   display: inline-block;
 }
 
+.legend-dot-past {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1e293b;
+  display: inline-block;
+}
+
 .cleaning-slots-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   gap: 0.42rem;
 }
 
 .cleaning-slot-card {
   border-radius: 8px;
-  padding: 0.4rem 0.55rem;
+  padding: 0.42rem 0.6rem;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  white-space: nowrap;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -3183,20 +3194,40 @@
 .cleaning-slot-card.slot-state-blocked {
   background: #f1f5f9;
   border: 1px dashed #cbd5e1;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
-.cleaning-slot-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.35rem;
+/* Khung giờ đã qua thời gian thực: tự đen lại (kể cả khi đã dọn xong vẫn giữ dấu tick xanh) */
+.cleaning-slot-card.slot-is-past {
+  background: #1e293b;
+  border-color: #0f172a;
+}
+
+.cleaning-slot-card.slot-is-past .cleaning-slot-time {
+  color: #e2e8f0;
+}
+
+.cleaning-slot-card.slot-is-past .slot-badge-free,
+.cleaning-slot-card.slot-is-past .slot-badge-booked,
+.cleaning-slot-card.slot-is-past .slot-badge-blocked {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.cleaning-slot-card.slot-is-past .slot-badge-cleaned {
+  background: rgba(22, 163, 74, 0.22);
+  color: #4ade80;
+}
+
+.cleaning-slot-card.slot-is-past .slot-badge-cleaned .material-symbols-outlined {
+  color: #4ade80;
 }
 
 .cleaning-slot-time {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #0f172a;
+  white-space: nowrap;
 }
 
 .cleaning-slot-sub {

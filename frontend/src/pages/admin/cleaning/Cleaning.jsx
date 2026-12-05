@@ -96,26 +96,49 @@ export default function Cleaning() {
       return;
     }
     let cancelled = false;
-    setLoadingDetailSlots(true);
     const targetDate = selectedDate || todayISO;
-    timeslotsApi
-      .getByField(detailField.id, targetDate)
-      .then((res) => {
-        if (cancelled) return;
-        const raw = Array.isArray(res.data) ? res.data : (res.data?.timeslots || res.data?.results || []);
-        const sorted = [...raw].sort((a, b) =>
-          String(a.start_time || "").localeCompare(String(b.start_time || ""))
-        );
-        setDetailTimeslots(sorted);
-      })
-      .catch(() => {
-        if (!cancelled) setDetailTimeslots([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDetailSlots(false);
-      });
+
+    const loadDetailSlots = (silent = false) => {
+      if (!silent) setLoadingDetailSlots(true);
+      timeslotsApi
+        .getByField(detailField.id, targetDate)
+        .then((res) => {
+          if (cancelled) return;
+          const raw = Array.isArray(res.data) ? res.data : (res.data?.timeslots || res.data?.results || []);
+          const sorted = [...raw].sort((a, b) =>
+            String(a.start_time || "").localeCompare(String(b.start_time || ""))
+          );
+          setDetailTimeslots(sorted);
+        })
+        .catch(() => {
+          if (!cancelled && !silent) setDetailTimeslots([]);
+        })
+        .finally(() => {
+          if (!cancelled && !silent) setLoadingDetailSlots(false);
+        });
+    };
+
+    loadDetailSlots(false);
+
+    // Đồng bộ ngay khi Admin sửa/khóa/xóa khung giờ hoặc User đặt/hủy/đổi lịch
+    const unsubSync = onSyncEvent((event) => {
+      if (
+        !event?.type ||
+        ["timeslots_updated", "bookings_updated", "cleaning_updated", "fields_updated"].includes(event.type)
+      ) {
+        loadDetailSlots(true);
+      }
+    });
+
+    // Polling nền mỗi 15 giây khi mở modal để đồng bộ thay đổi từ thiết bị/trình duyệt khác
+    const pollId = setInterval(() => {
+      loadDetailSlots(true);
+    }, 15000);
+
     return () => {
       cancelled = true;
+      unsubSync();
+      clearInterval(pollId);
     };
   }, [showDetailModal, detailField, selectedDate, todayISO]);
 
@@ -1837,64 +1860,63 @@ export default function Cleaning() {
         );
         const nextTimeHM = extractStartHM(schedule.nextBooking?.time || "");
 
-        const slotsToRender =
-          detailTimeslots.length > 0
-            ? detailTimeslots.map((slot) => {
-                const startHM = normHM(slot.start_time);
-                const endHM = normHM(slot.end_time);
-                const label = `${startHM} - ${endHM}`;
-                const matchedBooking = (schedule.todayBookings || []).find((b) => {
-                  const bStart = extractStartHM(b.time || b.start_time);
-                  return bStart && bStart === startHM;
-                });
-                const matchedCleaned = detailCleanedSessions.find((cs) => {
-                  const cStart = extractStartHM(cs.time);
-                  return cStart && cStart === startHM;
-                });
-                const isCleaned = Boolean(matchedBooking?.isCleaned || matchedCleaned);
-                const isNeedsClean =
-                  !isCleaned &&
-                  ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) ||
-                    (matchedBooking?.isEnded && !isCleaned));
-                const isNext = !isNeedsClean && !isCleaned && nextTimeHM && nextTimeHM === startHM;
-                const isBooked = Boolean(matchedBooking) || slot.status === "booked";
-                const isBlocked = slot.status === "blocked";
+        const targetDateISO = selectedDate || todayISO;
+        const nowObj = new Date(nowTick);
+        const nowTotalMinutes = nowObj.getHours() * 60 + nowObj.getMinutes();
+        const hmToMinutes = (hm) => {
+          const [h, m] = String(hm || "00:00").split(":").map((n) => parseInt(n, 10) || 0);
+          return h * 60 + m;
+        };
 
-                return {
-                  id: slot.id || label,
-                  label,
-                  price: slot.price,
-                  customerName: matchedBooking?.name || matchedBooking?.customer_name || matchedCleaned?.name || "",
-                  state: isNeedsClean
-                    ? "needs_clean"
-                    : isCleaned
-                      ? "cleaned"
-                      : isNext
-                        ? "next"
-                        : isBooked
-                          ? "booked"
-                          : isBlocked
-                            ? "blocked"
-                            : "available",
-                };
-              })
-            : (schedule.todayBookings || []).map((b, idx) => {
-                const label = b.time || `${normHM(b.start_time)} - ${normHM(b.end_time)}`;
-                const startHM = extractStartHM(label);
-                const matchedCleaned = detailCleanedSessions.find((cs) => extractStartHM(cs.time) === startHM);
-                const isCleaned = Boolean(b.isCleaned || matchedCleaned);
-                const isNeedsClean =
-                  !isCleaned &&
-                  ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) || b.isEnded);
-                const isNext = !isNeedsClean && !isCleaned && nextTimeHM && nextTimeHM === startHM;
-                return {
-                  id: b.id || idx,
-                  label,
-                  price: b.total_price,
-                  customerName: b.name || b.customer_name || "",
-                  state: isNeedsClean ? "needs_clean" : isCleaned ? "cleaned" : isNext ? "next" : "booked",
-                };
-              });
+        const slotsToRender = detailTimeslots.map((slot) => {
+          const startHM = normHM(slot.start_time);
+          const endHM = normHM(slot.end_time);
+          const label = `${startHM} - ${endHM}`;
+          const startMin = hmToMinutes(startHM);
+          let endMin = hmToMinutes(endHM);
+          if (endMin <= startMin && endHM === "00:00") endMin = 1440;
+
+          const isPast =
+            targetDateISO < todayISO ||
+            (targetDateISO === todayISO && nowTotalMinutes >= endMin);
+
+          const matchedBooking = (schedule.todayBookings || []).find((b) => {
+            const bStart = extractStartHM(b.time || b.start_time);
+            return bStart && bStart === startHM;
+          });
+          const matchedCleaned = detailCleanedSessions.find((cs) => {
+            const cStart = extractStartHM(cs.time);
+            return cStart && cStart === startHM;
+          });
+
+          const isBlocked = slot.status === "blocked";
+          const isCleaned = Boolean(matchedBooking?.isCleaned || matchedCleaned);
+          const isNeedsClean =
+            !isCleaned &&
+            !isBlocked &&
+            ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) ||
+              (matchedBooking?.isEnded && !isCleaned));
+          const isNext = !isNeedsClean && !isCleaned && !isBlocked && !isPast && nextTimeHM && nextTimeHM === startHM;
+          const isBooked = !isBlocked && (Boolean(matchedBooking) || slot.status === "booked");
+
+          return {
+            id: slot.id || label,
+            label,
+            isPast,
+            customerName: matchedBooking?.name || matchedBooking?.customer_name || matchedCleaned?.name || "",
+            state: isNeedsClean
+              ? "needs_clean"
+              : isCleaned
+                ? "cleaned"
+                : isBlocked
+                  ? "blocked"
+                  : isNext
+                    ? "next"
+                    : isBooked
+                      ? "booked"
+                      : "available",
+          };
+        });
 
         return (
           <div className="modal-overlay" onClick={() => setShowDetailModal(false)}>
@@ -1994,6 +2016,10 @@ export default function Cleaning() {
                         <span className="legend-dot-blue" />
                         Có lịch đặt
                       </span>
+                      <span className="legend-item is-past">
+                        <span className="legend-dot-past" />
+                        Đã qua giờ
+                      </span>
                       <span className="legend-item is-free">
                         <span className="legend-dot-gray" />
                         Trống
@@ -2009,45 +2035,35 @@ export default function Cleaning() {
                   ) : slotsToRender.length > 0 ? (
                     <div className="cleaning-slots-grid">
                       {slotsToRender.map((slot) => (
-                        <div key={slot.id} className={`cleaning-slot-card slot-state-${slot.state}`}>
-                          <div className="cleaning-slot-top">
-                            <strong className="cleaning-slot-time">{slot.label}</strong>
-                            {slot.state === "needs_clean" && (
-                              <span className="slot-badge-blink" title="Khung giờ này vừa đá xong, cần dọn dẹp ngay">
-                                <span className="slot-blink-dot" />
-                                Cần dọn
-                              </span>
-                            )}
-                            {slot.state === "cleaned" && (
-                              <span className="slot-badge-cleaned" title="Đã hoàn tất vệ sinh khung giờ này">
-                                <span className="material-symbols-outlined">check_circle</span>
-                                Đã dọn
-                              </span>
-                            )}
-                            {slot.state === "next" && (
-                              <span className="slot-badge-next">Ca tiếp</span>
-                            )}
-                            {slot.state === "booked" && (
-                              <span className="slot-badge-booked">Đã đặt</span>
-                            )}
-                            {slot.state === "blocked" && (
-                              <span className="slot-badge-blocked">Khóa</span>
-                            )}
-                            {slot.state === "available" && (
-                              <span className="slot-badge-free">Trống</span>
-                            )}
-                          </div>
-                          <div className="cleaning-slot-sub">
-                            {slot.customerName ? (
-                              <span className="slot-customer-label" title={slot.customerName}>
-                                {slot.customerName}
-                              </span>
-                            ) : slot.price ? (
-                              <span>{Number(slot.price).toLocaleString("vi-VN")}đ</span>
-                            ) : (
-                              <span>Chưa có khách</span>
-                            )}
-                          </div>
+                        <div
+                          key={slot.id}
+                          className={`cleaning-slot-card slot-state-${slot.state}${slot.isPast && slot.state !== "needs_clean" ? " slot-is-past" : ""}`}
+                          title={slot.customerName ? `${slot.label} • Khách: ${slot.customerName}` : slot.label}
+                        >
+                          <strong className="cleaning-slot-time">{slot.label}</strong>
+                          {slot.state === "needs_clean" && (
+                            <span className="slot-badge-blink">
+                              <span className="slot-blink-dot" />
+                              Cần dọn
+                            </span>
+                          )}
+                          {slot.state === "cleaned" && (
+                            <span className="slot-badge-cleaned">
+                              <span className="material-symbols-outlined">check_circle</span>
+                            </span>
+                          )}
+                          {slot.state === "next" && (
+                            <span className="slot-badge-next">Ca tiếp</span>
+                          )}
+                          {slot.state === "booked" && (
+                            <span className="slot-badge-booked">Đã đặt</span>
+                          )}
+                          {slot.state === "blocked" && (
+                            <span className="slot-badge-blocked">Khóa</span>
+                          )}
+                          {slot.state === "available" && (
+                            <span className="slot-badge-free">{slot.isPast ? "Đã qua" : "Trống"}</span>
+                          )}
                         </div>
                       ))}
                     </div>
