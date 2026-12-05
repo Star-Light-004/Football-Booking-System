@@ -79,9 +79,9 @@ export default function StaffBookingsScreen({ route, navigation }) {
     const [reportedCleaningKeys, setReportedCleaningKeys] = useState({});
     const [reportedMaintenanceKeys, setReportedMaintenanceKeys] = useState({});
 
-    // Filter controls
+    // Filter controls (Mặc định mở vào tab Hôm nay)
     const [query, setQuery] = useState('');
-    const [filterCategory, setFilterCategory] = useState('all'); // all, today, pending, guest, confirmed, completed, cancelled, lost_found
+    const [filterCategory, setFilterCategory] = useState('today'); // all, today, pending, guest, confirmed, completed, cancelled, lost_found
     const [filterField, setFilterField] = useState(''); // '' = all fields
     const [filterGuest, setFilterGuest] = useState('all'); // all, guest, member
     const [filterDate, setFilterDate] = useState(''); // '' = all dates

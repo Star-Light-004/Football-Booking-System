@@ -1220,7 +1220,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderBottomWidth: 1,
-        borderColor: '#eceef0',
+        borderColor: '#e2e8f0',
         gap: 8,
     },
     mainTabBtn: {
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingVertical: 8,
+        paddingVertical: 9,
         borderRadius: 10,
         backgroundColor: '#f8fafc',
         borderWidth: 1,
@@ -1237,15 +1237,16 @@ const styles = StyleSheet.create({
     },
     mainTabBtnActive: {
         backgroundColor: '#f0fdf4',
-        borderColor: '#86efac',
+        borderColor: '#006b2c',
     },
     mainTabText: {
-        fontSize: 13,
+        fontSize: 12,
         fontWeight: '700',
         color: '#64748b',
     },
     mainTabTextActive: {
         color: '#006b2c',
+        fontWeight: '800',
     },
     scrollContent: {
         padding: 16,

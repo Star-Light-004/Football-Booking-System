@@ -2121,7 +2121,7 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderBottomWidth: 1,
         borderBottomColor: '#e2e8f0',
-        gap: 10
+        gap: 8,
     },
     tabButton: {
         flex: 1,
@@ -2129,23 +2129,25 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: 9,
+        paddingHorizontal: 8,
         borderRadius: 10,
-        backgroundColor: '#f1f5f9',
-        gap: 6
+        backgroundColor: '#f8fafc',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        gap: 6,
     },
     tabButtonActive: {
-        backgroundColor: '#ecfdf5',
-        borderWidth: 1,
-        borderColor: '#a7f3d0'
+        backgroundColor: '#f0fdf4',
+        borderColor: '#006b2c',
     },
     tabButtonText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#64748b'
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#64748b',
     },
     tabButtonTextActive: {
         color: '#006b2c',
-        fontWeight: '700'
+        fontWeight: '800',
     },
     tabBadge: {
         backgroundColor: '#dc2626',

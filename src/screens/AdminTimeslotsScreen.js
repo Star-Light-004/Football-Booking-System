@@ -82,6 +82,11 @@ export default function AdminTimeslotsScreen({ navigation }) {
     const [slots, setSlots] = useState([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [fieldPickerVisible, setFieldPickerVisible] = useState(false);
+
+    const selectedFieldObj = useMemo(() => {
+        return fields.find(f => String(f.id) === String(selectedField)) || fields[0] || null;
+    }, [fields, selectedField]);
 
     const onRefresh = async () => {
         setRefreshing(true);
@@ -291,6 +296,7 @@ export default function AdminTimeslotsScreen({ navigation }) {
             };
 
             const res = await generateSlotsApi(payload);
+            apiCache.invalidate('/timeslots');
             setGenResult(res);
             broadcastAppSync('timeslot_updated');
             if (selectedField) {
@@ -315,11 +321,12 @@ export default function AdminTimeslotsScreen({ navigation }) {
         const doDelete = async () => {
             try {
                 await deleteAllSlotsApi();
+                apiCache.invalidate('/timeslots');
                 broadcastAppSync('timeslot_updated');
                 Alert.alert('Đã xóa', 'Đã xóa toàn bộ khung giờ chưa được đặt.');
                 fetchLiveSlots(selectedField, selectedDate);
             } catch (e) {
-                Alert.alert('Lỗi', 'Không thể xóa khung giờ');
+                Alert.alert('Lỗi', e.response?.data?.error || 'Không thể xóa khung giờ');
             }
         };
 
@@ -352,6 +359,10 @@ export default function AdminTimeslotsScreen({ navigation }) {
     };
 
     const handleSaveSlot = async () => {
+        if (!selectedField) {
+            Alert.alert('Chưa chọn sân', 'Vui lòng chọn sân bóng trước khi thêm khung giờ');
+            return;
+        }
         if (!startTime.trim() || !endTime.trim()) {
             Alert.alert('Thiếu thông tin', 'Vui lòng nhập giờ bắt đầu và kết thúc (VD: 17:30 - 19:00)');
             return;
@@ -374,17 +385,19 @@ export default function AdminTimeslotsScreen({ navigation }) {
 
             if (editingSlot) {
                 await updateTimeslotApi(editingSlot.id, payload);
+                apiCache.invalidate('/timeslots');
                 broadcastAppSync('timeslot_updated');
                 Alert.alert('Thành công', 'Đã cập nhật khung giờ');
             } else {
                 await createTimeslotApi(payload);
+                apiCache.invalidate('/timeslots');
                 broadcastAppSync('timeslot_updated');
                 Alert.alert('Thành công', 'Đã thêm khung giờ mới');
             }
             setModalVisible(false);
-            fetchLiveSlots(selectedField, selectedDate);
+            fetchLiveSlots(selectedField, selectedDate, true);
         } catch (e) {
-            Alert.alert('Lỗi', 'Không thể lưu khung giờ: ' + (e.message || ''));
+            Alert.alert('Lỗi', e.response?.data?.error || 'Không thể lưu khung giờ: ' + (e.message || ''));
         } finally {
             setSaving(false);
         }
@@ -394,10 +407,11 @@ export default function AdminTimeslotsScreen({ navigation }) {
         const doDelete = async () => {
             try {
                 await deleteTimeslotApi(slot.id);
+                apiCache.invalidate('/timeslots');
+                setSlots(prev => prev.filter(item => String(item.id) !== String(slot.id)));
                 broadcastAppSync('timeslot_updated');
-                fetchLiveSlots(selectedField, selectedDate);
             } catch (e) {
-                Alert.alert('Lỗi', 'Không thể xóa khung giờ');
+                Alert.alert('Lỗi', e.response?.data?.error || 'Không thể xóa khung giờ');
             }
         };
 
@@ -412,16 +426,23 @@ export default function AdminTimeslotsScreen({ navigation }) {
     };
 
     const toggleSlotStatus = async (slot) => {
-        const nextStatus = slot.status === 'available' ? 'locked' : 'available';
+        const prevStatus = slot.status;
+        const nextStatus = prevStatus === 'available' ? 'locked' : 'available';
+        setSlots(prev => prev.map(item => String(item.id) === String(slot.id) ? { ...item, status: nextStatus } : item));
         try {
             await updateTimeslotApi(slot.id, {
-                ...slot,
-                status: nextStatus
+                field_id: slot.field_id || selectedField,
+                slot_date: slot.slot_date || selectedDate,
+                start_time: slot.start_time,
+                end_time: slot.end_time,
+                price: parseFloat(slot.price) || 0,
+                status: nextStatus,
             });
+            apiCache.invalidate('/timeslots');
             broadcastAppSync('timeslot_updated');
-            fetchLiveSlots(selectedField, selectedDate);
         } catch (e) {
-            Alert.alert('Lỗi', 'Không thể đổi trạng thái khung giờ');
+            setSlots(prev => prev.map(item => String(item.id) === String(slot.id) ? { ...item, status: prevStatus } : item));
+            Alert.alert('Lỗi', e.response?.data?.error || 'Không thể đổi trạng thái khung giờ');
         }
     };
 
@@ -476,43 +497,6 @@ export default function AdminTimeslotsScreen({ navigation }) {
                 showsVerticalScrollIndicator={false}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
             >
-                {/* Quick Action Bar (3 CTA Buttons) */}
-                {(canCreateSlot || canDeleteSlot) && (
-                    <View style={styles.quickActionRow}>
-                        {canCreateSlot && (
-                            <>
-                                <TouchableOpacity
-                                    style={styles.primaryActionBtn}
-                                    onPress={openGenModal}
-                                    activeOpacity={0.85}
-                                >
-                                    <Ionicons name="sparkles" size={16} color="#ffffff" />
-                                    <Text style={styles.primaryActionBtnText}>Tạo tự động 30 ngày</Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    style={styles.secondaryActionBtn}
-                                    onPress={openAddModal}
-                                    activeOpacity={0.85}
-                                >
-                                    <Ionicons name="add-circle-outline" size={16} color="#006b2c" />
-                                    <Text style={styles.secondaryActionBtnText}>+ Ca lẻ</Text>
-                                </TouchableOpacity>
-                            </>
-                        )}
-
-                        {canDeleteSlot && slots.length > 0 && (
-                            <TouchableOpacity
-                                style={styles.dangerActionBtn}
-                                onPress={handleDeleteAll}
-                                activeOpacity={0.85}
-                            >
-                                <Ionicons name="trash-outline" size={16} color="#b91c1c" />
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                )}
-
                 {/* 2x2 Bento Metric Overview */}
                 <View style={styles.bentoGrid}>
                     {/* Metric 1 */}
@@ -572,29 +556,81 @@ export default function AdminTimeslotsScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* Pitch Selector Horizontal Bar */}
+                {/* Quick Action Bar (Đặt dưới 4 ô thông tin KPI) */}
+                {(canCreateSlot || canDeleteSlot) && (
+                    <View style={styles.quickActionRow}>
+                        {canCreateSlot && (
+                            <>
+                                <TouchableOpacity
+                                    style={styles.primaryActionBtn}
+                                    onPress={openGenModal}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="sparkles" size={16} color="#ffffff" />
+                                    <Text style={styles.primaryActionBtnText}>Tạo tự động 30 ngày</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={styles.secondaryActionBtn}
+                                    onPress={openAddModal}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="add-circle-outline" size={16} color="#006b2c" />
+                                    <Text style={styles.secondaryActionBtnText}>+ Ca lẻ</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
+
+                        {canDeleteSlot && slots.length > 0 && (
+                            <TouchableOpacity
+                                style={styles.dangerActionBtn}
+                                onPress={handleDeleteAll}
+                                activeOpacity={0.85}
+                            >
+                                <Ionicons name="trash-outline" size={16} color="#b91c1c" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                )}
+
+                {/* Pitch Dropdown Selector Button */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Chọn sân bóng</Text>
+                    <Text style={styles.sectionSubTitle}>{fields.length} sân</Text>
                 </View>
-                {/* Pitch Selector: Wrap for Mobile */}
-                <View style={styles.fieldWrap}>
-                    {fields.map(f => {
-                        const isSel = selectedField === f.id;
-                        return (
-                            <TouchableOpacity
-                                key={f.id}
-                                style={[styles.fieldChip, isSel && styles.fieldChipActive]}
-                                onPress={() => setSelectedField(f.id)}
-                                activeOpacity={0.8}
-                            >
-                                <Ionicons name="football" size={14} color={isSel ? '#ffffff' : '#006b2c'} />
-                                <Text style={[styles.fieldChipText, isSel && styles.fieldChipTextActive]}>
-                                    {f.field_name || f.name}
+                <TouchableOpacity
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: '#ffffff',
+                        borderWidth: 1.2,
+                        borderColor: '#006b2c',
+                        borderRadius: 12,
+                        paddingHorizontal: 14,
+                        paddingVertical: 12,
+                        marginBottom: 14,
+                    }}
+                    onPress={() => setFieldPickerVisible(true)}
+                    activeOpacity={0.8}
+                >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}>
+                        <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: '#f0fdf4', alignItems: 'center', justifyContent: 'center' }}>
+                            <Ionicons name="football" size={17} color="#006b2c" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>
+                                {selectedFieldObj ? (selectedFieldObj.field_name || selectedFieldObj.name) : 'Đang tải danh sách sân...'}
+                            </Text>
+                            {selectedFieldObj?.field_type ? (
+                                <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                                    Loại sân: {selectedFieldObj.field_type}
                                 </Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
+                            ) : null}
+                        </View>
+                    </View>
+                    <Ionicons name="chevron-down" size={18} color="#006b2c" />
+                </TouchableOpacity>
 
                 {/* Horizontal Date Picker Strip */}
                 <View style={styles.sectionHeader}>
@@ -649,14 +685,16 @@ export default function AdminTimeslotsScreen({ navigation }) {
                         <Text style={styles.emptySub}>
                             Ngày này chưa có ca thi đấu. Hãy nhấn nút dưới để hệ thống sinh toàn bộ ca tự động.
                         </Text>
-                        <TouchableOpacity
-                            style={styles.emptyGenBtn}
-                            onPress={openGenModal}
-                            activeOpacity={0.85}
-                        >
-                            <Ionicons name="sparkles" size={16} color="#ffffff" />
-                            <Text style={styles.emptyGenBtnText}>Tạo tự động 30 ngày</Text>
-                        </TouchableOpacity>
+                        {canCreateSlot && (
+                            <TouchableOpacity
+                                style={styles.emptyGenBtn}
+                                onPress={openGenModal}
+                                activeOpacity={0.85}
+                            >
+                                <Ionicons name="sparkles" size={16} color="#ffffff" />
+                                <Text style={styles.emptyGenBtnText}>Tạo tự động 30 ngày</Text>
+                            </TouchableOpacity>
+                        )}
                     </View>
                 ) : (
                     <View style={styles.slotsGrid}>
@@ -1106,6 +1144,71 @@ export default function AdminTimeslotsScreen({ navigation }) {
                         </View>
                     </View>
                 </View>
+            </Modal>
+            {/* MODAL CHỌN SÂN BÓNG */}
+            <Modal
+                visible={fieldPickerVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setFieldPickerVisible(false)}
+            >
+                <TouchableOpacity
+                    style={styles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setFieldPickerVisible(false)}
+                >
+                    <View style={[styles.modalSheet, { maxHeight: '70%' }]} onStartShouldSetResponder={() => true}>
+                        <View style={styles.modalHeader}>
+                            <View>
+                                <Text style={styles.modalSubHeader}>DANH SÁCH SÂN BÓNG</Text>
+                                <Text style={styles.modalMainHeader}>Chọn sân xem khung giờ</Text>
+                            </View>
+                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setFieldPickerVisible(false)}>
+                                <Ionicons name="close" size={20} color="#111827" />
+                            </TouchableOpacity>
+                        </View>
+                        <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+                            {fields.map((f) => {
+                                const isSel = String(selectedField) === String(f.id);
+                                return (
+                                    <TouchableOpacity
+                                        key={f.id}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            paddingVertical: 12,
+                                            paddingHorizontal: 14,
+                                            borderRadius: 12,
+                                            marginBottom: 8,
+                                            backgroundColor: isSel ? '#f0fdf4' : '#f8fafc',
+                                            borderWidth: 1,
+                                            borderColor: isSel ? '#006b2c' : '#e2e8f0',
+                                        }}
+                                        onPress={() => {
+                                            setSelectedField(f.id);
+                                            setFieldPickerVisible(false);
+                                        }}
+                                        activeOpacity={0.8}
+                                    >
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}>
+                                            <Ionicons name="football" size={18} color={isSel ? '#006b2c' : '#64748b'} />
+                                            <View style={{ flex: 1 }}>
+                                                <Text style={{ fontSize: 13.5, fontWeight: '700', color: isSel ? '#006b2c' : '#0f172a' }}>
+                                                    {f.field_name || f.name}
+                                                </Text>
+                                                {f.field_type ? (
+                                                    <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{f.field_type}</Text>
+                                                ) : null}
+                                            </View>
+                                        </View>
+                                        {isSel && <Ionicons name="checkmark-circle" size={20} color="#006b2c" />}
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
+                    </View>
+                </TouchableOpacity>
             </Modal>
         </SafeAreaView>
     );

@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { canRoleAccessScreen } from '../utils/rbac';
+import StaffBottomTabBar from '../components/StaffBottomTabBar';
 
 // Auth Screen (Management & Staff Portal)
 import LoginScreen from '../screens/LoginScreen';
@@ -32,28 +33,14 @@ import BookingDetailScreen from '../screens/BookingDetailScreen';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const getStaffTabBarStyle = () => ({
-    height: Platform.OS === 'ios' ? 86 : 70,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 10,
-    paddingTop: 6,
-    backgroundColor: '#ffffff',
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    elevation: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-});
-
-const STAFF_TAB_LABEL_STYLE = {
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 15,
-    marginTop: 2,
-};
-
-const STAFF_TAB_ITEM_STYLE = {
-    paddingVertical: 2,
+const STAFF_TAB_ICONS = {
+    CleaningTab: { active: 'sparkles', inactive: 'sparkles-outline' },
+    MaintenanceTab: { active: 'construct', inactive: 'construct-outline' },
+    AdminFieldsTab: { active: 'football', inactive: 'football-outline' },
+    ServicesTab: { active: 'cube', inactive: 'cube-outline' },
+    StaffBookingsTab: { active: 'calendar', inactive: 'calendar-outline' },
+    OperationsTab: { active: 'briefcase', inactive: 'briefcase-outline' },
+    ProfileTab: { active: 'person', inactive: 'person-outline' },
 };
 
 function MainTabs() {
@@ -64,20 +51,8 @@ function MainTabs() {
     if (role === 'cleaner') {
         return (
             <Tab.Navigator
-                screenOptions={({ route }) => ({
-                    headerShown: false,
-                    tabBarActiveTintColor: '#006b2c',
-                    tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: getStaffTabBarStyle(),
-                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
-                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
-                    tabBarIcon: ({ color, focused }) => {
-                        let iconName = 'sparkles-outline';
-                        if (route.name === 'CleaningTab') iconName = focused ? 'sparkles' : 'sparkles-outline';
-                        else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
-                        return <Ionicons name={iconName} size={22} color={color} />;
-                    },
-                })}
+                screenOptions={{ headerShown: false }}
+                tabBar={(props) => <StaffBottomTabBar {...props} iconMap={STAFF_TAB_ICONS} />}
             >
                 <Tab.Screen
                     name="CleaningTab"
@@ -97,21 +72,8 @@ function MainTabs() {
     if (role === 'maintenance') {
         return (
             <Tab.Navigator
-                screenOptions={({ route }) => ({
-                    headerShown: false,
-                    tabBarActiveTintColor: '#b91c1c',
-                    tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: getStaffTabBarStyle(),
-                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
-                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
-                    tabBarIcon: ({ color, focused }) => {
-                        let iconName = 'construct-outline';
-                        if (route.name === 'MaintenanceTab') iconName = focused ? 'construct' : 'construct-outline';
-                        else if (route.name === 'AdminFieldsTab') iconName = focused ? 'football' : 'football-outline';
-                        else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
-                        return <Ionicons name={iconName} size={22} color={color} />;
-                    },
-                })}
+                screenOptions={{ headerShown: false }}
+                tabBar={(props) => <StaffBottomTabBar {...props} iconMap={STAFF_TAB_ICONS} />}
             >
                 <Tab.Screen
                     name="MaintenanceTab"
@@ -136,21 +98,8 @@ function MainTabs() {
     if (role === 'service_staff') {
         return (
             <Tab.Navigator
-                screenOptions={({ route }) => ({
-                    headerShown: false,
-                    tabBarActiveTintColor: '#c2410c',
-                    tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: getStaffTabBarStyle(),
-                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
-                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
-                    tabBarIcon: ({ color, focused }) => {
-                        let iconName = 'cube-outline';
-                        if (route.name === 'ServicesTab') iconName = focused ? 'cube' : 'cube-outline';
-                        else if (route.name === 'StaffBookingsTab') iconName = focused ? 'calendar' : 'calendar-outline';
-                        else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
-                        return <Ionicons name={iconName} size={22} color={color} />;
-                    },
-                })}
+                screenOptions={{ headerShown: false }}
+                tabBar={(props) => <StaffBottomTabBar {...props} iconMap={STAFF_TAB_ICONS} />}
             >
                 <Tab.Screen
                     name="ServicesTab"
@@ -175,25 +124,8 @@ function MainTabs() {
     if (['receptionist', 'cashier'].includes(role)) {
         return (
             <Tab.Navigator
-                screenOptions={({ route }) => ({
-                    headerShown: false,
-                    tabBarActiveTintColor: '#006b2c',
-                    tabBarInactiveTintColor: '#64748b',
-                    tabBarStyle: getStaffTabBarStyle(),
-                    tabBarItemStyle: STAFF_TAB_ITEM_STYLE,
-                    tabBarLabelStyle: STAFF_TAB_LABEL_STYLE,
-                    tabBarIcon: ({ color, focused, size }) => {
-                        let iconName;
-                        if (route.name === 'StaffBookingsTab') {
-                            iconName = focused ? 'calendar' : 'calendar-outline';
-                        } else if (route.name === 'OperationsTab') {
-                            iconName = focused ? 'briefcase' : 'briefcase-outline';
-                        } else if (route.name === 'ProfileTab') {
-                            iconName = focused ? 'person' : 'person-outline';
-                        }
-                        return <Ionicons name={iconName} size={22} color={color} />;
-                    },
-                })}
+                screenOptions={{ headerShown: false }}
+                tabBar={(props) => <StaffBottomTabBar {...props} iconMap={STAFF_TAB_ICONS} />}
             >
                 <Tab.Screen
                     name="StaffBookingsTab"

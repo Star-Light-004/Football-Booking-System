@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useContext } from 'react';
 import {
     View,
     Text,
@@ -19,6 +19,8 @@ import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import useFocusPolling from '../hooks/useFocusPolling';
 import apiCache from '../utils/apiCache';
+import { AuthContext } from '../context/AuthContext';
+import { isManagementRole } from '../utils/rbac';
 
 const formatCurrency = (val) => {
     return Number(val || 0).toLocaleString('vi-VN');
@@ -35,6 +37,7 @@ const formatDateVN = (dStr) => {
 };
 
 export default function AdminRevenueScreen({ navigation }) {
+    const { user } = useContext(AuthContext);
     // 2 Tab chính đồng bộ 100% với Web: 'revenue' (Tổng quan doanh thu) | 'maintenance' (Chi phí bảo trì)
     const [activeMainTab, setActiveMainTab] = useState('revenue');
     const [loading, setLoading] = useState(true);
@@ -533,15 +536,14 @@ export default function AdminRevenueScreen({ navigation }) {
                 {/* Header Đồng bộ chuẩn Admin */}
                 <View style={styles.header}>
                     <View style={styles.headerLeft}>
-                        <TouchableOpacity
-                            style={styles.backButton}
-                            onPress={() => {
-                                if (navigation.canGoBack()) navigation.goBack();
-                                else navigation.navigate('AdminDashboard');
-                            }}
-                        >
-                            <Ionicons name="arrow-back" size={20} color="#111827" />
-                        </TouchableOpacity>
+                        {navigation.canGoBack() && (
+                            <TouchableOpacity
+                                style={styles.backButton}
+                                onPress={() => navigation.goBack()}
+                            >
+                                <Ionicons name="arrow-back" size={20} color="#111827" />
+                            </TouchableOpacity>
+                        )}
 
                         <View style={styles.brandIconBox}>
                             <Ionicons name="stats-chart" size={18} color="#ffffff" />
@@ -1279,8 +1281,8 @@ export default function AdminRevenueScreen({ navigation }) {
                     </TouchableOpacity>
                 </Modal>
 
-                {/* Bottom App Navigation Bar */}
-                <AdminBottomNav activeTab="revenue" navigation={navigation} />
+                {/* Bottom App Navigation Bar (Only for Management Roles) */}
+                {isManagementRole(user?.role) && <AdminBottomNav activeTab="revenue" navigation={navigation} />}
             </View>
         </SafeAreaView>
     );

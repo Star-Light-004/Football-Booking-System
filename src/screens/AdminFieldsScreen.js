@@ -22,10 +22,11 @@ import apiCache from '../utils/apiCache';
 import { MEDIA_URL } from '../config';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
+import { isManagementRole } from '../utils/rbac';
 import { AuthContext } from '../context/AuthContext';
 
 export default function AdminFieldsScreen({ navigation }) {
-    const { can } = React.useContext(AuthContext);
+    const { user, can } = React.useContext(AuthContext);
     const canCreateField = can('fields_create');
     const canEditField = can('fields_edit');
     const canDeleteField = can('fields_delete');
@@ -283,9 +284,20 @@ export default function AdminFieldsScreen({ navigation }) {
         const s11 = fields.filter(f => String(f.field_type || f.field_type_name || '').includes('11')).length;
         const active = fields.filter(f => f.is_available !== false).length;
         const maint = total - active;
+        const totalBookings = fields.reduce((sum, f) => sum + Number(f.booking_count || 0), 0);
         const topField = fields.reduce((prev, curr) => (Number(curr.booking_count || 0) > Number(prev?.booking_count || 0) ? curr : prev), fields[0] || null);
 
-        return { total, s7, s5, s11, active, maint, topFieldName: topField?.field_name || topField?.name || 'Sân A1' };
+        return {
+            total,
+            s7,
+            s5,
+            s11,
+            active,
+            maint,
+            totalBookings,
+            topFieldName: topField?.field_name || topField?.name || 'Chưa có dữ liệu',
+            topFieldBookings: Number(topField?.booking_count || 0),
+        };
     }, [fields]);
 
     const filtered = fields.filter(f => {
@@ -435,10 +447,12 @@ export default function AdminFieldsScreen({ navigation }) {
             {/* Top Bar: Clean Emerald Modernism */}
             <View style={styles.topBar}>
                 <View style={styles.topBarLeft}>
-                    <TouchableOpacity style={styles.iconCircleBtn} onPress={() => { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('AdminDashboard'); }}>
-                        <Ionicons name="arrow-back" size={20} color="#111827" />
-                    </TouchableOpacity>
-                    <View style={{ marginLeft: 10 }}>
+                    {navigation.canGoBack() && (
+                        <TouchableOpacity style={styles.iconCircleBtn} onPress={() => navigation.goBack()}>
+                            <Ionicons name="arrow-back" size={20} color="#111827" />
+                        </TouchableOpacity>
+                    )}
+                    <View style={{ marginLeft: navigation.canGoBack() ? 10 : 0 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Text style={styles.topBarTitle}>Quản Lý Sân Bóng</Text>
                         </View>
@@ -456,7 +470,7 @@ export default function AdminFieldsScreen({ navigation }) {
 
             {/* Main responsive container */}
             <View style={styles.responsiveContainer}>
-                {/* 3 Metric Cards Strip */}
+                {/* Metric Cards from Real DB Data */}
                 <View style={styles.statsStrip}>
                     <View style={styles.statCard}>
                         <View style={styles.statCardTop}>
@@ -470,24 +484,42 @@ export default function AdminFieldsScreen({ navigation }) {
 
                     <View style={styles.statCard}>
                         <View style={styles.statCardTop}>
-                            <Ionicons name="trophy" size={16} color="#b45309" />
-                            <View style={styles.topPill}>
-                                <Text style={styles.topPillText}>TOP</Text>
-                            </View>
-                        </View>
-                        <Text style={styles.statBigNumber} numberOfLines={1}>{stats.topFieldName}</Text>
-                        <Text style={styles.statLabel}>Sân đặt nhiều nhất</Text>
-                        <Text style={styles.statSubMaint}>Theo dữ liệu đơn</Text>
-                    </View>
-
-                    <View style={styles.statCard}>
-                        <View style={styles.statCardTop}>
-                            <Ionicons name="flash" size={16} color="#1d4ed8" />
+                            <Ionicons name="calendar-outline" size={16} color="#1d4ed8" />
                             <Ionicons name="trending-up" size={14} color="#15803d" />
                         </View>
-                        <Text style={styles.statBigNumber}>96.4%</Text>
-                        <Text style={styles.statLabelPrime}>Giờ Vàng (Prime)</Text>
-                        <Text style={styles.statSubMaint}>Lấp đầy ca tối</Text>
+                        <Text style={styles.statBigNumber}>{stats.totalBookings}</Text>
+                        <Text style={styles.statLabelPrime}>Tổng lượt đặt</Text>
+                        <Text style={styles.statSubMaint}>Theo dữ liệu hệ thống</Text>
+                    </View>
+                </View>
+
+                {/* Full-width Top Field Banner (No truncation) */}
+                <View style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#ffffff',
+                    marginHorizontal: 14,
+                    marginBottom: 10,
+                    paddingHorizontal: 14,
+                    paddingVertical: 11,
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: '#e2e8f0',
+                }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10, paddingRight: 8 }}>
+                        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#fef3c7', alignItems: 'center', justifyContent: 'center' }}>
+                            <Ionicons name="trophy" size={18} color="#b45309" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#64748b' }}>SÂN ĐẶT NHIỀU NHẤT</Text>
+                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0f172a', marginTop: 1 }} numberOfLines={2}>
+                                {stats.topFieldName}
+                            </Text>
+                        </View>
+                    </View>
+                    <View style={{ backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, borderWidth: 1, borderColor: '#bbf7d0' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#006b2c' }}>{stats.topFieldBookings} lượt</Text>
                     </View>
                 </View>
 
@@ -558,8 +590,8 @@ export default function AdminFieldsScreen({ navigation }) {
                     />
                 )}
 
-                {/* Bottom App Navigation Bar (Always Visible) */}
-                <AdminBottomNav activeTab="fields" navigation={navigation} />
+                {/* Bottom App Navigation Bar (Only for Management Roles) */}
+                {isManagementRole(user?.role) && <AdminBottomNav activeTab="fields" navigation={navigation} />}
             </View>
 
             {/* PITCH DETAIL MODAL */}

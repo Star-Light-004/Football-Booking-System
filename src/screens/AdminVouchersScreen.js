@@ -483,21 +483,26 @@ export default function AdminVouchersScreen({ navigation }) {
                 </View>
             </View>
 
-            {/* Sub-menu Tabs: Chính sách voucher | Lịch sử phát voucher */}
-            <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', gap: 8 }}>
+            {/* Sub-menu Tabs: Chính sách voucher | Lịch sử phát voucher (Đồng bộ mẫu 2 tab) */}
+            <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0', gap: 8 }}>
                 <TouchableOpacity
                     style={{
                         flex: 1,
-                        paddingVertical: 10,
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        borderRadius: 8,
-                        backgroundColor: mainTab === 'vouchers' ? '#006b2c' : '#f8fafc',
+                        justifyContent: 'center',
+                        paddingVertical: 9,
+                        borderRadius: 10,
+                        backgroundColor: mainTab === 'vouchers' ? '#f0fdf4' : '#f8fafc',
                         borderWidth: 1,
-                        borderColor: mainTab === 'vouchers' ? '#006b2c' : '#e2e8f0'
+                        borderColor: mainTab === 'vouchers' ? '#006b2c' : '#e2e8f0',
+                        gap: 6,
                     }}
                     onPress={() => setMainTab('vouchers')}
+                    activeOpacity={0.8}
                 >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: mainTab === 'vouchers' ? '#ffffff' : '#64748b' }}>
+                    <Ionicons name="pricetag-outline" size={16} color={mainTab === 'vouchers' ? '#006b2c' : '#64748b'} />
+                    <Text style={{ fontSize: 12, fontWeight: mainTab === 'vouchers' ? '800' : '700', color: mainTab === 'vouchers' ? '#006b2c' : '#64748b' }}>
                         Chính sách voucher
                     </Text>
                 </TouchableOpacity>
@@ -505,16 +510,21 @@ export default function AdminVouchersScreen({ navigation }) {
                 <TouchableOpacity
                     style={{
                         flex: 1,
-                        paddingVertical: 10,
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        borderRadius: 8,
-                        backgroundColor: mainTab === 'history' ? '#006b2c' : '#f8fafc',
+                        justifyContent: 'center',
+                        paddingVertical: 9,
+                        borderRadius: 10,
+                        backgroundColor: mainTab === 'history' ? '#f0fdf4' : '#f8fafc',
                         borderWidth: 1,
-                        borderColor: mainTab === 'history' ? '#006b2c' : '#e2e8f0'
+                        borderColor: mainTab === 'history' ? '#006b2c' : '#e2e8f0',
+                        gap: 6,
                     }}
                     onPress={() => setMainTab('history')}
+                    activeOpacity={0.8}
                 >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: mainTab === 'history' ? '#ffffff' : '#64748b' }}>
+                    <Ionicons name="receipt-outline" size={16} color={mainTab === 'history' ? '#006b2c' : '#64748b'} />
+                    <Text style={{ fontSize: 12, fontWeight: mainTab === 'history' ? '800' : '700', color: mainTab === 'history' ? '#006b2c' : '#64748b' }}>
                         Lịch sử phát ({issuedStats.total})
                     </Text>
                 </TouchableOpacity>
