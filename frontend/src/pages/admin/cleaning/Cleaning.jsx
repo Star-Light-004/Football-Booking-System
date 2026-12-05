@@ -1554,15 +1554,30 @@ export default function Cleaning() {
                         {/* Ô 2: Khối Tình trạng ca đá & Vệ sinh riêng biệt (Đúng giờ thực tế hiện tại) */}
                         <div className={`cleaning-facility-box ${isFieldNeedClean ? "box-needs-clean" : schedule.isOngoing ? "box-ongoing" : isInProgress ? "box-in-progress" : "box-clean"}`}>
                           {isFieldNeedClean ? (
-                            <>
-                              <div className="facility-box-label label-urgent">
-                                <span className="material-symbols-outlined">warning</span>
-                                <span>Cần vệ sinh sau ca đá:</span>
-                              </div>
-                              <div className="facility-box-value value-urgent">
-                                <span>{schedule.recentEndedBooking?.time ? `Ca ${schedule.recentEndedBooking.time}` : "Ca vừa kết thúc"} • Cần dọn rác &amp; kiểm tra mặt sân</span>
-                              </div>
-                            </>
+                            schedule.needsCleanAfterMatch ? (
+                              <>
+                                <div className="facility-box-label label-urgent">
+                                  <span className="material-symbols-outlined">warning</span>
+                                  <span>Cần vệ sinh sau ca đá:</span>
+                                </div>
+                                <div className="facility-box-value value-urgent">
+                                  <span>{schedule.recentEndedBooking?.time ? `Ca ${schedule.recentEndedBooking.time}` : "Ca vừa kết thúc"} • Cần dọn rác &amp; kiểm tra mặt sân</span>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="facility-box-label label-warning" style={{ color: "#b45309" }}>
+                                  <span className="material-symbols-outlined">notifications_active</span>
+                                  <span>Yêu cầu dọn dẹp trước giờ đá:</span>
+                                </div>
+                                <div className="facility-box-value" style={{ color: "#92400e", fontWeight: 600 }}>
+                                  <span>
+                                    {current.completedMatch?.time ? `Ca ${current.completedMatch.time} • ` : ""}
+                                    {current.issueType || current.notes || "Chuẩn bị & vệ sinh mặt sân trước khi khách vào đá"}
+                                  </span>
+                                </div>
+                              </>
+                            )
                           ) : isInProgress ? (
                             <>
                               <div className="facility-box-label label-warning">
@@ -1993,7 +2008,11 @@ export default function Cleaning() {
                       </span>
                     </h3>
                     <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
-                      {detailField.field_type || "Sân cỏ nhân tạo"} • {isFieldNeedClean ? "Ca vừa kết thúc, cần dọn gấp" : isClean ? "Sân sạch sẽ, sẵn sàng đón khách" : `Đang dọn dẹp (từ ${current.startTime || ""})`}
+                      {detailField.field_type || "Sân cỏ nhân tạo"} • {isFieldNeedClean
+                        ? (schedule.needsCleanAfterMatch ? "Ca vừa kết thúc, cần dọn gấp" : "Có yêu cầu dọn dẹp chuẩn bị sân trước giờ đá")
+                        : isClean
+                          ? "Sân sạch sẽ, sẵn sàng đón khách"
+                          : `Đang dọn dẹp (từ ${current.startTime || ""})`}
                     </span>
                   </div>
                 </div>
@@ -2130,18 +2149,44 @@ export default function Cleaning() {
                   {/* Ô BÊN TRÁI: Ca thi đấu tiếp theo hoặc Ca vừa hoàn thành cần dọn */}
                   <div className={`detail-match-card next-match ${isFieldNeedClean ? "urgency-urgent" : schedule.nextBooking ? "urgency-ready" : "is-empty"}`}>
                     <div className="detail-card-head">
-                      <span className="material-symbols-outlined">{isFieldNeedClean ? "warning" : "alarm"}</span>
-                      <span>{isFieldNeedClean ? "Ca thi đấu vừa kết thúc (Cần dọn)" : "Ca thi đấu tiếp theo"}</span>
+                      <span className="material-symbols-outlined">
+                        {isFieldNeedClean ? (schedule.needsCleanAfterMatch ? "warning" : "notifications_active") : "alarm"}
+                      </span>
+                      <span>
+                        {isFieldNeedClean
+                          ? (schedule.needsCleanAfterMatch ? "Ca thi đấu vừa kết thúc (Cần dọn)" : "Yêu cầu dọn dẹp trước giờ đá")
+                          : "Ca thi đấu tiếp theo"}
+                      </span>
                     </div>
                     {isFieldNeedClean ? (
                       <div className="detail-card-main">
                         <div className="detail-match-slot">
-                          {schedule.recentEndedBooking?.time || current.completedMatch?.time || "Hoàn thành"}
+                          {schedule.needsCleanAfterMatch
+                            ? (schedule.recentEndedBooking?.time || current.completedMatch?.time || "Hoàn thành")
+                            : (current.completedMatch?.time || schedule.nextBooking?.time || "Chuẩn bị sân")}
                         </div>
 
-                        <div className="detail-countdown-pill" style={{ background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }}>
-                          <span className="material-symbols-outlined" style={{ color: "#dc2626" }}>cleaning_services</span>
-                          <span><strong>Cần dọn dẹp mặt sân &amp; thu gom rác</strong></span>
+                        <div
+                          className="detail-countdown-pill"
+                          style={
+                            schedule.needsCleanAfterMatch
+                              ? { background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }
+                              : { background: "#fef3c7", color: "#b45309", border: "1px solid #fcd34d" }
+                          }
+                        >
+                          <span
+                            className="material-symbols-outlined"
+                            style={{ color: schedule.needsCleanAfterMatch ? "#dc2626" : "#b45309" }}
+                          >
+                            cleaning_services
+                          </span>
+                          <span>
+                            <strong>
+                              {schedule.needsCleanAfterMatch
+                                ? "Cần dọn dẹp mặt sân & thu gom rác"
+                                : (current.issueType || current.notes || "Chuẩn bị & vệ sinh sân trước giờ thi đấu")}
+                            </strong>
+                          </span>
                         </div>
 
                         <div className="detail-customer-box">

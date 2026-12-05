@@ -829,9 +829,9 @@ function BookingsTable({
                         const bField = (b.field || "").trim().toLowerCase();
                         const bTime = (b.time || "").trim();
 
-                        // 1. Kiểm tra từ CSDL cleaningLogs: nếu ca này đã có bản ghi status = 'clean' (đã dọn xong) -> ẨN NÚT ICON CHỔI!
-                        const isCleanedInLogs = (cleaningLogs || []).some((log) => {
-                          if (log.status !== "clean") return false;
+                        // 1. Kiểm tra từ CSDL cleaningLogs: nếu ca này đã báo dọn / đang dọn / đã dọn xong -> ẨN NÚT ICON CHỔI!
+                        const isReportedOrCleanedInLogs = (cleaningLogs || []).some((log) => {
+                          if (!["clean", "needs_clean", "in_progress"].includes(log.status)) return false;
                           const logBId = String(log.booking_id || log.booking || "");
                           if (logBId && bId) {
                             return logBId === bId;
@@ -849,11 +849,17 @@ function BookingsTable({
 
                           return false;
                         });
-                        if (isCleanedInLogs) return null;
+                        if (isReportedOrCleanedInLogs) return null;
 
-                        // 2. Kiểm tra từ pitchCleaningStatus (localStorage): nếu sân đã ghi nhận dọn xong ca này
+                        // 2. Kiểm tra từ pitchCleaningStatus (localStorage): nếu sân đã báo dọn hoặc đã dọn xong ca này
                         const fieldStatus = pitchCleaningStatus[b.field] || (b.field_id && pitchCleaningStatus[b.field_id]);
                         if (fieldStatus) {
+                          if (
+                            (fieldStatus.status === "needs_clean" || fieldStatus.status === "in_progress") &&
+                            fieldStatus.completedMatch?.time === bTime
+                          ) {
+                            return null;
+                          }
                           if (fieldStatus.cleanedSessions && fieldStatus.cleanedSessions.some((cs) => cs.time === bTime)) {
                             return null;
                           }
@@ -884,25 +890,16 @@ function BookingsTable({
                           return isSameField && (isSameBooking || isSameTime);
                         });
 
-                        const isMatchHasActiveIssue = Boolean(matchIssue && matchIssue.status !== "done" && matchIssue.status !== "resolved");
-                        const isMatchRepaired = Boolean(matchIssue && (matchIssue.status === "done" || matchIssue.status === "resolved"));
-
-                        // Nếu đã sửa xong thì mất nút icon bảo trì đi theo yêu cầu của user
-                        if (isMatchRepaired) return null;
+                        // Nếu đã bấm báo sự cố (đang xử lý hoặc đã sửa xong) thì ẩn nút icon bảo trì đi
+                        if (matchIssue) return null;
 
                         return ["confirmed", "checked_in"].includes(String(b.status || "").toLowerCase()) ? (
                           <button
-                            className={`action-btn maintenance report-maintenance ${isMatchHasActiveIssue ? "has-alert" : ""}`}
-                            title={
-                              isMatchHasActiveIssue
-                                ? `Sân ca này đang có sự cố: ${matchIssue.category} (Đang chờ kỹ thuật sửa)`
-                                : "Báo sự cố & Bảo trì khẩn cấp cho sân ca này"
-                            }
+                            className="action-btn maintenance report-maintenance"
+                            title="Báo sự cố & Bảo trì khẩn cấp cho sân ca này"
                             onClick={() => onRequestMaintenance && onRequestMaintenance(b, matchIssue)}
                           >
-                            <span className="material-symbols-outlined">
-                              {isMatchHasActiveIssue ? "warning" : "construction"}
-                            </span>
+                            <span className="material-symbols-outlined">construction</span>
                           </button>
                         ) : null;
                       })()}
@@ -4226,6 +4223,7 @@ export default function Bookings() {
         if (fKey) statusObj[fKey] = updateData;
         if (b.field) statusObj[b.field] = updateData;
         localStorage.setItem(CLEANING_KEY, JSON.stringify(statusObj));
+        setPitchCleaningStatus({ ...statusObj });
 
         const savedLogs = localStorage.getItem(LOGS_KEY);
         let logsList = savedLogs ? JSON.parse(savedLogs) : [];

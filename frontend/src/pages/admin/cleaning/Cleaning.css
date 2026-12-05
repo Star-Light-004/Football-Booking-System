@@ -3209,6 +3209,11 @@
   text-decoration-color: #94a3b8;
 }
 
+.cleaning-slot-card.slot-is-past.slot-state-cleaned .cleaning-slot-time {
+  text-decoration: none;
+  color: #334155;
+}
+
 .cleaning-slot-card.slot-is-past .slot-badge-free,
 .cleaning-slot-card.slot-is-past .slot-badge-booked,
 .cleaning-slot-card.slot-is-past .slot-badge-blocked {
