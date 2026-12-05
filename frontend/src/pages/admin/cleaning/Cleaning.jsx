@@ -754,10 +754,10 @@ export default function Cleaning() {
         if (endMatch) endMins = parseInt(endMatch[1], 10) * 60 + parseInt(endMatch[2], 10);
       }
 
-      // Kiểm tra ca này đã được dọn sạch sẽ chưa trong ngày hôm nay
+      // Kiểm tra ca này đã được dọn sạch sẽ sau ca đá chưa trong ngày hôm nay
       const isCleanedSession = isFieldClean && (
-        Boolean(fieldCleaningStatus.cleanedBookingKey?.includes(bTime)) ||
-        Boolean(fieldCleaningStatus.cleanedSessions?.some((s) => s.time === bTime && isSessionToday(s, todayStr, todayFormatted)))
+        Boolean(fieldCleaningStatus.cleanedSessions?.some((s) => s.time === bTime && s.type !== "urgent" && isSessionToday(s, todayStr, todayFormatted))) ||
+        (Boolean(fieldCleaningStatus.cleanedBookingKey?.includes(bTime)) && !fieldCleaningStatus.cleanedSessions?.some((s) => s.time === bTime && s.type === "urgent"))
       );
 
       const isEnded = currentMins >= endMins || statusLower === "completed";
@@ -798,11 +798,13 @@ export default function Cleaning() {
     const isNextBookingCleaned = isFieldClean;
     const hasActiveUncleanedBooking = !isFieldClean && Boolean(nextBooking);
 
-    // Kiểm tra xem ca đá vừa xong này đã được dọn chưa
+    // Kiểm tra xem ca đá vừa xong này đã được dọn SAU CA ĐÁ chưa (không tính ca dọn khẩn cấp trước giờ đá)
     const cleanedSessionsList = fieldCleaningStatus.cleanedSessions || [];
     const isEndedBookingCleaned = recentEndedBooking ? (
-      cleanedSessionsList.some((s) => s.time === recentEndedBooking.time && isSessionToday(s, todayStr, todayFormatted)) ||
-      Boolean(fieldCleaningStatus.cleanedBookingKey?.includes(recentEndedBooking.time))
+      isFieldClean && (
+        cleanedSessionsList.some((s) => s.time === recentEndedBooking.time && s.type !== "urgent" && isSessionToday(s, todayStr, todayFormatted)) ||
+        (Boolean(fieldCleaningStatus.cleanedBookingKey?.includes(recentEndedBooking.time)) && !cleanedSessionsList.some((s) => s.time === recentEndedBooking.time && s.type === "urgent"))
+      )
     ) : true;
     const hasEndedMatchNeedingClean = Boolean(recentEndedBooking && !isEndedBookingCleaned);
     const needsCleanAfterMatch = fieldCleaningStatus.status === "needs_clean" || hasEndedMatchNeedingClean;
@@ -920,7 +922,7 @@ export default function Cleaning() {
       const slotTime = targetMatch?.time || currentEntry.completedMatch?.time || (schedule.nextBooking ? schedule.nextBooking.time : "Sau ca thi đấu");
       const targetName = targetMatch?.name || currentEntry.completedMatch?.name || (schedule.nextBooking ? schedule.nextBooking.name : "Khách đặt sân");
       const targetPhone = targetMatch?.phone || currentEntry.completedMatch?.phone || (schedule.nextBooking ? schedule.nextBooking.phone : "");
-      const isUrgent = currentEntry.cleaningReason === "urgent" || currentEntry.status === "needs_clean";
+      const isUrgent = !schedule.hasEndedMatchNeedingClean && (currentEntry.cleaningReason === "urgent" || currentEntry.status === "needs_clean");
 
       sessionItem = {
         id: Date.now(),
@@ -938,7 +940,7 @@ export default function Cleaning() {
 
       cleanedSessions = [
         sessionItem,
-        ...cleanedSessions.filter((s) => s.time !== slotTime && isSessionToday(s, todayStr, todayFormatted)),
+        ...cleanedSessions.filter((s) => (s.time !== slotTime || s.type !== sessionItem.type) && isSessionToday(s, todayStr, todayFormatted)),
       ];
       statusText = `Đã dọn xong lúc ${nowTimeStr}`;
 
@@ -1990,12 +1992,11 @@ export default function Cleaning() {
           });
 
           const isBlocked = slot.status === "blocked";
-          const isCleaned = Boolean(matchedBooking?.isCleaned || matchedCleaned);
           const isNeedsClean =
-            !isCleaned &&
             !isBlocked &&
             ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) ||
-              (matchedBooking?.isEnded && !isCleaned));
+              (matchedBooking?.isEnded && !matchedBooking?.isCleaned));
+          const isCleaned = !isNeedsClean && Boolean(matchedBooking?.isCleaned || matchedCleaned);
           const isNext = !isNeedsClean && !isCleaned && !isBlocked && !isPast && nextTimeHM && nextTimeHM === startHM;
           const isBooked = !isBlocked && (Boolean(matchedBooking) || slot.status === "booked");
 
@@ -2311,9 +2312,9 @@ export default function Cleaning() {
                               <span className="session-customer">
                                 Khách: <strong>{item.name || "Khách đặt sân"}</strong> {item.phone ? `(${item.phone})` : ""}
                               </span>
-                              {item.reportedBy && (
-                                <span style={{ fontSize: "0.78rem", color: "#64748b", marginLeft: "8px" }}>
-                                  • Người xử lý: <strong>{item.reportedBy}</strong>
+                              {item.type === "urgent" && item.reportedBy && (
+                                <span style={{ fontSize: "0.78rem", color: "#b91c1c", marginLeft: "8px" }}>
+                                  • Người báo: <strong>{item.reportedBy}</strong>
                                 </span>
                               )}
                             </div>
