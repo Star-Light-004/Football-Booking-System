@@ -2,6 +2,8 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { getFields } from "../../../api/fieldsApi";
 import { getBookings } from "../../../api/bookingsApi";
+import timeslotsApi from "../../../api/timeslotsApi";
+import { getFullImageUrl } from "../../../config";
 import AdminSidebar from "../../../components/AdminSidebar/AdminSidebar";
 import { useToast, ToastContainer } from "../../../components/Toast/Toast";
 import { broadcastSyncEvent, onSyncEvent } from "../../../utils/realtimeSync";
@@ -74,6 +76,8 @@ export default function Cleaning() {
   // Modal Xem chi tiết cho Role Nhân viên Dọn dẹp
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailField, setDetailField] = useState(null);
+  const [detailTimeslots, setDetailTimeslots] = useState([]);
+  const [loadingDetailSlots, setLoadingDetailSlots] = useState(false);
   const [detailChecklist, setDetailChecklist] = useState({
     trash: true,
     balls: true,
@@ -85,6 +89,35 @@ export default function Cleaning() {
     setDetailField(field);
     setShowDetailModal(true);
   };
+
+  useEffect(() => {
+    if (!showDetailModal || !detailField?.id) {
+      setDetailTimeslots([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingDetailSlots(true);
+    const targetDate = selectedDate || todayISO;
+    timeslotsApi
+      .getByField(detailField.id, targetDate)
+      .then((res) => {
+        if (cancelled) return;
+        const raw = Array.isArray(res.data) ? res.data : (res.data?.timeslots || res.data?.results || []);
+        const sorted = [...raw].sort((a, b) =>
+          String(a.start_time || "").localeCompare(String(b.start_time || ""))
+        );
+        setDetailTimeslots(sorted);
+      })
+      .catch(() => {
+        if (!cancelled) setDetailTimeslots([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetailSlots(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showDetailModal, detailField, selectedDate, todayISO]);
 
   // Live Timer tự động nhảy lùi đếm ngược mỗi 30 giây thời gian thực
   useEffect(() => {
@@ -1786,9 +1819,87 @@ export default function Cleaning() {
         const detailCleanedSessions = getFieldCleanedSessions(detailField, current, schedule);
         const showDetailDoneButton = schedule.showDoneButton;
 
+        const fieldImageRaw =
+          detailField.image ||
+          (Array.isArray(detailField.images) && detailField.images[0]?.image) ||
+          detailField.image_url ||
+          "";
+        const fieldImageUrl = fieldImageRaw ? getFullImageUrl(fieldImageRaw) : "";
+        const fieldPrice = Number(detailField.min_price || detailField.price_per_hour || 0);
+
+        const normHM = (val) => String(val || "").trim().slice(0, 5);
+        const extractStartHM = (timeStr) => {
+          const m = String(timeStr || "").match(/(\d{1,2}:\d{2})/);
+          return m ? m[1].padStart(5, "0") : "";
+        };
+
+        const urgentTimeHM = extractStartHM(
+          schedule.recentEndedBooking?.time || current.completedMatch?.time || ""
+        );
+        const nextTimeHM = extractStartHM(schedule.nextBooking?.time || "");
+
+        const slotsToRender =
+          detailTimeslots.length > 0
+            ? detailTimeslots.map((slot) => {
+                const startHM = normHM(slot.start_time);
+                const endHM = normHM(slot.end_time);
+                const label = `${startHM} - ${endHM}`;
+                const matchedBooking = (schedule.todayBookings || []).find((b) => {
+                  const bStart = extractStartHM(b.time || b.start_time);
+                  return bStart && bStart === startHM;
+                });
+                const matchedCleaned = detailCleanedSessions.find((cs) => {
+                  const cStart = extractStartHM(cs.time);
+                  return cStart && cStart === startHM;
+                });
+                const isCleaned = Boolean(matchedBooking?.isCleaned || matchedCleaned);
+                const isNeedsClean =
+                  !isCleaned &&
+                  ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) ||
+                    (matchedBooking?.isEnded && !isCleaned));
+                const isNext = !isNeedsClean && !isCleaned && nextTimeHM && nextTimeHM === startHM;
+                const isBooked = Boolean(matchedBooking) || slot.status === "booked";
+                const isBlocked = slot.status === "blocked";
+
+                return {
+                  id: slot.id || label,
+                  label,
+                  price: slot.price,
+                  customerName: matchedBooking?.name || matchedBooking?.customer_name || matchedCleaned?.name || "",
+                  state: isNeedsClean
+                    ? "needs_clean"
+                    : isCleaned
+                      ? "cleaned"
+                      : isNext
+                        ? "next"
+                        : isBooked
+                          ? "booked"
+                          : isBlocked
+                            ? "blocked"
+                            : "available",
+                };
+              })
+            : (schedule.todayBookings || []).map((b, idx) => {
+                const label = b.time || `${normHM(b.start_time)} - ${normHM(b.end_time)}`;
+                const startHM = extractStartHM(label);
+                const matchedCleaned = detailCleanedSessions.find((cs) => extractStartHM(cs.time) === startHM);
+                const isCleaned = Boolean(b.isCleaned || matchedCleaned);
+                const isNeedsClean =
+                  !isCleaned &&
+                  ((isFieldNeedClean && urgentTimeHM && urgentTimeHM === startHM) || b.isEnded);
+                const isNext = !isNeedsClean && !isCleaned && nextTimeHM && nextTimeHM === startHM;
+                return {
+                  id: b.id || idx,
+                  label,
+                  price: b.total_price,
+                  customerName: b.name || b.customer_name || "",
+                  state: isNeedsClean ? "needs_clean" : isCleaned ? "cleaned" : isNext ? "next" : "booked",
+                };
+              });
+
         return (
           <div className="modal-overlay" onClick={() => setShowDetailModal(false)}>
-            <div className="modal-content-box modal-detail-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content-box modal-detail-box cleaning-detail-modal-wide" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                   <div className="detail-header-icon-box">
@@ -1797,7 +1908,7 @@ export default function Cleaning() {
                     </span>
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                    <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
                       {detailField.field_name}
                       <span
                         className={`cleaning-status-badge ${isFieldNeedClean ? "badge-needs_clean" : isClean ? "badge-clean" : "badge-in_progress"}`}
@@ -1821,15 +1932,144 @@ export default function Cleaning() {
               </div>
 
               <div className="modal-body-detail">
-                {/* 1. Form tổng quan ở trên: Chỉ hiển thị Ngày đặt */}
-                <div className="detail-top-overview-bar">
-                  <div className="detail-overview-item">
-                    <span className="overview-label">
-                      <span className="material-symbols-outlined">calendar_today</span>
-                      Ngày đặt:
+                {/* 1. Thông tin sân bóng kèm hình ảnh + Ngày đặt */}
+                <div className="cleaning-field-hero-card">
+                  <div className="cleaning-field-thumb-wrap">
+                    {fieldImageUrl ? (
+                      <img
+                        src={fieldImageUrl}
+                        alt={detailField.field_name}
+                        className="cleaning-field-thumb"
+                      />
+                    ) : (
+                      <div className="cleaning-field-thumb-placeholder">
+                        <span className="material-symbols-outlined">stadium</span>
+                      </div>
+                    )}
+                    <span className="cleaning-field-type-pill">
+                      {detailField.field_type || "Sân cỏ"}
                     </span>
-                    <strong className="overview-val">{schedule.todayFormatted || new Date().toLocaleDateString("vi-VN")}</strong>
                   </div>
+
+                  <div className="cleaning-field-info-col">
+                    <div className="cleaning-field-info-top">
+                      <h4>{detailField.field_name}</h4>
+                      <span className="cleaning-date-chip">
+                        <span className="material-symbols-outlined">calendar_today</span>
+                        Ngày: <strong>{schedule.todayFormatted || todayFormatted}</strong>
+                      </span>
+                    </div>
+
+                    <div className="cleaning-field-meta-grid">
+                      <div className="cleaning-meta-item">
+                        <span className="material-symbols-outlined">location_on</span>
+                        <span>{detailField.location || "Hải Châu, Đà Nẵng"}</span>
+                      </div>
+                      <div className="cleaning-meta-item">
+                        <span className="material-symbols-outlined">payments</span>
+                        <span>
+                          Giá từ: <strong>{fieldPrice > 0 ? `${fieldPrice.toLocaleString("vi-VN")}đ/giờ` : "Theo khung giờ"}</strong>
+                        </span>
+                      </div>
+                      {detailField.phone && (
+                        <div className="cleaning-meta-item">
+                          <span className="material-symbols-outlined">call</span>
+                          <span>SĐT sân: <strong>{detailField.phone}</strong></span>
+                        </div>
+                      )}
+                      <div className="cleaning-meta-item">
+                        <span className="material-symbols-outlined">sports_soccer</span>
+                        <span>
+                          Tình trạng sân: <strong>{detailField.is_available !== false ? "Đang hoạt động" : "Đang bảo trì"}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 1.5. Tất cả khung giờ đá trong ngày & trạng thái vệ sinh theo từng khung giờ */}
+                <div className="detail-section-block cleaning-slots-section">
+                  <div className="cleaning-slots-header">
+                    <h4 className="detail-block-title" style={{ margin: 0 }}>
+                      <span className="material-symbols-outlined">schedule</span>
+                      Tất cả khung giờ đá trong ngày ({slotsToRender.length} khung giờ)
+                    </h4>
+                    <div className="cleaning-slots-legend">
+                      <span className="legend-item is-needs-clean">
+                        <span className="slot-blink-dot" />
+                        Cần dọn dẹp
+                      </span>
+                      <span className="legend-item is-cleaned">
+                        <span className="material-symbols-outlined">check_circle</span>
+                        Đã dọn xong
+                      </span>
+                      <span className="legend-item is-booked">
+                        <span className="legend-dot-blue" />
+                        Có lịch đặt
+                      </span>
+                      <span className="legend-item is-free">
+                        <span className="legend-dot-gray" />
+                        Trống
+                      </span>
+                    </div>
+                  </div>
+
+                  {loadingDetailSlots ? (
+                    <div className="cleaning-slots-loading">
+                      <span className="material-symbols-outlined">progress_activity</span>
+                      Đang tải danh sách khung giờ...
+                    </div>
+                  ) : slotsToRender.length > 0 ? (
+                    <div className="cleaning-slots-grid">
+                      {slotsToRender.map((slot) => (
+                        <div key={slot.id} className={`cleaning-slot-card slot-state-${slot.state}`}>
+                          <div className="cleaning-slot-top">
+                            <strong className="cleaning-slot-time">{slot.label}</strong>
+                            {slot.state === "needs_clean" && (
+                              <span className="slot-badge-blink" title="Khung giờ này vừa đá xong, cần dọn dẹp ngay">
+                                <span className="slot-blink-dot" />
+                                Cần dọn
+                              </span>
+                            )}
+                            {slot.state === "cleaned" && (
+                              <span className="slot-badge-cleaned" title="Đã hoàn tất vệ sinh khung giờ này">
+                                <span className="material-symbols-outlined">check_circle</span>
+                                Đã dọn
+                              </span>
+                            )}
+                            {slot.state === "next" && (
+                              <span className="slot-badge-next">Ca tiếp</span>
+                            )}
+                            {slot.state === "booked" && (
+                              <span className="slot-badge-booked">Đã đặt</span>
+                            )}
+                            {slot.state === "blocked" && (
+                              <span className="slot-badge-blocked">Khóa</span>
+                            )}
+                            {slot.state === "available" && (
+                              <span className="slot-badge-free">Trống</span>
+                            )}
+                          </div>
+                          <div className="cleaning-slot-sub">
+                            {slot.customerName ? (
+                              <span className="slot-customer-label" title={slot.customerName}>
+                                {slot.customerName}
+                              </span>
+                            ) : slot.price ? (
+                              <span>{Number(slot.price).toLocaleString("vi-VN")}đ</span>
+                            ) : (
+                              <span>Chưa có khách</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="detail-empty-message" style={{ padding: "0.9rem" }}>
+                      <span className="material-symbols-outlined">event_busy</span>
+                      <span>Chưa có khung giờ nào được tạo cho sân này trong ngày {schedule.todayFormatted || todayFormatted}.</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Hai ô song song: Ô trái là Ca thi đấu tiếp theo / Ca vừa kết thúc, Ô phải là Thông tin các ca đã dọn xong */}
