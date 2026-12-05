@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     register,
+    admin_create_user,
     check_user_exists,
     social_auth,
     create_guest_user,
@@ -20,6 +21,7 @@ from .views import (
 
 urlpatterns = [
     path('register/', register),
+    path('create/', admin_create_user),
     path('check-exists/', check_user_exists),
     path('social-auth/', social_auth),
     path('create-guest/', create_guest_user),

@@ -16,7 +16,8 @@ export const ADMIN_NAV_LINKS = [
     path: "/admin/users",
     permission: "users",
     subMenu: [
-      { label: "Tài khoản hệ thống", path: "/admin/users" },
+      { label: "Tài khoản người dùng", path: "/admin/users" },
+      { label: "Tài khoản hệ thống", path: "/admin/users?tab=staff" },
       { label: "Khách vãng lai", path: "/admin/users?tab=guests" },
       { label: "Phân quyền", path: "/admin/users/roles" },
     ],
@@ -155,14 +156,15 @@ function AdminSidebar() {
                     })
                     .map((item) => {
                       const fullCurrent = `${location.pathname}${location.search}`;
-                    const isSubActive =
-                      fullCurrent === item.path ||
-                      (item.path === "/admin/users" &&
-                        location.pathname === "/admin/users" &&
-                        !location.search.includes("tab=guests")) ||
-                      (item.path === "/admin/vouchers" &&
-                        location.pathname === "/admin/vouchers" &&
-                        !location.search.includes("tab=history"));
+                      const isSubActive =
+                        fullCurrent === item.path ||
+                        (item.path === "/admin/users" &&
+                          location.pathname === "/admin/users" &&
+                          !location.search.includes("tab=guests") &&
+                          !location.search.includes("tab=staff")) ||
+                        (item.path === "/admin/vouchers" &&
+                          location.pathname === "/admin/vouchers" &&
+                          !location.search.includes("tab=history"));
                     return (
                       <Link
                         key={item.path}

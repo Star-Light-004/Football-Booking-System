@@ -15,7 +15,7 @@ export const getUsers = async () => {
 };
 
 export const createUser = async (data) => {
-  return await axios.post(`${BASE_URL}/users/register/`, data);
+  return await axios.post(`${BASE_URL}/users/create/`, data);
 };
 
 export const createGuestCustomer = async (data) => {

@@ -199,6 +199,87 @@ def register(request):
     return Response({"message": "Đăng ký thành công"})
 
 
+# ================= ADMIN CREATE USER =================
+@api_view(['POST'])
+def admin_create_user(request):
+    """
+    Admin / nhân sự có quyền 'users_create' tạo tài khoản mới với vai trò chỉ định.
+    """
+    from .permissions import permission_required
+
+    @permission_required('users_create')
+    def _inner(req):
+        import re
+        data = req.data
+        caller = getattr(req, 'authenticated_user', None)
+
+        phone = (data.get('phone') or '').strip()
+        fullname = (data.get('fullname') or '').strip()
+        email = (data.get('email') or '').strip().lower()
+        password = data.get('password') or ''
+        role = (data.get('role') or Customers.Role.CUSTOMER).strip()
+
+        if not fullname or not phone or not password:
+            return Response({"error": "Vui lòng điền đầy đủ họ tên, số điện thoại và mật khẩu"}, status=400)
+
+        if len(fullname) < 2 or len(fullname) > 100:
+            return Response({"error": "Họ và tên phải từ 2 đến 100 ký tự"}, status=400)
+
+        if email and not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+            return Response({"error": "Email không đúng định dạng (ví dụ: example@gmail.com)"}, status=400)
+
+        clean_phone = re.sub(r'[\s\.\-\(\)]', '', phone)
+        if clean_phone.startswith('+84'):
+            clean_phone = '0' + clean_phone[3:]
+        if not re.match(r'^(0[35789])[0-9]{8}$', clean_phone):
+            return Response({"error": "Số điện thoại không hợp lệ (gồm 10 số, bắt đầu bằng 03, 05, 07, 08, 09)"}, status=400)
+
+        if len(password) < 8 or not password.strip():
+            return Response({"error": "Mật khẩu phải có tối thiểu 8 ký tự"}, status=400)
+
+        valid_roles = [choice[0] for choice in Customers.Role.choices]
+        if role not in valid_roles:
+            return Response({"error": "Vai trò được chọn không hợp lệ"}, status=400)
+
+        if role == Customers.Role.ADMIN and (not caller or caller.role != Customers.Role.ADMIN):
+            return Response({"error": "Chỉ Quản trị viên tối cao mới có thể tạo tài khoản Quản trị viên"}, status=403)
+
+        if Customers.objects.filter(phone=clean_phone).exists():
+            return Response({"error": "Số điện thoại này đã tồn tại trong hệ thống"}, status=400)
+
+        if email and Customers.objects.filter(email=email).exists():
+            return Response({"error": "Email này đã tồn tại trong hệ thống"}, status=400)
+
+        new_user = Customers.objects.create(
+            full_name=fullname,
+            phone=clean_phone,
+            email=email,
+            password_hash=make_password(password),
+            role=role,
+            is_active=True,
+            created_at=timezone.now(),
+        )
+
+        log_activity(
+            request=req,
+            actor=caller,
+            module='users',
+            action='CREATE',
+            target_type='Customers',
+            target_id=str(new_user.id),
+            target_label=new_user.email or new_user.phone,
+            description=f"Tạo tài khoản mới {new_user.full_name} với vai trò {role}",
+        )
+
+        from .serializers import CustomersSerializer
+        return Response({
+            "message": "Thêm tài khoản thành công",
+            "user": CustomersSerializer(new_user).data,
+        }, status=201)
+
+    return _inner(request)
+
+
 # ================= CHECK USER EXISTS =================
 @api_view(['GET'])
 def check_user_exists(request):

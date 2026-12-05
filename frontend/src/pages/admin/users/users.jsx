@@ -67,7 +67,9 @@ function TopHeader({ searchQuery, onSearchChange, activeTab, onAddNew }) {
           placeholder={
             activeTab === "guests"
               ? "Tìm kiếm khách vãng lai..."
-              : "Tìm kiếm tài khoản thành viên..."
+              : activeTab === "staff"
+                ? "Tìm kiếm tài khoản hệ thống..."
+                : "Tìm kiếm tài khoản người dùng..."
           }
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -125,7 +127,17 @@ function StatsGrid({ stats, isGuestTab }) {
   );
 }
 
-function UserFilters({ searchQuery, onSearchChange, roleFilter, setRoleFilter, statusFilter, setStatusFilter }) {
+function UserFilters({
+  searchQuery,
+  onSearchChange,
+  roleFilter,
+  setRoleFilter,
+  statusFilter,
+  setStatusFilter,
+  showRoleFilter = true,
+}) {
+  const staffRoles = ROLES.filter((r) => r.value !== "customer");
+
   return (
     <section className="users-filter-bar" aria-label="Lọc người dùng">
       <label className="users-filter-search">
@@ -137,22 +149,24 @@ function UserFilters({ searchQuery, onSearchChange, roleFilter, setRoleFilter, s
           onChange={(e) => onSearchChange(e.target.value)}
         />
       </label>
-      <label className="users-filter-select">
-        <span className="material-symbols-outlined">group</span>
-        <select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          aria-label="Lọc theo vai trò"
-        >
-          <option value="">Vai trò: Tất cả</option>
-          {ROLES.map((role) => (
-            <option key={role.value} value={role.value}>
-              {role.label}
-            </option>
-          ))}
-        </select>
-        <span className="material-symbols-outlined">expand_more</span>
-      </label>
+      {showRoleFilter && (
+        <label className="users-filter-select">
+          <span className="material-symbols-outlined">group</span>
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            aria-label="Lọc theo vai trò"
+          >
+            <option value="">Vai trò: Tất cả</option>
+            {staffRoles.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+          <span className="material-symbols-outlined">expand_more</span>
+        </label>
+      )}
       <label className="users-filter-select">
         <span className="material-symbols-outlined">verified_user</span>
         <select
@@ -477,47 +491,100 @@ function TipCard({ isGuestTab }) {
   );
 }
 
-/* ── Add User Modal (Thành viên có tài khoản) ── */
-function AddUserModal({ users, onClose, onSuccess, showToast }) {
+/* ── Add User Modal (Tài khoản người dùng / hệ thống) ── */
+function AddUserModal({ users, defaultRole = "customer", onClose, onSuccess, showToast }) {
+  const currentUser = getCurrentUser();
+  const availableRoles = currentUser?.role === "admin"
+    ? ROLES
+    : ROLES.filter((r) => r.value !== "admin");
+
   const [fullname, setFullname] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("customer");
+  const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState(defaultRole);
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!fullname || !phone || !password) {
-      showToast("Vui lòng nhập tên, số điện thoại và mật khẩu", "warning");
-      return;
+  const normalizePhone = (raw) => {
+    let cleaned = String(raw || "").replace(/[\s.\-()]/g, "");
+    if (cleaned.startsWith("+84")) {
+      cleaned = "0" + cleaned.slice(3);
+    }
+    return cleaned;
+  };
+
+  const clearError = (field) => {
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  };
+
+  const validateForm = () => {
+    const nextErrors = {};
+    const trimmedName = fullname.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const cleanPhone = normalizePhone(phone);
+
+    if (!trimmedName) {
+      nextErrors.fullname = "Vui lòng nhập họ và tên";
+    } else if (trimmedName.length < 2 || trimmedName.length > 100) {
+      nextErrors.fullname = "Họ và tên phải từ 2 đến 100 ký tự";
+    } else if (/^[\d\W_]+$/.test(trimmedName)) {
+      nextErrors.fullname = "Họ và tên không hợp lệ";
     }
 
-    const phoneRegex = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
-    if (!phoneRegex.test(phone)) {
-      showToast("Số điện thoại không hợp lệ. VD: 0912345678", "warning");
-      return;
-    }
-
-    if (email) {
+    if (trimmedEmail) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        showToast("Email không hợp lệ. VD: example@gmail.com", "warning");
-        return;
+      if (!emailRegex.test(trimmedEmail)) {
+        nextErrors.email = "Email không đúng định dạng (VD: example@gmail.com)";
+      } else if (users.some((u) => (u.email || "").trim().toLowerCase() === trimmedEmail)) {
+        nextErrors.email = "Email này đã tồn tại trong hệ thống";
       }
     }
 
-    if (users.some((u) => u.phone === phone)) {
-      showToast("Số điện thoại này đã được sử dụng.", "error");
-      return;
+    if (!cleanPhone) {
+      nextErrors.phone = "Vui lòng nhập số điện thoại";
+    } else if (!/^0[35789][0-9]{8}$/.test(cleanPhone)) {
+      nextErrors.phone = "Số điện thoại phải gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09";
+    } else if (users.some((u) => normalizePhone(u.phone) === cleanPhone)) {
+      nextErrors.phone = "Số điện thoại này đã được sử dụng";
     }
-    if (email && users.some((u) => u.email === email)) {
-      showToast("Email này đã được sử dụng.", "error");
+
+    if (!password) {
+      nextErrors.password = "Vui lòng nhập mật khẩu";
+    } else if (!password.trim() || password.length < 8) {
+      nextErrors.password = "Mật khẩu phải có tối thiểu 8 ký tự";
+    }
+
+    if (!availableRoles.some((r) => r.value === role)) {
+      nextErrors.role = "Vui lòng chọn vai trò hợp lệ";
+    }
+
+    setErrors(nextErrors);
+    return {
+      isValid: Object.keys(nextErrors).length === 0,
+      payload: {
+        fullname: trimmedName,
+        email: trimmedEmail,
+        phone: cleanPhone,
+        password,
+        role,
+      },
+    };
+  };
+
+  const handleSubmit = async () => {
+    const { isValid, payload } = validateForm();
+    if (!isValid) {
+      showToast("Vui lòng kiểm tra lại các trường thông tin bị lỗi", "warning");
       return;
     }
 
     try {
       setLoading(true);
-      await createUser({ fullname, email, phone, password, role });
+      await createUser(payload);
       showToast("Thêm tài khoản thành công", "success");
       onSuccess();
       onClose();
@@ -530,11 +597,19 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
     }
   };
 
+  const errorTextStyle = {
+    color: "#dc2626",
+    fontSize: "0.76rem",
+    marginTop: "4px",
+    display: "block",
+    fontWeight: 500,
+  };
+
   return (
     <div className="modal-overlay">
       <div className="modal">
         <div className="modal-header">
-          <h3>Thêm người dùng mới</h3>
+          <h3>{defaultRole === "customer" ? "Thêm tài khoản người dùng" : "Thêm tài khoản hệ thống"}</h3>
           <button className="modal-close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -550,8 +625,14 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
                 type="text"
                 placeholder="VD: Nguyễn Văn A"
                 value={fullname}
-                onChange={(e) => setFullname(e.target.value)}
+                maxLength={100}
+                style={errors.fullname ? { borderColor: "#ef4444" } : undefined}
+                onChange={(e) => {
+                  setFullname(e.target.value);
+                  clearError("fullname");
+                }}
               />
+              {errors.fullname && <span style={errorTextStyle}>{errors.fullname}</span>}
             </div>
 
             <div className="form-group">
@@ -561,8 +642,13 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
                 type="email"
                 placeholder="VD: nguyenvana@gmail.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                style={errors.email ? { borderColor: "#ef4444" } : undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearError("email");
+                }}
               />
+              {errors.email && <span style={errorTextStyle}>{errors.email}</span>}
             </div>
 
             <div className="form-group">
@@ -574,32 +660,76 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
                 type="text"
                 placeholder="VD: 0912345678"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                maxLength={15}
+                style={errors.phone ? { borderColor: "#ef4444" } : undefined}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearError("phone");
+                }}
               />
+              {errors.phone && <span style={errorTextStyle}>{errors.phone}</span>}
             </div>
 
             <div className="form-group">
               <label className="form-label">
                 Mật khẩu <span className="required">*</span>
               </label>
-              <input
-                className="form-input"
-                type="password"
-                placeholder="Ít nhất 6 ký tự"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div style={{ position: "relative" }}>
+                <input
+                  className="form-input"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Ít nhất 8 ký tự"
+                  value={password}
+                  style={{
+                    paddingRight: "38px",
+                    ...(errors.password ? { borderColor: "#ef4444" } : {}),
+                  }}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearError("password");
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  style={{
+                    position: "absolute",
+                    right: "10px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "#64748b",
+                    display: "flex",
+                    alignItems: "center",
+                    padding: 0,
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>
+                    {showPassword ? "visibility_off" : "visibility"}
+                  </span>
+                </button>
+              </div>
+              {errors.password && <span style={errorTextStyle}>{errors.password}</span>}
             </div>
 
             <div className="form-group">
-              <label className="form-label">Vai trò</label>
+              <label className="form-label">
+                Vai trò <span className="required">*</span>
+              </label>
               <div className="select-wrap">
                 <select
                   className="form-input"
                   value={role}
-                  onChange={(e) => setRole(e.target.value)}
+                  style={errors.role ? { borderColor: "#ef4444" } : undefined}
+                  onChange={(e) => {
+                    setRole(e.target.value);
+                    clearError("role");
+                  }}
                 >
-                  {ROLES.map((r) => (
+                  {availableRoles.map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
                     </option>
@@ -607,6 +737,7 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
                 </select>
                 <span className="material-symbols-outlined select-icon">expand_more</span>
               </div>
+              {errors.role && <span style={errorTextStyle}>{errors.role}</span>}
             </div>
           </div>
         </div>
@@ -615,7 +746,7 @@ function AddUserModal({ users, onClose, onSuccess, showToast }) {
             Hủy bỏ
           </button>
           <button className="btn-confirm" onClick={handleSubmit} disabled={loading}>
-            {loading ? "Đang thêm..." : "Thêm người dùng"}
+            {loading ? "Đang thêm..." : "Thêm tài khoản"}
           </button>
         </div>
       </div>
@@ -875,20 +1006,29 @@ export default function Users() {
 
   const { toasts, removeToast, toast } = useToast();
 
-  // Xác định Tab đang active (members | guests) từ URL query
-  const queryTab = new URLSearchParams(location.search).get("tab");
-  const [activeTab, setActiveTab] = useState(queryTab === "guests" ? "guests" : "members");
+  // Xác định Tab đang active (customers | staff | guests) từ URL query
+  const resolveTab = (search) => {
+    const t = new URLSearchParams(search).get("tab");
+    if (t === "guests") return "guests";
+    if (t === "staff") return "staff";
+    return "customers";
+  };
+
+  const [activeTab, setActiveTab] = useState(() => resolveTab(location.search));
 
   useEffect(() => {
-    const t = new URLSearchParams(location.search).get("tab");
-    setActiveTab(t === "guests" ? "guests" : "members");
+    setActiveTab(resolveTab(location.search));
   }, [location.search]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setSearchQuery("");
+    setRoleFilter("");
+    setStatusFilter("");
     if (tab === "guests") {
       navigate("/admin/users?tab=guests");
+    } else if (tab === "staff") {
+      navigate("/admin/users?tab=staff");
     } else {
       navigate("/admin/users");
     }
@@ -906,22 +1046,24 @@ export default function Users() {
     loadUsers();
   }, []);
 
-  // Tách 2 tập dữ liệu riêng biệt
-  const registeredMembers = allUsers.filter((u) => !u.is_guest);
+  // Tách 3 tập dữ liệu riêng biệt: Tài khoản người dùng | Tài khoản hệ thống | Khách vãng lai
+  const customerAccounts = allUsers.filter((u) => !u.is_guest && u.role === "customer");
+  const staffAccounts = allUsers.filter((u) => !u.is_guest && u.role !== "customer");
   const guestCustomers = allUsers.filter((u) => u.is_guest);
 
   // Tính thống kê
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  const memberStats = {
-    total: registeredMembers.length,
-    active: registeredMembers.filter((u) => u.status === "active").length,
-    locked: registeredMembers.filter((u) => u.status === "locked").length,
-    newThisWeek: registeredMembers.filter(
-      (u) => u.created_at && new Date(u.created_at) >= weekAgo
-    ).length,
-  };
+  const buildAccountStats = (list) => ({
+    total: list.length,
+    active: list.filter((u) => u.status === "active").length,
+    locked: list.filter((u) => u.status === "locked").length,
+    newThisWeek: list.filter((u) => u.created_at && new Date(u.created_at) >= weekAgo).length,
+  });
+
+  const customerStats = buildAccountStats(customerAccounts);
+  const staffStats = buildAccountStats(staffAccounts);
 
   const guestStats = {
     total: guestCustomers.length,
@@ -933,7 +1075,8 @@ export default function Users() {
   };
 
   // Lọc dữ liệu hiển thị theo tab
-  const filteredMembers = registeredMembers.filter((u) => {
+  const activeAccountSource = activeTab === "staff" ? staffAccounts : customerAccounts;
+  const filteredAccounts = activeAccountSource.filter((u) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchName = (u.name || "").toLowerCase().includes(q);
@@ -941,7 +1084,7 @@ export default function Users() {
       const matchPhone = (u.phone || "").toLowerCase().includes(q);
       if (!matchName && !matchEmail && !matchPhone) return false;
     }
-    if (roleFilter && u.role !== roleFilter) return false;
+    if (activeTab === "staff" && roleFilter && u.role !== roleFilter) return false;
     if (statusFilter && u.status !== statusFilter) return false;
     return true;
   });
@@ -962,7 +1105,7 @@ export default function Users() {
 
   const handleExportCSV = () => {
     const isGuest = activeTab === "guests";
-    const dataToExport = isGuest ? filteredGuests : filteredMembers;
+    const dataToExport = isGuest ? filteredGuests : filteredAccounts;
 
     if (!dataToExport || dataToExport.length === 0) {
       toast.warning("Không có dữ liệu người dùng để xuất");
@@ -1122,13 +1265,25 @@ export default function Users() {
             <div>
               <span className="users-page-eyebrow">
                 VẬN HÀNH CƠ SỞ <span>›</span>{" "}
-                {activeTab === "guests" ? "KHÁCH VÃNG LAI & ĐẶT SÂN" : "THÀNH VIÊN & PHÂN QUYỀN"}
+                {activeTab === "guests"
+                  ? "KHÁCH VÃNG LAI & ĐẶT SÂN"
+                  : activeTab === "staff"
+                    ? "TÀI KHOẢN HỆ THỐNG & NHÂN SỰ"
+                    : "TÀI KHOẢN NGƯỜI DÙNG"}
               </span>
-              <h2>{activeTab === "guests" ? "Quản lý khách vãng lai" : "Quản lý người dùng"}</h2>
+              <h2>
+                {activeTab === "guests"
+                  ? "Quản lý khách vãng lai"
+                  : activeTab === "staff"
+                    ? "Quản lý tài khoản hệ thống"
+                    : "Quản lý tài khoản người dùng"}
+              </h2>
               <p>
                 {activeTab === "guests"
                   ? "Danh sách khách đặt sân tại quầy hoặc qua website không đăng ký tài khoản."
-                  : "Xem, phân quyền và quản lý trạng thái tài khoản trong toàn bộ hệ sinh thái Football Booking."}
+                  : activeTab === "staff"
+                    ? "Quản lý tài khoản nhân sự, chủ sân, quản lý và phân quyền vận hành hệ thống."
+                    : "Quản lý tài khoản khách hàng đăng ký, hạng thành viên và trạng thái hoạt động."}
               </p>
             </div>
             <div className="header-controls">
@@ -1152,22 +1307,31 @@ export default function Users() {
               ) : (
                 <button className="btn-add-user" onClick={() => setShowAddModal(true)}>
                   <span className="material-symbols-outlined">person_add</span>
-                  Thêm người dùng
+                  {activeTab === "staff" ? "Thêm tài khoản hệ thống" : "Thêm người dùng"}
                 </button>
               )}
             </div>
           </div>
 
-          {/* ── Mode Tabs: Phân tách rõ ràng Thành viên vs Khách vãng lai ── */}
+          {/* ── Mode Tabs: Tài khoản người dùng | Tài khoản hệ thống | Khách vãng lai ── */}
           <div className="users-mode-tabs">
             <button
               type="button"
-              className={`users-mode-tab ${activeTab === "members" ? "active" : ""}`}
-              onClick={() => handleTabChange("members")}
+              className={`users-mode-tab ${activeTab === "customers" ? "active" : ""}`}
+              onClick={() => handleTabChange("customers")}
             >
-              <span className="material-symbols-outlined">badge</span>
+              <span className="material-symbols-outlined">person</span>
+              Tài khoản người dùng
+              <span className="tab-badge">{customerAccounts.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`users-mode-tab ${activeTab === "staff" ? "active" : ""}`}
+              onClick={() => handleTabChange("staff")}
+            >
+              <span className="material-symbols-outlined">admin_panel_settings</span>
               Tài khoản hệ thống
-              <span className="tab-badge">{registeredMembers.length}</span>
+              <span className="tab-badge">{staffAccounts.length}</span>
             </button>
             <button
               type="button"
@@ -1182,7 +1346,13 @@ export default function Users() {
 
           {/* Stats Grid */}
           <StatsGrid
-            stats={activeTab === "guests" ? guestStats : memberStats}
+            stats={
+              activeTab === "guests"
+                ? guestStats
+                : activeTab === "staff"
+                  ? staffStats
+                  : customerStats
+            }
             isGuestTab={activeTab === "guests"}
           />
 
@@ -1210,9 +1380,10 @@ export default function Users() {
                 setRoleFilter={setRoleFilter}
                 statusFilter={statusFilter}
                 setStatusFilter={setStatusFilter}
+                showRoleFilter={activeTab === "staff"}
               />
               <UsersTable
-                users={filteredMembers}
+                users={filteredAccounts}
                 onEdit={setEditingUser}
                 onDelete={handleDelete}
                 onToggleStatus={handleToggleStatus}
@@ -1229,6 +1400,7 @@ export default function Users() {
       {showAddModal && (
         <AddUserModal
           users={allUsers}
+          defaultRole={activeTab === "staff" ? "field_manager" : "customer"}
           onClose={() => setShowAddModal(false)}
           onSuccess={loadUsers}
           showToast={(msg, type) => toast[type || "info"](msg)}
