@@ -83,6 +83,31 @@ export default function AdminTimeslotsScreen({ navigation }) {
     const [loadingSlots, setLoadingSlots] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [fieldPickerVisible, setFieldPickerVisible] = useState(false);
+    const [sessionFilter, setSessionFilter] = useState('all'); // 'all' | 'morning' | 'afternoon' | 'prime'
+
+    const filteredSlots = useMemo(() => {
+        if (sessionFilter === 'all') return slots;
+        return slots.filter((s) => {
+            const h = parseInt(String(s.start_time || '0').split(':')[0], 10);
+            if (sessionFilter === 'morning') return h < 12;
+            if (sessionFilter === 'afternoon') return h >= 12 && h < 17;
+            if (sessionFilter === 'prime') return h >= 17;
+            return true;
+        });
+    }, [slots, sessionFilter]);
+
+    const sessionCounts = useMemo(() => {
+        let morning = 0;
+        let afternoon = 0;
+        let prime = 0;
+        slots.forEach((s) => {
+            const h = parseInt(String(s.start_time || '0').split(':')[0], 10);
+            if (h < 12) morning += 1;
+            else if (h < 17) afternoon += 1;
+            else prime += 1;
+        });
+        return { all: slots.length, morning, afternoon, prime };
+    }, [slots]);
 
     const selectedFieldObj = useMemo(() => {
         return fields.find(f => String(f.id) === String(selectedField)) || fields[0] || null;
@@ -665,12 +690,51 @@ export default function AdminTimeslotsScreen({ navigation }) {
 
                 {/* Slots List Header */}
                 <View style={styles.listHeaderRow}>
-                    <Text style={styles.sectionTitle}>Danh sách ca thi đấu ({slots.length})</Text>
+                    <Text style={styles.sectionTitle}>Danh sách ca thi đấu ({filteredSlots.length})</Text>
                     <View style={styles.liveIndicator}>
                         <View style={styles.liveDot} />
                         <Text style={styles.liveText}>Thời gian thực</Text>
                     </View>
                 </View>
+
+                {/* Mốc thời gian trong ngày (Sáng / Chiều / Tối - Giờ vàng) */}
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
+                >
+                    {[
+                        { key: 'all', label: `Tất cả (${sessionCounts.all})`, icon: 'apps-outline' },
+                        { key: 'morning', label: `Sáng (${sessionCounts.morning})`, icon: 'sunny-outline' },
+                        { key: 'afternoon', label: `Chiều (${sessionCounts.afternoon})`, icon: 'partly-sunny-outline' },
+                        { key: 'prime', label: `Giờ vàng (${sessionCounts.prime})`, icon: 'flame-outline' },
+                    ].map((item) => {
+                        const isSel = sessionFilter === item.key;
+                        return (
+                            <TouchableOpacity
+                                key={item.key}
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 5,
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 7,
+                                    borderRadius: 999,
+                                    backgroundColor: isSel ? '#006b2c' : '#ffffff',
+                                    borderWidth: 1,
+                                    borderColor: isSel ? '#006b2c' : '#e2e8f0',
+                                }}
+                                onPress={() => setSessionFilter(item.key)}
+                                activeOpacity={0.8}
+                            >
+                                <Ionicons name={item.icon} size={13} color={isSel ? '#ffffff' : '#64748b'} />
+                                <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#ffffff' : '#475569' }}>
+                                    {item.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </ScrollView>
 
                 {/* Slots List Content */}
                 {loadingSlots ? (
@@ -678,14 +742,18 @@ export default function AdminTimeslotsScreen({ navigation }) {
                         <ActivityIndicator size="large" color="#006b2c" />
                         <Text style={styles.centerText}>Đang tải khung giờ từ CSDL...</Text>
                     </View>
-                ) : slots.length === 0 ? (
+                ) : filteredSlots.length === 0 ? (
                     <View style={styles.emptyBox}>
                         <Ionicons name="time-outline" size={48} color="#94a3b8" />
-                        <Text style={styles.emptyTitle}>Chưa có khung giờ nào được thiết lập</Text>
-                        <Text style={styles.emptySub}>
-                            Ngày này chưa có ca thi đấu. Hãy nhấn nút dưới để hệ thống sinh toàn bộ ca tự động.
+                        <Text style={styles.emptyTitle}>
+                            {slots.length === 0 ? 'Chưa có khung giờ nào được thiết lập' : 'Không có ca nào trong mốc giờ này'}
                         </Text>
-                        {canCreateSlot && (
+                        <Text style={styles.emptySub}>
+                            {slots.length === 0
+                                ? 'Ngày này chưa có ca thi đấu. Hãy nhấn nút dưới để hệ thống sinh toàn bộ ca tự động.'
+                                : 'Thử chọn mốc thời gian khác hoặc nhấn "Tất cả" để xem đầy đủ.'}
+                        </Text>
+                        {slots.length === 0 && canCreateSlot && (
                             <TouchableOpacity
                                 style={styles.emptyGenBtn}
                                 onPress={openGenModal}
@@ -698,7 +766,7 @@ export default function AdminTimeslotsScreen({ navigation }) {
                     </View>
                 ) : (
                     <View style={styles.slotsGrid}>
-                        {slots.map(s => {
+                        {filteredSlots.map(s => {
                             const isBooked = s.status === 'booked';
                             const isLocked = s.status === 'locked';
                             const isAvail = s.status === 'available';
@@ -1157,7 +1225,22 @@ export default function AdminTimeslotsScreen({ navigation }) {
                     activeOpacity={1}
                     onPress={() => setFieldPickerVisible(false)}
                 >
-                    <View style={[styles.modalSheet, { maxHeight: '70%' }]} onStartShouldSetResponder={() => true}>
+                    <View
+                        style={{
+                            width: '100%',
+                            maxWidth: 420,
+                            maxHeight: '75%',
+                            backgroundColor: '#ffffff',
+                            borderRadius: 20,
+                            padding: 18,
+                            shadowColor: '#000',
+                            shadowOffset: { width: 0, height: 10 },
+                            shadowOpacity: 0.2,
+                            shadowRadius: 20,
+                            elevation: 10,
+                        }}
+                        onStartShouldSetResponder={() => true}
+                    >
                         <View style={styles.modalHeader}>
                             <View>
                                 <Text style={styles.modalSubHeader}>DANH SÁCH SÂN BÓNG</Text>
