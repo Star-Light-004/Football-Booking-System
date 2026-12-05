@@ -8,10 +8,24 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     RefreshControl,
+    Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getAuditLogsApi } from '../api/systemApi';
+import { getAuditLogsApi, cleanupAuditLogsApi } from '../api/systemApi';
+
+const MODULE_LABELS = {
+    auth: 'Đăng nhập',
+    booking: 'Đặt sân',
+    payment: 'Thanh toán',
+    users: 'Người dùng',
+    fields: 'Sân bóng',
+    timeslots: 'Khung giờ',
+    services: 'Dịch vụ',
+    vouchers: 'Voucher',
+    facility: 'Vệ sinh / Bảo trì',
+    settings: 'Hệ thống',
+};
 
 export default function AuditLogsScreen({ navigation }) {
     const [logs, setLogs] = useState([]);
@@ -27,7 +41,7 @@ export default function AuditLogsScreen({ navigation }) {
             if (search.trim()) params.search = search.trim();
             if (statusFilter !== 'all') params.status = statusFilter;
             const data = await getAuditLogsApi(params);
-            setLogs(data?.results || data?.logs || (Array.isArray(data) ? data : []));
+            setLogs(data?.logs || data?.results || (Array.isArray(data) ? data : []));
             setStats(data?.stats || {});
         } catch (e) {
             console.warn('Lỗi tải nhật ký:', e.message);
@@ -41,6 +55,29 @@ export default function AuditLogsScreen({ navigation }) {
         loadLogs();
     }, [statusFilter]);
 
+    const handleCleanup = () => {
+        Alert.alert(
+            'Dọn dẹp nhật ký cũ',
+            'Xóa các bản ghi nhật ký cũ hơn 90 ngày khỏi cơ sở dữ liệu?',
+            [
+                { text: 'Hủy', style: 'cancel' },
+                {
+                    text: 'Dọn dẹp',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            const res = await cleanupAuditLogsApi(90);
+                            Alert.alert('Thành công', res?.message || 'Đã dọn dẹp nhật ký cũ.');
+                            loadLogs();
+                        } catch (e) {
+                            Alert.alert('Lỗi', e.response?.data?.error || 'Không thể dọn nhật ký.');
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
     const formatTime = (iso) => {
         if (!iso) return '—';
         const d = new Date(iso);
@@ -52,10 +89,13 @@ export default function AuditLogsScreen({ navigation }) {
         return (
             <View style={styles.logCard}>
                 <View style={styles.logTopRow}>
-                    <View style={[styles.statusPill, { backgroundColor: isSuccess ? '#dcfce7' : '#fee2e2' }]}>
-                        <Text style={[styles.statusText, { color: isSuccess ? '#15803d' : '#b91c1c' }]}>
-                            {isSuccess ? 'Thành công' : 'Thất bại'}
-                        </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={[styles.statusPill, { backgroundColor: isSuccess ? '#dcfce7' : '#fee2e2' }]}>
+                            <Text style={[styles.statusText, { color: isSuccess ? '#15803d' : '#b91c1c' }]}>
+                                {isSuccess ? 'Thành công' : 'Thất bại'}
+                            </Text>
+                        </View>
+                        <Text style={styles.moduleBadge}>{MODULE_LABELS[item.module] || item.module || 'Hệ thống'}</Text>
                     </View>
                     <Text style={styles.timeText}>{formatTime(item.created_at)}</Text>
                 </View>
@@ -63,10 +103,10 @@ export default function AuditLogsScreen({ navigation }) {
                 <Text style={styles.descText}>{item.description || `${item.action} ${item.target_label || ''}`}</Text>
 
                 <View style={styles.metaRow}>
-                    <Text style={styles.metaText}>
+                    <Text style={styles.metaText} numberOfLines={1}>
                         <Ionicons name="person-outline" size={11} color="#64748b" /> {item.actor_name || 'Hệ thống'} ({item.actor_role || 'system'})
                     </Text>
-                    <Text style={styles.moduleBadge}>{item.module || 'system'}</Text>
+                    {!!item.ip_address && <Text style={styles.ipText}>{item.ip_address}</Text>}
                 </View>
             </View>
         );
@@ -82,8 +122,8 @@ export default function AuditLogsScreen({ navigation }) {
                     <Text style={styles.headerSub}>GIÁM SÁT HỆ THỐNG</Text>
                     <Text style={styles.headerTitle}>Nhật ký hoạt động</Text>
                 </View>
-                <TouchableOpacity style={styles.refreshBtn} onPress={() => { setRefreshing(true); loadLogs(); }}>
-                    <Ionicons name="refresh" size={18} color="#006b2c" />
+                <TouchableOpacity style={styles.cleanupBtn} onPress={handleCleanup}>
+                    <Ionicons name="trash-outline" size={16} color="#b91c1c" />
                 </TouchableOpacity>
             </View>
 
@@ -114,6 +154,11 @@ export default function AuditLogsScreen({ navigation }) {
                         onSubmitEditing={loadLogs}
                         returnKeyType="search"
                     />
+                    {search.length > 0 && (
+                        <TouchableOpacity onPress={() => { setSearch(''); setTimeout(loadLogs, 50); }}>
+                            <Ionicons name="close-circle" size={16} color="#94a3b8" />
+                        </TouchableOpacity>
+                    )}
                 </View>
                 <View style={styles.pillRow}>
                     {[
@@ -144,7 +189,7 @@ export default function AuditLogsScreen({ navigation }) {
                     data={logs}
                     keyExtractor={(item, idx) => String(item.id || idx)}
                     renderItem={renderLogItem}
-                    contentContainerStyle={{ padding: 16, gap: 10 }}
+                    contentContainerStyle={{ padding: 14, gap: 10 }}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadLogs(); }} colors={['#006b2c']} />}
                     ListEmptyComponent={
                         <View style={styles.centerBox}>
@@ -160,16 +205,17 @@ export default function AuditLogsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: '#f8fafc' },
-    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
+    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0', gap: 8 },
     backBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
     headerSub: { fontSize: 10, fontWeight: '800', color: '#006b2c', letterSpacing: 0.6 },
     headerTitle: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
+    cleanupBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#fee2e2', alignItems: 'center', justifyContent: 'center' },
     refreshBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#f0fdf4', alignItems: 'center', justifyContent: 'center' },
-    kpiRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+    kpiRow: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 12, gap: 8 },
     kpiBox: { flex: 1, backgroundColor: '#ffffff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#e2e8f0' },
     kpiLabel: { fontSize: 11, color: '#64748b', fontWeight: '600' },
     kpiVal: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 2 },
-    filterBar: { paddingHorizontal: 16, paddingTop: 10, gap: 8 },
+    filterBar: { paddingHorizontal: 14, paddingTop: 10, gap: 8 },
     searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, paddingHorizontal: 12, gap: 8 },
     searchInput: { flex: 1, paddingVertical: 9, fontSize: 13, color: '#0f172a' },
     pillRow: { flexDirection: 'row', gap: 8 },
@@ -184,7 +230,8 @@ const styles = StyleSheet.create({
     statusText: { fontSize: 10, fontWeight: '800' },
     timeText: { fontSize: 11, color: '#64748b' },
     descText: { fontSize: 13, fontWeight: '600', color: '#0f172a', lineHeight: 18 },
-    metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-    metaText: { fontSize: 11, color: '#64748b' },
+    metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9', gap: 8 },
+    metaText: { fontSize: 11, color: '#64748b', flex: 1 },
+    ipText: { fontSize: 10, color: '#94a3b8' },
     moduleBadge: { fontSize: 10, fontWeight: '700', color: '#0369a1', backgroundColor: '#e0f2fe', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
 });

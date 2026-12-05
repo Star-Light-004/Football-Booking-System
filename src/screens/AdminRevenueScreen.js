@@ -554,10 +554,6 @@ export default function AdminRevenueScreen({ navigation }) {
                             <Text style={styles.headerSubtitle}>TÀI CHÍNH & HIỆU QUẢ KINH DOANH SÂN</Text>
                         </View>
                     </View>
-
-                    <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh} disabled={loading}>
-                        <Ionicons name="sync" size={18} color="#006b2c" />
-                    </TouchableOpacity>
                 </View>
 
                 {/* 2 Tab Chính: Doanh thu & Chi phí bảo trì (Đúng theo bản Web) */}

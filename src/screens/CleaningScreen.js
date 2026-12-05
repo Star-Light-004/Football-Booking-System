@@ -1562,15 +1562,7 @@ Sân sạch sẽ hiện tại: ${cleanCount}/${fields.length} sân`;
                     </View>
                 </View>
 
-                <View style={styles.topBarRight}>
-                    <TouchableOpacity
-                        style={styles.refreshBtn}
-                        onPress={onRefresh}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="refresh" size={18} color="#006b2c" />
-                    </TouchableOpacity>
-                </View>
+                <View style={styles.topBarRight} />
             </View>
 
             {/* Main Tabs Segmented Control: Sân & Ca Dọn | Thống Kê Ca Vệ Sinh (Chuẩn như trang Quản lý Bảo Trì Sân) */}

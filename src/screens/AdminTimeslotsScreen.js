@@ -27,6 +27,8 @@ import {
 } from '../api/timeslotsApi';
 import useFocusPolling from '../hooks/useFocusPolling';
 import { AuthContext } from '../context/AuthContext';
+import FieldPickerModal from '../components/FieldPickerModal';
+import CalendarDatePickerModal from '../components/CalendarDatePickerModal';
 
 const generateDates = () => {
     const list = [];
@@ -75,9 +77,16 @@ export default function AdminTimeslotsScreen({ navigation }) {
     const canEditSlot = can('timeslots_edit');
     const canDeleteSlot = can('timeslots_delete');
     const [fields, setFields] = useState([]);
-    const [selectedField, setSelectedField] = useState(null);
+    const [selectedField, setSelectedField] = useState('all');
     const dateList = generateDates();
     const [selectedDate, setSelectedDate] = useState(dateList[0].dateStr);
+    const [datePickerVisible, setDatePickerVisible] = useState(false);
+
+    const formatSelectedDateVN = (isoStr) => {
+        if (!isoStr) return '';
+        const parts = String(isoStr).split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoStr;
+    };
 
     const [slots, setSlots] = useState([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
@@ -110,7 +119,8 @@ export default function AdminTimeslotsScreen({ navigation }) {
     }, [slots]);
 
     const selectedFieldObj = useMemo(() => {
-        return fields.find(f => String(f.id) === String(selectedField)) || fields[0] || null;
+        if (selectedField === 'all') return null;
+        return fields.find(f => String(f.id) === String(selectedField)) || null;
     }, [fields, selectedField]);
 
     const onRefresh = async () => {
@@ -186,7 +196,6 @@ export default function AdminTimeslotsScreen({ navigation }) {
                 const res = await getFieldsApi();
                 const list = res?.fields || res?.results || (Array.isArray(res) ? res : []);
                 setFields(list);
-                if (list.length > 0) setSelectedField(list[0].id);
             } catch (e) {
                 console.warn('Lỗi lấy danh sách sân:', e.message);
             }
@@ -208,11 +217,41 @@ export default function AdminTimeslotsScreen({ navigation }) {
 
     const fetchLiveSlots = async (fieldId, date, isSilent = false) => {
         if (!fieldId) return;
+        if (fieldId === 'all' && fields.length === 0) return;
         if (!isSilent) setLoadingSlots(true);
         try {
-            const data = await getTimeslotsByFieldApi(fieldId, date);
-            const list = Array.isArray(data) ? data : (data?.timeslots || data?.results || []);
-            setSlots(list);
+            if (fieldId === 'all') {
+                const allResults = await Promise.all(
+                    fields.map(async (f) => {
+                        try {
+                            const data = await getTimeslotsByFieldApi(f.id, date);
+                            const arr = Array.isArray(data) ? data : (data?.timeslots || data?.results || []);
+                            return arr.map((s) => ({
+                                ...s,
+                                field_id: s.field_id || f.id,
+                                _fieldName: s.field_name || f.field_name || f.name,
+                            }));
+                        } catch {
+                            return [];
+                        }
+                    })
+                );
+                const merged = allResults.flat().sort((a, b) => {
+                    const tCmp = String(a.start_time || '').localeCompare(String(b.start_time || ''));
+                    if (tCmp !== 0) return tCmp;
+                    return String(a._fieldName || '').localeCompare(String(b._fieldName || ''));
+                });
+                setSlots(merged);
+            } else {
+                const fObj = fields.find(f => String(f.id) === String(fieldId));
+                const data = await getTimeslotsByFieldApi(fieldId, date);
+                const list = Array.isArray(data) ? data : (data?.timeslots || data?.results || []);
+                setSlots(list.map(s => ({
+                    ...s,
+                    field_id: s.field_id || fieldId,
+                    _fieldName: s.field_name || fObj?.field_name || fObj?.name || '',
+                })));
+            }
         } catch (e) {
             console.warn('Lỗi tải khung giờ:', e.message);
             setSlots([]);
@@ -222,10 +261,10 @@ export default function AdminTimeslotsScreen({ navigation }) {
     };
 
     useFocusPolling(() => {
-        if (selectedField) {
+        if (selectedField && (selectedField !== 'all' || fields.length > 0)) {
             return fetchLiveSlots(selectedField, selectedDate, false);
         }
-    }, 15000, [selectedField, selectedDate]);
+    }, 15000, [selectedField, selectedDate, fields.length]);
 
     useEffect(() => {
         // Lắng nghe sự kiện storage / football_sync khi Web hoặc app khác thay đổi slot hoặc booking
@@ -384,7 +423,8 @@ export default function AdminTimeslotsScreen({ navigation }) {
     };
 
     const handleSaveSlot = async () => {
-        if (!selectedField) {
+        const targetFieldId = editingSlot?.field_id || (selectedField === 'all' ? fields[0]?.id : selectedField);
+        if (!targetFieldId) {
             Alert.alert('Chưa chọn sân', 'Vui lòng chọn sân bóng trước khi thêm khung giờ');
             return;
         }
@@ -400,7 +440,7 @@ export default function AdminTimeslotsScreen({ navigation }) {
         setSaving(true);
         try {
             const payload = {
-                field_id: selectedField,
+                field_id: targetFieldId,
                 slot_date: selectedDate,
                 start_time: startTime.trim().length === 5 ? `${startTime.trim()}:00` : startTime.trim(),
                 end_time: endTime.trim().length === 5 ? `${endTime.trim()}:00` : endTime.trim(),
@@ -645,22 +685,44 @@ export default function AdminTimeslotsScreen({ navigation }) {
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>
-                                {selectedFieldObj ? (selectedFieldObj.field_name || selectedFieldObj.name) : 'Đang tải danh sách sân...'}
+                                {selectedField === 'all'
+                                    ? `Tất cả các sân (${fields.length} sân)`
+                                    : (selectedFieldObj ? (selectedFieldObj.field_name || selectedFieldObj.name) : 'Đang tải danh sách sân...')}
                             </Text>
-                            {selectedFieldObj?.field_type ? (
-                                <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
-                                    Loại sân: {selectedFieldObj.field_type}
-                                </Text>
-                            ) : null}
+                            <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                                {selectedField === 'all'
+                                    ? 'Nhấn để lọc theo từng sân cụ thể'
+                                    : (selectedFieldObj?.field_type ? `Loại sân: ${selectedFieldObj.field_type}` : 'Sân bóng')}
+                            </Text>
                         </View>
                     </View>
                     <Ionicons name="chevron-down" size={18} color="#006b2c" />
                 </TouchableOpacity>
 
-                {/* Horizontal Date Picker Strip */}
+                {/* Horizontal Date Picker Strip + Specific Calendar Date Picker Button */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Chọn ngày xem ca</Text>
-                    <Text style={styles.sectionSubTitle}>Tháng {new Date().getMonth() + 1}/{new Date().getFullYear()}</Text>
+                    <TouchableOpacity
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 5,
+                            backgroundColor: '#f0fdf4',
+                            borderWidth: 1,
+                            borderColor: '#006b2c',
+                            borderRadius: 8,
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                        }}
+                        onPress={() => setDatePickerVisible(true)}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="calendar-outline" size={14} color="#006b2c" />
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#006b2c' }}>
+                            {formatSelectedDateVN(selectedDate)}
+                        </Text>
+                        <Ionicons name="chevron-down" size={13} color="#006b2c" />
+                    </TouchableOpacity>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateSelectorScroll}>
                     {dateList.map((d, i) => {
@@ -775,7 +837,15 @@ export default function AdminTimeslotsScreen({ navigation }) {
                             const isPrime = startH >= 17 && startH <= 21;
 
                             return (
-                                <View key={s.id} style={[styles.slotCard, isPrime && styles.slotCardPrime]}>
+                                <View key={`${s.field_id || ''}-${s.id}`} style={[styles.slotCard, isPrime && styles.slotCardPrime]}>
+                                    {selectedField === 'all' && s._fieldName ? (
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+                                            <Ionicons name="football-outline" size={12} color="#006b2c" />
+                                            <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#006b2c' }} numberOfLines={1}>
+                                                {s._fieldName}
+                                            </Text>
+                                        </View>
+                                    ) : null}
                                     <View style={styles.slotCardTop}>
                                         <View style={styles.slotTimeGroup}>
                                             <Ionicons name="time-outline" size={15} color={isPrime ? "#b45309" : "#006b2c"} />
@@ -1213,86 +1283,29 @@ export default function AdminTimeslotsScreen({ navigation }) {
                     </View>
                 </View>
             </Modal>
-            {/* MODAL CHỌN SÂN BÓNG */}
-            <Modal
+            {/* MODAL CHỌN SÂN BÓNG (ĐỒNG BỘ VỚI LỊCH CA) */}
+            <FieldPickerModal
                 visible={fieldPickerVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setFieldPickerVisible(false)}
-            >
-                <TouchableOpacity
-                    style={styles.modalOverlay}
-                    activeOpacity={1}
-                    onPress={() => setFieldPickerVisible(false)}
-                >
-                    <View
-                        style={{
-                            width: '100%',
-                            maxWidth: 420,
-                            maxHeight: '75%',
-                            backgroundColor: '#ffffff',
-                            borderRadius: 20,
-                            padding: 18,
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 10 },
-                            shadowOpacity: 0.2,
-                            shadowRadius: 20,
-                            elevation: 10,
-                        }}
-                        onStartShouldSetResponder={() => true}
-                    >
-                        <View style={styles.modalHeader}>
-                            <View>
-                                <Text style={styles.modalSubHeader}>DANH SÁCH SÂN BÓNG</Text>
-                                <Text style={styles.modalMainHeader}>Chọn sân xem khung giờ</Text>
-                            </View>
-                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setFieldPickerVisible(false)}>
-                                <Ionicons name="close" size={20} color="#111827" />
-                            </TouchableOpacity>
-                        </View>
-                        <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-                            {fields.map((f) => {
-                                const isSel = String(selectedField) === String(f.id);
-                                return (
-                                    <TouchableOpacity
-                                        key={f.id}
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            paddingVertical: 12,
-                                            paddingHorizontal: 14,
-                                            borderRadius: 12,
-                                            marginBottom: 8,
-                                            backgroundColor: isSel ? '#f0fdf4' : '#f8fafc',
-                                            borderWidth: 1,
-                                            borderColor: isSel ? '#006b2c' : '#e2e8f0',
-                                        }}
-                                        onPress={() => {
-                                            setSelectedField(f.id);
-                                            setFieldPickerVisible(false);
-                                        }}
-                                        activeOpacity={0.8}
-                                    >
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}>
-                                            <Ionicons name="football" size={18} color={isSel ? '#006b2c' : '#64748b'} />
-                                            <View style={{ flex: 1 }}>
-                                                <Text style={{ fontSize: 13.5, fontWeight: '700', color: isSel ? '#006b2c' : '#0f172a' }}>
-                                                    {f.field_name || f.name}
-                                                </Text>
-                                                {f.field_type ? (
-                                                    <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{f.field_type}</Text>
-                                                ) : null}
-                                            </View>
-                                        </View>
-                                        {isSel && <Ionicons name="checkmark-circle" size={20} color="#006b2c" />}
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
-                    </View>
-                </TouchableOpacity>
-            </Modal>
+                fields={fields}
+                selectedValue={selectedField}
+                allValue="all"
+                valueMode="id"
+                title="Chọn sân xem khung giờ"
+                subtitle="DANH SÁCH SÂN BÓNG"
+                onSelect={(val) => setSelectedField(val)}
+                onClose={() => setFieldPickerVisible(false)}
+            />
+
+            {/* MODAL CHỌN NGÀY CỤ THỂ (ĐỒNG BỘ VỚI LỊCH CA) */}
+            <CalendarDatePickerModal
+                visible={datePickerVisible}
+                selectedDate={selectedDate}
+                allowAll={false}
+                onSelect={(val) => {
+                    if (val) setSelectedDate(val);
+                }}
+                onClose={() => setDatePickerVisible(false)}
+            />
         </SafeAreaView>
     );
 }

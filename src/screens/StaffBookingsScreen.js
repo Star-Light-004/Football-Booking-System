@@ -35,6 +35,8 @@ import { getServicesApi, getBookingServicesApi } from '../api/servicesApi';
 import { getTimeslotsByFieldApi } from '../api/timeslotsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
 import AppConfirmDialog from '../components/AppConfirmDialog';
+import FieldPickerModal from '../components/FieldPickerModal';
+import CalendarDatePickerModal from '../components/CalendarDatePickerModal';
 import useFocusPolling from '../hooks/useFocusPolling';
 import apiCache from '../utils/apiCache';
 
@@ -520,10 +522,11 @@ export default function StaffBookingsScreen({ route, navigation }) {
         return true;
     };
 
-    // 4 KPI Summary Cards (Real CSDL)
+    // 4 KPI Summary Cards (Real CSDL) + tabCounts theo bộ lọc ngày/sân/khách đang chọn
     const kpis = useMemo(() => {
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const total = bookings.length;
-        const todayStr = new Date().toISOString().slice(0, 10);
         const todayCount = bookings.filter(b => {
             const d = b.date || b.booking_date || b.bookingDate;
             return d === todayStr;
@@ -563,6 +566,69 @@ export default function StaffBookingsScreen({ route, navigation }) {
             cancelledCount
         };
     }, [bookings]);
+
+    // Bộ đếm cho các nút trạng thái (Đã duyệt, Hoàn tất, Đã hủy...) theo đúng ngày / khoảng thời gian / sân / loại khách đang lọc
+    const tabCounts = useMemo(() => {
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        let base = [...bookings];
+
+        if (filterField) {
+            base = base.filter(b => String(b.field_name || b.field || '').toLowerCase() === String(filterField).toLowerCase());
+        }
+        if (filterGuest === 'guest') {
+            base = base.filter(b => Boolean(b.is_guest));
+        } else if (filterGuest === 'member') {
+            base = base.filter(b => !b.is_guest);
+        }
+
+        if (filterPeriod === 'today') {
+            base = base.filter(b => (b.date || b.booking_date || b.bookingDate) === todayStr);
+        } else if (filterPeriod === 'week') {
+            const dayOfWeek = now.getDay() || 7;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() - dayOfWeek + 1);
+            monday.setHours(0, 0, 0, 0);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            sunday.setHours(23, 59, 59, 999);
+            base = base.filter(b => {
+                const d = new Date(b.date || b.booking_date || b.bookingDate);
+                return !isNaN(d.getTime()) && d >= monday && d <= sunday;
+            });
+        } else if (filterPeriod === 'month') {
+            base = base.filter(b => {
+                const d = new Date(b.date || b.booking_date || b.bookingDate);
+                return !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            });
+        } else if (filterPeriod === 'year') {
+            base = base.filter(b => {
+                const d = new Date(b.date || b.booking_date || b.bookingDate);
+                return !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear();
+            });
+        } else if (filterDate) {
+            base = base.filter(b => (b.date || b.booking_date || b.bookingDate) === filterDate);
+        }
+
+        return {
+            total: base.length,
+            todayCount: base.filter(b => (b.date || b.booking_date || b.bookingDate) === todayStr).length,
+            pendingCount: base.filter(b => {
+                const st = String(b.status || '').toLowerCase();
+                return st === 'pending' || !st;
+            }).length,
+            guestCount: base.filter(b => Boolean(b.is_guest)).length,
+            confirmedCount: base.filter(b => {
+                const st = String(b.status || '').toLowerCase();
+                return st === 'confirmed' || st === 'paid';
+            }).length,
+            completedCount: base.filter(b => String(b.status || '').toLowerCase() === 'completed').length,
+            cancelledCount: base.filter(b => {
+                const st = String(b.status || '').toLowerCase();
+                return st === 'cancelled' || st === 'rejected';
+            }).length,
+        };
+    }, [bookings, filterField, filterGuest, filterPeriod, filterDate]);
 
     // Format display date: YYYY-MM-DD -> DD/MM/YYYY
     const formatDisplayDate = (isoStr) => {
@@ -671,7 +737,7 @@ export default function StaffBookingsScreen({ route, navigation }) {
         });
 
         return list;
-    }, [bookings, filterCategory, filterField, filterGuest, filterDate, query]);
+    }, [bookings, filterCategory, filterField, filterGuest, filterDate, filterPeriod, query]);
 
     const hasActiveFilters = Boolean(query || filterCategory !== 'all' || filterField || filterGuest !== 'all' || filterDate);
 
@@ -1616,17 +1682,17 @@ export default function StaffBookingsScreen({ route, navigation }) {
     // Header component: Header + 4 KPI Cards + 4x2 Equal Width Tabs Grid + 3 Dropdown Pickers
     // Phân bổ ngay ngắn, cân xứng tuyệt đối, vừa khít 1 màn hình và cuộn đồng bộ!
     const renderListHeader = () => {
-        // Tab Data definition: 2 rows of 4 columns each
+        // Tab Data definition: 2 rows of 4 columns each (đếm theo đúng ngày/bộ lọc đang chọn)
         const tabRow1 = [
-            { key: 'all', label: 'Tất cả', count: kpis.total },
+            { key: 'all', label: 'Tất cả', count: tabCounts.total },
             { key: 'today', label: 'Hôm nay', count: kpis.todayCount },
-            { key: 'pending', label: 'Chờ duyệt', count: kpis.pendingCount, urgent: kpis.pendingCount > 0 },
-            { key: 'guest', label: 'Vãng lai', count: kpis.guestCount, isGuest: true },
+            { key: 'pending', label: 'Chờ duyệt', count: tabCounts.pendingCount, urgent: tabCounts.pendingCount > 0 },
+            { key: 'guest', label: 'Vãng lai', count: tabCounts.guestCount, isGuest: true },
         ];
         const tabRow2 = [
-            { key: 'confirmed', label: 'Đã duyệt', count: kpis.confirmedCount },
-            { key: 'completed', label: 'Hoàn tất', count: kpis.completedCount },
-            { key: 'cancelled', label: 'Đã hủy', count: kpis.cancelledCount },
+            { key: 'confirmed', label: 'Đã duyệt', count: tabCounts.confirmedCount },
+            { key: 'completed', label: 'Hoàn tất', count: tabCounts.completedCount },
+            { key: 'cancelled', label: 'Đã hủy', count: tabCounts.cancelledCount },
             { key: 'lost_found', label: 'Đồ quên', count: lostFoundItems.length, isLost: true },
         ];
 
@@ -1640,7 +1706,15 @@ export default function StaffBookingsScreen({ route, navigation }) {
                         isSel && styles.gridTabItemActive,
                         tab.isGuest && !isSel && { borderColor: '#bae6fd' },
                     ]}
-                    onPress={() => setFilterCategory(tab.key)}
+                    onPress={() => {
+                        setFilterCategory(tab.key);
+                        if (tab.key === 'today') {
+                            const d = new Date();
+                            const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                            setFilterDate(todayIso);
+                            setFilterPeriod('all');
+                        }
+                    }}
                     activeOpacity={0.8}
                 >
                     <View style={styles.gridTabContent}>
@@ -2221,63 +2295,18 @@ export default function StaffBookingsScreen({ route, navigation }) {
                 </View>
             </Modal>
 
-            {/* MODAL: XỔ DANH SÁCH SÂN BÓNG ĐỂ LỌC (DROPDOWN 1) */}
-            <Modal
+            {/* MODAL: XỔ DANH SÁCH SÂN BÓNG ĐỂ LỌC (ĐỒNG BỘ VỚI QUẢN LÝ KHUNG GIỜ) */}
+            <FieldPickerModal
                 visible={fieldPickerVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setFieldPickerVisible(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalPickerCard}>
-                        <View style={styles.modalPickerHeader}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <Ionicons name="football" size={17} color="#006b2c" />
-                                <Text style={styles.modalPickerTitle}>Chọn Sân Bóng Cần Lọc</Text>
-                            </View>
-                            <TouchableOpacity onPress={() => setFieldPickerVisible(false)}>
-                                <Ionicons name="close" size={20} color="#64748b" />
-                            </TouchableOpacity>
-                        </View>
-                        <ScrollView style={{ maxHeight: 350 }}>
-                            <TouchableOpacity
-                                style={[styles.pickerItemRow, !filterField && styles.pickerItemRowActive]}
-                                onPress={() => {
-                                    setFilterField('');
-                                    setFieldPickerVisible(false);
-                                }}
-                            >
-                                <Ionicons name="apps" size={16} color={!filterField ? "#006b2c" : "#64748b"} />
-                                <Text style={[styles.pickerItemText, !filterField && styles.pickerItemTextActive]}>
-                                    Tất cả các sân bóng
-                                </Text>
-                                {!filterField && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
-                            </TouchableOpacity>
-
-                            {fields.map(f => {
-                                const fName = f.field_name || f.name || 'Sân';
-                                const isSel = filterField === fName;
-                                return (
-                                    <TouchableOpacity
-                                        key={f.id}
-                                        style={[styles.pickerItemRow, isSel && styles.pickerItemRowActive]}
-                                        onPress={() => {
-                                            setFilterField(fName);
-                                            setFieldPickerVisible(false);
-                                        }}
-                                    >
-                                        <Ionicons name="football-outline" size={16} color={isSel ? "#006b2c" : "#64748b"} />
-                                        <Text style={[styles.pickerItemText, isSel && styles.pickerItemTextActive]}>
-                                            {fName}
-                                        </Text>
-                                        {isSel && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
-                    </View>
-                </View>
-            </Modal>
+                fields={fields}
+                selectedValue={filterField}
+                allValue=""
+                valueMode="name"
+                title="Chọn sân bóng cần lọc"
+                subtitle="DANH SÁCH SÂN BÓNG"
+                onSelect={(val) => setFilterField(val)}
+                onClose={() => setFieldPickerVisible(false)}
+            />
 
             {/* MODAL: XỔ TỆP KHÁCH HÀNG ĐỂ LỌC (DROPDOWN 2) */}
             <Modal
@@ -2331,87 +2360,29 @@ export default function StaffBookingsScreen({ route, navigation }) {
                 </View>
             </Modal>
 
-            {/* MODAL: XỔ LỊCH NGÀY ĐỂ LỌC (DROPDOWN 3) */}
-            <Modal
+            {/* MODAL: LỊCH CHỌN NGÀY CỤ THỂ (ĐỒNG BỘ VỚI QUẢN LÝ KHUNG GIỜ) */}
+            <CalendarDatePickerModal
                 visible={datePickerVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setDatePickerVisible(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalPickerCard}>
-                        <View style={styles.modalPickerHeader}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <Ionicons name="calendar" size={17} color="#006b2c" />
-                                <Text style={styles.modalPickerTitle}>Chọn Ngày Cần Xem Lịch</Text>
-                            </View>
-                            <TouchableOpacity onPress={() => setDatePickerVisible(false)}>
-                                <Ionicons name="close" size={20} color="#64748b" />
-                            </TouchableOpacity>
-                        </View>
-                        <ScrollView style={{ maxHeight: 350 }}>
-                            <TouchableOpacity
-                                style={[styles.pickerItemRow, !filterDate && styles.pickerItemRowActive]}
-                                onPress={() => {
-                                    setFilterDate('');
-                                    setDatePickerVisible(false);
-                                }}
-                            >
-                                <Ionicons name="calendar-outline" size={16} color={!filterDate ? "#006b2c" : "#64748b"} />
-                                <Text style={[styles.pickerItemText, !filterDate && styles.pickerItemTextActive]}>
-                                    Tất cả các ngày (Toàn hệ thống)
-                                </Text>
-                                {!filterDate && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
-                            </TouchableOpacity>
-
-                            {/* Today quick option */}
-                            {(() => {
-                                const todayIso = new Date().toISOString().slice(0, 10);
-                                const isSel = filterDate === todayIso;
-                                return (
-                                    <TouchableOpacity
-                                        style={[styles.pickerItemRow, isSel && styles.pickerItemRowActive]}
-                                        onPress={() => {
-                                            setFilterDate(todayIso);
-                                            setDatePickerVisible(false);
-                                        }}
-                                    >
-                                        <Ionicons name="today" size={16} color={isSel ? "#006b2c" : "#64748b"} />
-                                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                            <Text style={[styles.pickerItemText, isSel && styles.pickerItemTextActive]}>
-                                                Hôm nay ({formatDisplayDate(todayIso)})
-                                            </Text>
-                                        </View>
-                                        {isSel && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
-                                    </TouchableOpacity>
-                                );
-                            })()}
-
-                            {/* List of distinct dates from bookings */}
-                            {Array.from(new Set(bookings.map(b => b.date || b.booking_date || b.bookingDate).filter(Boolean))).sort().reverse().map(dStr => {
-                                const isSel = filterDate === dStr;
-                                const count = bookings.filter(b => (b.date || b.booking_date || b.bookingDate) === dStr).length;
-                                return (
-                                    <TouchableOpacity
-                                        key={dStr}
-                                        style={[styles.pickerItemRow, isSel && styles.pickerItemRowActive]}
-                                        onPress={() => {
-                                            setFilterDate(dStr);
-                                            setDatePickerVisible(false);
-                                        }}
-                                    >
-                                        <Ionicons name="calendar" size={16} color={isSel ? "#006b2c" : "#64748b"} />
-                                        <Text style={[styles.pickerItemText, isSel && styles.pickerItemTextActive]}>
-                                            Ngày {formatDisplayDate(dStr)} ({count} ca)
-                                        </Text>
-                                        {isSel && <Ionicons name="checkmark-circle" size={18} color="#006b2c" />}
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
-                    </View>
-                </View>
-            </Modal>
+                selectedDate={filterDate}
+                allowAll={true}
+                allLabel="Tất cả các ngày"
+                markedDates={bookings.reduce((acc, b) => {
+                    const d = b.date || b.booking_date || b.bookingDate;
+                    if (d) acc[d] = (acc[d] || 0) + 1;
+                    return acc;
+                }, {})}
+                markedUnit="ca đặt"
+                onSelect={(val) => {
+                    setFilterDate(val);
+                    setFilterPeriod('all');
+                    const d = new Date();
+                    const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    if (val && filterCategory === 'today' && val !== todayIso) {
+                        setFilterCategory('all');
+                    }
+                }}
+                onClose={() => setDatePickerVisible(false)}
+            />
 
             {/* MODAL: THÊM ĐƠN ĐẶT SÂN MỚI (CRUD: CREATE) WITH CONFLICT VALIDATION */}
             <Modal
