@@ -157,7 +157,9 @@ function RoleCard({
 }) {
   const isAdmin = role.value === 'admin';
   const totalPossible = ALL_PERMISSION_KEYS.length;
-  const activeCount = isAdmin ? totalPossible : permissions.length;
+  const activeCount = isAdmin
+    ? totalPossible
+    : ALL_PERMISSION_KEYS.filter((k) => permissions.includes(k)).length;
   const pct = Math.round((activeCount / totalPossible) * 100);
 
   return (
@@ -302,7 +304,10 @@ function RoleMatrixTable({
               {roles.map((r) => {
                 const totalPossible = ALL_PERMISSION_KEYS.length;
                 const isAdmin = r.value === 'admin';
-                const count = isAdmin ? totalPossible : (rolePermissions[r.value]?.length || 0);
+                const permsForRole = rolePermissions[r.value] || [];
+                const count = isAdmin
+                  ? totalPossible
+                  : ALL_PERMISSION_KEYS.filter((k) => permsForRole.includes(k)).length;
                 return (
                   <th key={r.value} className={`th-role-col th-role--${r.color}`} title={r.label}>
                     <div className="th-role-header">

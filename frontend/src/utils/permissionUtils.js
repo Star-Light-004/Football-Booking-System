@@ -14,7 +14,6 @@ export const DEFAULT_PERMISSIONS = {
     'users_view', 'users_create', 'users_edit',
     'revenue_view', 'revenue_export',
     'maintenance_manage', 'cleaning_manage',
-    'settings_manage',
   ],
   field_manager: [
     'dashboard_view',
@@ -68,7 +67,6 @@ export const DEFAULT_PERMISSIONS = {
     'users_view', 'users_create', 'users_edit', 'users_delete',
     'revenue_view', 'revenue_export',
     'maintenance_manage', 'cleaning_manage',
-    'settings_manage',
   ],
 };
 
@@ -120,14 +118,8 @@ export const getUserPermissions = (user = null) => {
     return ALL_PERMISSION_KEYS;
   }
 
-  // 1. Quyền mặc định hệ thống cho vai trò này (đảm bảo luôn có các quyền nền tảng)
-  const defaultList = DEFAULT_PERMISSIONS[currentUser.role] || [];
-
-  // 2. Quyền từ phiên đăng nhập (nếu có)
-  const sessionList = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
-
-  // 3. Tra cứu ma trận quyền trong localStorage (nếu có tùy biến)
-  let matrixList = [];
+  // 1. Tra cứu ma trận quyền trong localStorage (nếu có tùy biến)
+  let matrixList = null;
   try {
     const storedMatrix = localStorage.getItem("rolePermissions");
     if (storedMatrix) {
@@ -140,8 +132,12 @@ export const getUserPermissions = (user = null) => {
     // fallback
   }
 
-  // Gộp tất cả quyền và loại bỏ trùng lặp
-  return Array.from(new Set([...defaultList, ...matrixList, ...sessionList]));
+  // 2. Quyền từ phiên đăng nhập (nếu có)
+  const sessionList = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
+
+  // Nếu đã có ma trận phân quyền từ server/localStorage thì ưu tiên thay thế mặc định
+  const baseList = matrixList !== null ? matrixList : (DEFAULT_PERMISSIONS[currentUser.role] || []);
+  return Array.from(new Set([...baseList, ...sessionList]));
 };
 
 /**
@@ -155,6 +151,11 @@ export const hasPermission = (permissionKey, user = null) => {
   // ĐẶC BIỆT: Trang Tổng quan (Dashboard) luôn mở cho tất cả các vai trò quản trị/nhân sự
   const ADMIN_ROLES = ["admin", "field_owner", "field_manager", "receptionist", "cashier", "cleaner", "service_staff", "maintenance"];
   if ((permissionKey === 'dashboard' || permissionKey === 'dashboard_view') && ADMIN_ROLES.includes(currentUser.role)) {
+    return true;
+  }
+
+  // Mục Hệ thống (Cài đặt & Nhật ký) dành riêng cho Quản trị viên và Chủ sân
+  if ((permissionKey === 'settings' || permissionKey === 'settings_manage') && ['admin', 'field_owner'].includes(currentUser.role)) {
     return true;
   }
 
