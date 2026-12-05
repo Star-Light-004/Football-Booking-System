@@ -1825,7 +1825,6 @@ export default function Cleaning() {
           detailField.image_url ||
           "";
         const fieldImageUrl = fieldImageRaw ? getFullImageUrl(fieldImageRaw) : "";
-        const fieldPrice = Number(detailField.min_price || detailField.price_per_hour || 0);
 
         const normHM = (val) => String(val || "").trim().slice(0, 5);
         const extractStartHM = (timeStr) => {
@@ -1966,21 +1965,9 @@ export default function Cleaning() {
                         <span>{detailField.location || "Hải Châu, Đà Nẵng"}</span>
                       </div>
                       <div className="cleaning-meta-item">
-                        <span className="material-symbols-outlined">payments</span>
-                        <span>
-                          Giá từ: <strong>{fieldPrice > 0 ? `${fieldPrice.toLocaleString("vi-VN")}đ/giờ` : "Theo khung giờ"}</strong>
-                        </span>
-                      </div>
-                      {detailField.phone && (
-                        <div className="cleaning-meta-item">
-                          <span className="material-symbols-outlined">call</span>
-                          <span>SĐT sân: <strong>{detailField.phone}</strong></span>
-                        </div>
-                      )}
-                      <div className="cleaning-meta-item">
                         <span className="material-symbols-outlined">sports_soccer</span>
                         <span>
-                          Tình trạng sân: <strong>{detailField.is_available !== false ? "Đang hoạt động" : "Đang bảo trì"}</strong>
+                          Trạng thái sân: <strong>{detailField.is_available !== false ? "Đang hoạt động" : "Đang bảo trì"}</strong>
                         </span>
                       </div>
                     </div>
@@ -2201,56 +2188,7 @@ export default function Cleaning() {
                   </div>
                 </div>
 
-                {/* 3. Checklist quy chuẩn vệ sinh sân cỏ (Quy chuẩn mặc định - Không cần tick) */}
-                <div className="detail-section-block">
-                  <h4 className="detail-block-title">
-                    <span className="material-symbols-outlined">checklist</span>
-                    Checklist tiêu chuẩn vệ sinh sân cỏ (Quy chuẩn mặc định)
-                  </h4>
-                  <div className="detail-checklist-grid">
-                    <div className="detail-checklist-item static-checklist-item">
-                      <div className="static-check-icon">
-                        <span className="material-symbols-outlined">check_circle</span>
-                      </div>
-                      <div>
-                        <strong>1. Quét &amp; gom rác, chai nước</strong>
-                        <p>Dọn sạch vỏ chai, ly nhựa tại ghế chờ và đường biên</p>
-                      </div>
-                    </div>
-
-                    <div className="detail-checklist-item static-checklist-item">
-                      <div className="static-check-icon">
-                        <span className="material-symbols-outlined">check_circle</span>
-                      </div>
-                      <div>
-                        <strong>2. Thu gom bóng &amp; áo bib</strong>
-                        <p>Kiểm tra thu hồi đủ bóng thuê và treo gọn áo tập</p>
-                      </div>
-                    </div>
-
-                    <div className="detail-checklist-item static-checklist-item">
-                      <div className="static-check-icon">
-                        <span className="material-symbols-outlined">check_circle</span>
-                      </div>
-                      <div>
-                        <strong>3. Rà soát dị vật an toàn</strong>
-                        <p>Rà soát đinh sắt, đá sỏi trên mặt cỏ nhân tạo</p>
-                      </div>
-                    </div>
-
-                    <div className="detail-checklist-item static-checklist-item">
-                      <div className="static-check-icon">
-                        <span className="material-symbols-outlined">check_circle</span>
-                      </div>
-                      <div>
-                        <strong>4. Kiểm tra lưới &amp; thùng rác</strong>
-                        <p>Cố định lưới khung thành, dọn sạch thùng rác cạnh sân</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. Lịch toàn bộ các ca hôm nay của sân này (nếu có ca) */}
+                {/* 3. Lịch toàn bộ các ca hôm nay của sân này (nếu có ca) */}
                 {schedule.todayBookings && schedule.todayBookings.length > 0 && (
                   <div className="detail-section-block">
                     <h4 className="detail-block-title">
