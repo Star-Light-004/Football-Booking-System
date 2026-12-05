@@ -912,6 +912,7 @@ export default function Cleaning() {
     let statusText = "";
     let cleanedSessions = currentEntry.cleanedSessions || [];
     let sessionItem = null;
+    let newHistoryItem = null;
 
     if (newStatus === "clean") {
       // Xác định ca đá vừa hoàn tất dọn dẹp
@@ -942,7 +943,7 @@ export default function Cleaning() {
       statusText = `Đã dọn xong lúc ${nowTimeStr}`;
 
       // Ghi nhận vào Lịch sử thống kê ca dọn (pitch_cleaning_history)
-      const newHistoryItem = {
+      newHistoryItem = {
         id: `cl_${Date.now()}`,
         fieldName: fieldName,
         fieldType: schedule.nextBooking?.field_type || "Sân cỏ nhân tạo",
@@ -1037,11 +1038,12 @@ export default function Cleaning() {
         notes: sessionItem?.reason || "Đã dọn sạch sẽ",
       })
         .then((res) => {
-          if (res?.data?.id) {
+          if (res?.data?.id && newHistoryItem) {
             const beId = res.data.id;
+            const targetHistoryId = newHistoryItem.id;
             setCleaningHistory((prev) => {
               const nextList = prev.map((item) =>
-                item.id === newHistoryItem.id ? { ...item, id: beId } : item
+                item.id === targetHistoryId ? { ...item, id: beId } : item
               );
               localStorage.setItem(HISTORY_KEY, JSON.stringify(nextList));
               return nextList;
