@@ -17,11 +17,13 @@ import { getRevenueAnalyticsApi } from '../api/paymentsApi';
 import { getBookingsApi, updateBookingStatusApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
+import UserProfileModal from '../components/UserProfileModal';
 import useFocusPolling from '../hooks/useFocusPolling';
 import apiCache from '../utils/apiCache';
 
 export default function AdminDashboardScreen({ navigation }) {
-    const { user } = useContext(AuthContext);
+    const { user, logout } = useContext(AuthContext);
+    const [profileModalVisible, setProfileModalVisible] = useState(false);
     const [analytics, setAnalytics] = useState(null);
     const [recentBookings, setRecentBookings] = useState([]);
     const [fields, setFields] = useState([]);
@@ -219,7 +221,7 @@ export default function AdminDashboardScreen({ navigation }) {
                     <View style={styles.topRightGroup}>
                         <TouchableOpacity
                             style={styles.profileHeaderBtn}
-                            onPress={() => navigation.navigate('ProfileTab')}
+                            onPress={() => setProfileModalVisible(true)}
                             activeOpacity={0.7}
                         >
                             <View style={styles.headerAvatar}>
@@ -236,8 +238,12 @@ export default function AdminDashboardScreen({ navigation }) {
                     showsVerticalScrollIndicator={false}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
                 >
-                    {/* 1. HERO USER PROFILE & SHIFT CARD (Deep Emerald Modern Theme) */}
-                    <View style={styles.userProfileCard}>
+                    {/* 1. HERO USER PROFILE & SHIFT CARD (Click to view full account details) */}
+                    <TouchableOpacity
+                        style={styles.userProfileCard}
+                        onPress={() => setProfileModalVisible(true)}
+                        activeOpacity={0.88}
+                    >
                         <View style={styles.userProfileTop}>
                             <View style={styles.avatarLargeBox}>
                                 <Text style={styles.avatarLargeText}>
@@ -280,7 +286,7 @@ export default function AdminDashboardScreen({ navigation }) {
                                 <Text style={styles.readinessPillText}>{activeFieldsCount}/{totalFieldsCount} sân mở</Text>
                             </View>
                         </View>
-                    </View>
+                    </TouchableOpacity>
 
                     {/* 2. Operational Metrics Overview (Real Data from CSDL) */}
                     <View style={styles.sectionHeaderRow}>
@@ -578,6 +584,18 @@ export default function AdminDashboardScreen({ navigation }) {
                 {/* Bottom App Navigation Bar (Always Visible) */}
                 <AdminBottomNav activeTab="dashboard" navigation={navigation} />
             </View>
+
+            <UserProfileModal
+                visible={profileModalVisible}
+                user={user}
+                onClose={() => setProfileModalVisible(false)}
+                onLogout={() => {
+                    Alert.alert('Đăng xuất', 'Bạn có chắc muốn đăng xuất khỏi tài khoản này không?', [
+                        { text: 'Hủy', style: 'cancel' },
+                        { text: 'Đăng xuất', style: 'destructive', onPress: () => logout() },
+                    ]);
+                }}
+            />
         </SafeAreaView>
     );
 }

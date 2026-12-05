@@ -470,7 +470,41 @@ export default function AdminFieldsScreen({ navigation }) {
 
             {/* Main responsive container */}
             <View style={styles.responsiveContainer}>
-                {/* Metric Cards from Real DB Data */}
+                {/* Top Field Banner Placed First (Exact same width as 2 KPI cards below) */}
+                <View style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#ffffff',
+                    marginBottom: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: '#eceef0',
+                    elevation: 1,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.04,
+                    shadowRadius: 3,
+                }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10, paddingRight: 8 }}>
+                        <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: '#fef3c7', alignItems: 'center', justifyContent: 'center' }}>
+                            <Ionicons name="trophy" size={18} color="#b45309" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#64748b' }}>SÂN ĐẶT NHIỀU NHẤT</Text>
+                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a', marginTop: 1 }} numberOfLines={2}>
+                                {stats.topFieldName}
+                            </Text>
+                        </View>
+                    </View>
+                    <View style={{ backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, borderWidth: 1, borderColor: '#bbf7d0' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#006b2c' }}>{stats.topFieldBookings} lượt</Text>
+                    </View>
+                </View>
+
+                {/* 2 Metric Cards Below */}
                 <View style={styles.statsStrip}>
                     <View style={styles.statCard}>
                         <View style={styles.statCardTop}>
@@ -490,36 +524,6 @@ export default function AdminFieldsScreen({ navigation }) {
                         <Text style={styles.statBigNumber}>{stats.totalBookings}</Text>
                         <Text style={styles.statLabelPrime}>Tổng lượt đặt</Text>
                         <Text style={styles.statSubMaint}>Theo dữ liệu hệ thống</Text>
-                    </View>
-                </View>
-
-                {/* Full-width Top Field Banner (No truncation) */}
-                <View style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#ffffff',
-                    marginHorizontal: 14,
-                    marginBottom: 10,
-                    paddingHorizontal: 14,
-                    paddingVertical: 11,
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: '#e2e8f0',
-                }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10, paddingRight: 8 }}>
-                        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#fef3c7', alignItems: 'center', justifyContent: 'center' }}>
-                            <Ionicons name="trophy" size={18} color="#b45309" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#64748b' }}>SÂN ĐẶT NHIỀU NHẤT</Text>
-                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0f172a', marginTop: 1 }} numberOfLines={2}>
-                                {stats.topFieldName}
-                            </Text>
-                        </View>
-                    </View>
-                    <View style={{ backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, borderWidth: 1, borderColor: '#bbf7d0' }}>
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#006b2c' }}>{stats.topFieldBookings} lượt</Text>
                     </View>
                 </View>
 

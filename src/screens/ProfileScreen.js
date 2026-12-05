@@ -11,10 +11,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
-import { canRoleAccessScreen } from '../utils/rbac';
+import UserProfileModal from '../components/UserProfileModal';
 
 export default function ProfileScreen({ navigation }) {
     const { user, logout } = useContext(AuthContext);
+    const [profileModalVisible, setProfileModalVisible] = useState(false);
 
     const currentRole = String(user?.role || 'admin').toLowerCase();
 
@@ -145,8 +146,12 @@ export default function ProfileScreen({ navigation }) {
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                {/* 1. THẺ ĐỊNH DANH QUẢN LÝ / NHÂN SỰ (Deep Emerald Hero Theme) */}
-                <View style={styles.identityCard}>
+                {/* 1. THẺ THÔNG TIN CƠ BẢN (Nhấn để xem đầy đủ thông tin tài khoản) */}
+                <TouchableOpacity
+                    style={styles.identityCard}
+                    onPress={() => setProfileModalVisible(true)}
+                    activeOpacity={0.85}
+                >
                     <View style={styles.identityRow}>
                         <View style={styles.avatarWrapper}>
                             <View style={styles.avatarInner}>
@@ -164,81 +169,29 @@ export default function ProfileScreen({ navigation }) {
                                 <Text style={styles.metaText}>{displayPhone}</Text>
                             </View>
                             <View style={styles.metaRow}>
-                                <Ionicons name="mail-outline" size={13} color="#a7f3d0" />
-                                <Text style={styles.metaText} numberOfLines={1}>{displayEmail}</Text>
+                                <Ionicons name="shield-checkmark-outline" size={13} color="#a7f3d0" />
+                                <Text style={styles.metaText} numberOfLines={1}>{currentRoleObj.title}</Text>
                             </View>
                         </View>
+
+                        <Ionicons name="chevron-forward" size={20} color="#a7f3d0" />
                     </View>
 
-                    {/* Role Badge Container */}
                     <View style={styles.roleBadgeContainer}>
-                        <Ionicons name={currentRoleObj.icon} size={18} color="#ffffff" />
-                        <View style={{ flex: 1, marginLeft: 10 }}>
-                            <Text style={styles.roleBadgeTitle}>
-                                {currentRoleObj.title}
-                            </Text>
-                            <Text style={styles.roleBadgeDesc} numberOfLines={1}>
-                                {currentRoleObj.desc}
-                            </Text>
-                        </View>
+                        <Ionicons name="information-circle-outline" size={16} color="#a7f3d0" />
+                        <Text style={{ flex: 1, marginLeft: 8, fontSize: 12, color: '#d1fae5', fontWeight: '600' }}>
+                            Nhấn vào đây để xem đầy đủ thông tin tài khoản
+                        </Text>
                         <View style={styles.activePill}>
                             <Text style={styles.activePillText}>ĐANG TRỰC</Text>
                         </View>
                     </View>
-                </View>
+                </TouchableOpacity>
 
-                {/* PHÂN HỆ QUẢN TRỊ & ĐIỀU HÀNH (Lọc chặt theo Role RBAC) */}
-                {(() => {
-                    const ALL_MODULES = [
-                        { screen: 'AdminDashboard', title: 'Bảng điều khiển KPI & Tổng quan', sub: 'Doanh thu, tỉ lệ lấp đầy sân & đơn đặt mới', icon: 'grid', color: '#055b35', bg: '#ecfdf5' },
-                        { screen: 'StaffBookings', title: 'Quản lý Đặt sân & Lịch thi đấu', sub: 'Tiếp đón khách, đặt tại quầy & đổi ca', icon: 'calendar', color: '#2563eb', bg: '#eff6ff' },
-                        { screen: 'AdminFields', title: 'Quản lý Sân bóng & Mặt cỏ', sub: 'Thêm sân 5/7/11, bảo trì & cập nhật giá', icon: 'football', color: '#006b2c', bg: '#f0fdf4' },
-                        { screen: 'AdminRevenue', title: 'Báo cáo Doanh thu & SePay VietQR', sub: 'Thống kê dòng tiền, số dư & phương thức thanh toán', icon: 'cash', color: '#006b2c', bg: '#ecfdf5' },
-                        { screen: 'AdminTimeslots', title: 'Khung giờ & Ca vàng (Peak Hours)', sub: 'Thiết lập slot thi đấu và phụ thu giờ cao điểm', icon: 'time', color: '#b45309', bg: '#fef3c7' },
-                        { screen: 'AdminServices', title: 'Kho Dịch Vụ, F&B & Giày Thi Đấu', sub: 'Quản lý tồn kho nước giải khát & phụ kiện', icon: 'cube', color: '#c2410c', bg: '#ffedd5' },
-                        { screen: 'Cleaning', title: 'Giám sát Vệ sinh & Đồ Thất Lạc', sub: 'Quy trình dọn rác sân và kho đồ bỏ quên', icon: 'sparkles', color: '#0f766e', bg: '#ccfbf1' },
-                        { screen: 'Maintenance', title: 'Bảo Trì Sự Cố & Dàn Đèn LED', sub: 'Tiếp nhận báo hỏng và phiếu sửa chữa mặt sân', icon: 'construct', color: '#b91c1c', bg: '#fee2e2' },
-                        { screen: 'AdminTournaments', title: 'Điều Phối Giải Đấu Thể Thao', sub: 'Tiếp nhận và duyệt hồ sơ giải bóng đá', icon: 'trophy', color: '#1d4ed8', bg: '#dbeafe' },
-                        { screen: 'AdminUsers', title: 'Quản Trị Người Dùng & Tài Khoản', sub: 'Danh sách khách hàng & nhân sự vận hành', icon: 'people', color: '#0284c7', bg: '#e0f2fe' },
-                    ];
-                    const allowedModules = ALL_MODULES.filter((m) => canRoleAccessScreen(currentRole, m.screen));
-                    if (allowedModules.length === 0) return null;
-
-                    return (
-                        <View style={styles.sectionWrap}>
-                            <View style={styles.sectionHeaderRow}>
-                                <Ionicons name="apps" size={18} color="#006b2c" />
-                                <Text style={styles.sectionTitle}>Chức Năng Được Phân Quyền</Text>
-                            </View>
-
-                            <View style={styles.actionGroupCard}>
-                                {allowedModules.map((mod, idx) => (
-                                    <React.Fragment key={mod.screen}>
-                                        {idx > 0 && <View style={styles.itemDivider} />}
-                                        <TouchableOpacity
-                                            style={styles.actionRow}
-                                            onPress={() => navigation.navigate(mod.screen)}
-                                        >
-                                            <View style={[styles.actionIconBox, { backgroundColor: mod.bg }]}>
-                                                <Ionicons name={mod.icon} size={18} color={mod.color} />
-                                            </View>
-                                            <View style={styles.actionTextWrap}>
-                                                <Text style={styles.actionTitle}>{mod.title}</Text>
-                                                <Text style={styles.actionSubtitle}>{mod.sub}</Text>
-                                            </View>
-                                            <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
-                                        </TouchableOpacity>
-                                    </React.Fragment>
-                                ))}
-                            </View>
-                        </View>
-                    );
-                })()}
-
-                {/* 4. NÚT ĐĂNG XUẤT TÀI KHOẢN QUẢN LÝ */}
+                {/* NÚT ĐĂNG XUẤT TÀI KHOẢN */}
                 <TouchableOpacity style={styles.resetBtn} onPress={handleLogout}>
                     <Ionicons name="log-out-outline" size={20} color="#b91c1c" style={{ marginRight: 6 }} />
-                    <Text style={[styles.resetBtnText, { color: '#b91c1c' }]}>Đăng xuất tài khoản quản lý</Text>
+                    <Text style={[styles.resetBtnText, { color: '#b91c1c' }]}>Đăng xuất tài khoản</Text>
                 </TouchableOpacity>
 
                 {/* APP BUILD VERSION FOOTER */}
@@ -252,6 +205,13 @@ export default function ProfileScreen({ navigation }) {
 
                 <View style={{ height: 40 }} />
             </ScrollView>
+
+            <UserProfileModal
+                visible={profileModalVisible}
+                user={user}
+                onClose={() => setProfileModalVisible(false)}
+                onLogout={handleLogout}
+            />
         </SafeAreaView>
     );
 }

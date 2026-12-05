@@ -15,6 +15,7 @@ import { getRevenueAnalyticsApi } from '../api/paymentsApi';
 import { getStaffBookingsApi } from '../api/bookingsApi';
 import { getFieldsApi } from '../api/fieldsApi';
 import AdminBottomNav from '../components/AdminBottomNav';
+import UserProfileModal from '../components/UserProfileModal';
 import apiCache from '../utils/apiCache';
 import { ROLE_ALLOWED_SCREENS } from '../utils/rbac';
 
@@ -25,6 +26,7 @@ export default function StaffOperationsScreen({ navigation }) {
     const [fields, setFields] = useState([]);
     const [refreshing, setRefreshing] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [profileModalVisible, setProfileModalVisible] = useState(false);
 
     const userName = user?.fullname || user?.full_name || user?.name || user?.username || 'Quản trị viên';
     const userRole = String(user?.role || 'admin').toLowerCase();
@@ -133,9 +135,7 @@ export default function StaffOperationsScreen({ navigation }) {
             categoryColor: '#374151',
             items: [
                 { label: 'Quản trị tài khoản', sub: 'Danh sách nhân viên & khách hàng', icon: 'people', screen: 'AdminUsers', color: '#0284c7', bg: '#e0f2fe' },
-                { label: 'Cài đặt hệ thống', sub: 'Thông tin sân, bảo trì & thông báo', icon: 'settings', screen: 'SystemSettings', color: '#0f766e', bg: '#ccfbf1' },
-                { label: 'Nhật ký hoạt động', sub: 'Theo dõi thao tác & lịch sử hệ thống', icon: 'document-text', screen: 'AuditLogs', color: '#4338ca', bg: '#e0e7ff' },
-                { label: 'Hồ sơ cá nhân', sub: 'Cập nhật mật khẩu & thông tin tài khoản', icon: 'person', screen: 'ProfileTab', color: '#006b2c', bg: '#f0fdf4' },
+                { label: 'Hệ thống', sub: 'Cài đặt hệ thống & Nhật ký hoạt động', icon: 'settings', screen: 'SystemSettings', color: '#0f766e', bg: '#ccfbf1' },
             ]
         }
     ];
@@ -171,15 +171,19 @@ export default function StaffOperationsScreen({ navigation }) {
                     showsVerticalScrollIndicator={false}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006b2c']} />}
                 >
-                    {/* User Profile Card: Deep Emerald Theme */}
-                    <View style={styles.profileCard}>
+                    {/* User Profile Card: Click to view full account details */}
+                    <TouchableOpacity
+                        style={styles.profileCard}
+                        onPress={() => setProfileModalVisible(true)}
+                        activeOpacity={0.85}
+                    >
                         <View style={styles.profileTop}>
                             <View style={styles.avatarCircle}>
                                 <Text style={styles.avatarText}>{userName.slice(0, 2).toUpperCase()}</Text>
                             </View>
 
                             <View style={{ flex: 1, marginLeft: 14 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                     <Text style={styles.profileName}>{userName}</Text>
                                     <View style={styles.roleBadge}>
                                         <Text style={styles.roleBadgeText}>
@@ -188,13 +192,16 @@ export default function StaffOperationsScreen({ navigation }) {
                                     </View>
                                 </View>
                                 <Text style={styles.profilePhone}>{user?.phone || user?.email || 'Tài khoản hệ thống'}</Text>
+                                <Text style={{ fontSize: 11, color: '#a7f3d0', marginTop: 3, fontWeight: '600' }}>
+                                    Nhấn để xem chi tiết tài khoản ›
+                                </Text>
                             </View>
 
                             <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} title="Đăng xuất" activeOpacity={0.8}>
                                 <Ionicons name="log-out-outline" size={18} color="#ef4444" />
                             </TouchableOpacity>
                         </View>
-                    </View>
+                    </TouchableOpacity>
 
                     {/* Operational Categories Menu Filtered by Role */}
                     <View style={styles.categoriesContainer}>
@@ -236,6 +243,13 @@ export default function StaffOperationsScreen({ navigation }) {
                 {/* Bottom App Navigation Bar (Only for Admins/Managers) */}
                 {isAdmin && <AdminBottomNav activeTab="operations" navigation={navigation} />}
             </View>
+
+            <UserProfileModal
+                visible={profileModalVisible}
+                user={user}
+                onClose={() => setProfileModalVisible(false)}
+                onLogout={handleLogout}
+            />
         </SafeAreaView>
     );
 }
