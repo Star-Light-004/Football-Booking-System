@@ -338,11 +338,25 @@ export default function Cleaning() {
             if (slotTime && !cleanedTimes.includes(slotTime)) {
               cleanedTimes.push(slotTime);
               const completedTimeStr = log.end_time || log.start_time || (log.created_at ? new Date(log.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "Hôm nay");
+              const slotStartMatch = String(slotTime).match(/(\d{1,2}):(\d{2})/);
+              const doneTimeMatch = String(completedTimeStr).match(/(\d{1,2}):(\d{2})/);
+              const completedBeforeMatchStart = Boolean(
+                slotStartMatch &&
+                doneTimeMatch &&
+                (parseInt(doneTimeMatch[1], 10) * 60 + parseInt(doneTimeMatch[2], 10)) <
+                  (parseInt(slotStartMatch[1], 10) * 60 + parseInt(slotStartMatch[2], 10))
+              );
               const isUrgent = Boolean(
-                (log.status_text && (log.status_text.includes("khẩn cấp") || log.status_text.includes("gấp"))) ||
-                (log.notes && (log.notes.includes("khẩn cấp") || log.notes.includes("gấp"))) ||
+                completedBeforeMatchStart ||
+                (log.status_text && (log.status_text.toLowerCase().includes("khẩn cấp") || log.status_text.toLowerCase().includes("gấp"))) ||
+                (log.notes && (log.notes.toLowerCase().includes("khẩn cấp") || log.notes.toLowerCase().includes("gấp"))) ||
                 log.type === "urgent"
               );
+              const rawReporter = log.cleaner_name || "";
+              const displayReporter =
+                isUrgent && (!rawReporter || rawReporter === "Nhân viên vệ sinh" || rawReporter === "Nhân viên dọn dẹp")
+                  ? "Quản lý đặt sân"
+                  : rawReporter || "Quản lý đặt sân";
               cleanedSessions.push({
                 id: log.id || `cl_${Date.now()}`,
                 time: slotTime,
@@ -352,7 +366,7 @@ export default function Cleaning() {
                 rawDate: todayStr,
                 completedAt: completedTimeStr,
                 type: isUrgent ? "urgent" : "match",
-                reportedBy: log.cleaner_name || "Nhân viên dọn dẹp",
+                reportedBy: isUrgent ? displayReporter : "",
                 reason: log.notes || log.status_text || "Đã hoàn tất dọn dẹp",
               });
             }
@@ -1026,13 +1040,16 @@ export default function Cleaning() {
 
     // Đồng bộ vào cơ sở dữ liệu backend facility
     try {
+      const isUrgentClean = sessionItem?.type === "urgent";
       createCleaningLog({
         field: typeof fieldId === "string" && fieldId.includes("-") ? fieldId : null,
         field_name: fieldName,
         booking: schedule.nextBooking?.id || schedule.recentEndedBooking?.id || null,
         status: newStatus,
-        status_text: statusText,
-        cleaner_name: "Nhân viên vệ sinh",
+        status_text: isUrgentClean ? `[Khẩn cấp] ${statusText}` : statusText,
+        cleaner_name: isUrgentClean
+          ? (sessionItem?.reportedBy || currentEntry.reportedBy || "Quản lý đặt sân")
+          : "Nhân viên vệ sinh",
         cleaned_match_time: sessionItem?.time || schedule.nextBooking?.time || "",
         cleaned_match_customer: sessionItem?.name || schedule.nextBooking?.name || "",
         start_time: currentEntry.reportedTime || currentEntry.start_time || nowTimeStr,
