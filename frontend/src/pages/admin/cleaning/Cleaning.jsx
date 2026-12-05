@@ -1541,7 +1541,10 @@ export default function Cleaning() {
                     const isFieldNeedClean = current.status === "needs_clean" || schedule.needsCleanAfterMatch;
                     const isClean = !isFieldNeedClean && current.status !== "in_progress";
                     const hasCleanedSession = fieldCleanedSessions.length > 0 || Boolean(current.cleanedBookingKey) || Boolean(current.isCleanedToday);
-                    const showLostButtonOnPitch = !showDoneButton && hasCleanedSession;
+                    const hasCompletedBookingToday = (schedule.todayBookings || []).some(
+                      (b) => String(b.status || "").toLowerCase() === "completed"
+                    );
+                    const showLostButtonOnPitch = !schedule.isOngoing && !showDoneButton && hasCompletedBookingToday && hasCleanedSession;
 
                     return (
                       <div key={field.id} className={`cleaning-item-card status-${isFieldNeedClean ? "needs_clean" : schedule.isOngoing ? "ongoing" : current.status}`}>
@@ -2381,8 +2384,11 @@ export default function Cleaning() {
               {/* Modal Footer tinh gọn: Loại bỏ nút thừa, sắp xếp 1 hàng cân đối */}
               <div className="modal-footer detail-modal-footer">
                 <div className="detail-footer-left">
-                  {/* Nút Báo đồ quên: CHỈ hiển thị khi không đang chờ dọn và có ít nhất 1 ca dọn thành công */}
-                  {!showDetailDoneButton && detailCleanedSessions.length > 0 && (
+                  {/* Nút Báo đồ quên: CHỈ hiển thị khi không đang đá, không chờ dọn, và có đơn đã hoàn thành */}
+                  {!schedule.isOngoing &&
+                    !showDetailDoneButton &&
+                    (schedule.todayBookings || []).some((b) => String(b.status || "").toLowerCase() === "completed") &&
+                    detailCleanedSessions.length > 0 && (
                     <button
                       type="button"
                       className="detail-footer-btn btn-modal-report-lost"
