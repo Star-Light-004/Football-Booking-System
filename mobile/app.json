@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Sân Bóng Hải Châu",
+    "slug": "football-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#006b2c"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sanbonghaichau.mobile"
+    },
+    "android": {
+      "package": "com.sanbonghaichau.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fbd25260-ebcc-4d2e-b3f0-8c742c2d2d07"
+      }
+    },
+    "owner": "bacccnes-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fbd25260-ebcc-4d2e-b3f0-8c742c2d2d07"
+    }
+  }
+}
