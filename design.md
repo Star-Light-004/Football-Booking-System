@@ -38,9 +38,11 @@
    - 4.11 Quy trình giám sát vệ sinh sân bãi (Cleaning Operations - `/admin/cleaning`)
    - 4.12 Quản lý bảo trì sự cố thiết bị & mặt sân (Maintenance - `/admin/maintenance`)
    - 4.13 Quản lý người dùng, khách vãng lai & Phân quyền (Users & Roles - `/admin/users`)
-   - 4.14 Cài đặt hệ thống & Cấu hình SePay VietQR (System Settings - `/admin/settings`)
+   - 4.14 Cài đặt hệ thống động (System Settings - `/admin/settings`)
+   - 4.15 Nhật ký hoạt động hệ thống (Audit Logs - `/admin/logs`)
 5. [CÁC COMPONENT NỀN TẢNG DÙNG CHUNG (REUSABLE UI COMPONENTS)](#5-các-component-nền-tảng-dùng-chung-reusable-ui-components)
 6. [TƯƠNG TÁC THỜI GIAN THỰC & VI HÀNH ĐỘNG (INTERACTIONS & REALTIME)](#6-tương-tác-thời-gian-thực--vi-hành-động-interactions--realtime)
+7. [ỨNG DỤNG DI ĐỘNG QUẢN TRỊ & VẬN HÀNH (MOBILE OPERATIONS CONSOLE)](#7-ứng-dụng-di-động-quản-trị--vận-hành-mobile-operations-console)
 
 ---
 
@@ -51,7 +53,7 @@
 ### Nguyên tắc cốt lõi:
 1. **Clarity (Minh bạch thông tin):** Giá cả theo từng khung giờ, số lượng sân trống, điều kiện cọc 50%, chính sách hủy đều được trực quan hóa, tránh gây hiểu lầm cho cầu thủ.
 2. **Speed & Efficiency (Tối ưu tốc độ thao tác):** Quy trình đặt sân chỉ qua 3 bước (Chọn ngày & giờ -> Chọn dịch vụ & Voucher -> Quét mã VietQR). Phía Admin hỗ trợ check-in mã QR tại quầy trong 1 chạm.
-3. **Consistency (Tính nhất quán đa nền tảng):** Ngôn ngữ thiết kế được chuẩn hóa đồng bộ giữa Bản Web (Desktop / Tablet / Mobile Browser) và Bản Ứng dụng Di động (Mobile App iOS & Android).
+3. **Consistency (Tính nhất quán đa nền tảng):** Ngôn ngữ thiết kế được chuẩn hóa đồng bộ giữa Bản Web (Customer Portal & Admin Console trên Desktop / Tablet / Mobile Browser) và Ứng dụng Di động nội bộ (Mobile Operations App iOS & Android dành riêng cho 8 vai trò Quản trị & Nhân viên vận hành).
 4. **Resilience (Thời gian thực & Không gián đoạn):** Cập nhật trạng thái sân tức thời giữa các tab, tự động nhận diện thanh toán ngân hàng qua Webhook SePay mà không cần tải lại trang.
 
 ---
@@ -97,8 +99,7 @@
 
 ### 2.2 Hệ thống Typography (Kiểu chữ & Phân cấp)
 
-- **Phông chữ chủ đạo:** `'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`.
-  *(Được nhúng từ Google Fonts, tối ưu chuẩn hiển thị tiếng Việt có dấu, nét chữ tròn trịa, hiện đại).*
+- **Phông chữ chủ đạo:** `'Be Vietnam Pro', sans-serif` (import trong `frontend/src/styles/global.css`), kết hợp `'Lexend'` & Tailwind CDN trong `frontend/public/index.html` — tối ưu chuẩn hiển thị tiếng Việt có dấu, nét chữ tròn trịa, hiện đại.
 - **Phân cấp cỡ chữ (Type Scale):**
   - **Display / Hero Title:** `36px - 44px` | Font weight: `800` (ExtraBold) | Line-height: `1.2`
   - **Heading 1 (Tiêu đề trang):** `28px - 32px` | Font weight: `700` (Bold) | Line-height: `1.3`
@@ -158,19 +159,21 @@
 
 ### 3.1 Thanh điều hướng & Header toàn trang (Navbar)
 - **Vị trí & Cơ chế:** Cố định trên cùng màn hình (`sticky top-0`, `z-index: 50`), nền kính mờ nhẹ (`backdrop-filter: blur(14px)` trên nền trắng `rgba(255, 255, 255, 0.97)`).
+- **Banner thông báo & Chế độ bảo trì (`App.js`):** Tự động đồng bộ cấu hình từ `useSystemSettings()`. Khi Quản trị viên bật `announcement`, thanh thông báo nền xanh đậm (`#065f46`) hiển thị trên đầu các trang khách hàng; khi bật `maintenance_mode`, toàn bộ cổng khách hàng hiển thị màn hình bảo trì kèm tên trung tâm, thông báo và hotline (riêng `/admin`, `/login`, `/register` vẫn hoạt động bình thường).
 - **Cấu trúc thành phần:**
-  1. **Logo thương hiệu bên trái:** Biểu tượng trái bóng kèm chữ "Football Booking" nổi bật.
+  1. **Logo thương hiệu bên trái:** Biểu tượng sân bóng SVG kèm tên trung tâm động theo `site_name` (mặc định `"SÂN BÓNG HẢI CHÂU"`) và dòng phụ `"HỆ THỐNG ĐẶT SÂN THÔNG MINH"`.
   2. **Thanh menu chính giữa:**
      - *Trang chủ* (`/`)
      - *Sân bóng* (`/fields`)
      - *Đặt giải đấu* (`/tournaments`)
      - *Lịch sử* (`/my-bookings`) — Hiển thị khi người dùng đã đăng nhập.
      - *Liên hệ* (`/contact`)
-     *(Hệ thống đồng thời cung cấp cổng tra cứu vé điện tử không cần đăng nhập tại `/lookup`).*
+     *(Cổng tra cứu vé điện tử không cần đăng nhập `/lookup` được liên kết tại Footer và màn hình `BookingSuccess`).*
   3. **Khu vực tiện ích bên phải:**
      - Chuông thông báo động thời gian thực (`notifications`) kèm badge số lượng tin chưa đọc và danh sách dropdown tương tác.
+     - Nút **Ví voucher** (`Ví voucher`) mở modal danh sách voucher đang sở hữu kèm liên kết nhanh đến mục **Đổi điểm lấy Voucher** (`/profile#loyalty`).
      - Nếu chưa đăng nhập: Nút "Đăng ký" và nút "Đăng nhập" (Primary Green Button).
-     - Nếu đã đăng nhập: Lời chào kèm huy hiệu vai trò (Role badge), Avatar tròn. Dropdown menu:
+     - Nếu đã đăng nhập: Lời chào kèm huy hiệu vai trò (Role badge). Dropdown menu:
        - *Thông tin của tôi* (`/profile`)
        - *Trang quản trị (Admin Console)* (`/admin/dashboard`) — Hiển thị cho các tài khoản quản trị và nhân viên vận hành.
        - *Đăng xuất* (màu đỏ cảnh báo).
@@ -221,11 +224,12 @@
 - **Khối thông số kỹ thuật sân:**
   - Kích thước chiều dài x chiều rộng, chất lượng sợi cỏ cao cấp, hệ thống thoát nước không đọng vũng khi mưa lớn.
   - Số điện thoại quản lý sân trực tiếp.
-- **Bản đồ số OpenStreetMap / Leaflet tương tác:**
-  - Tích hợp Leaflet.js đánh dấu chính xác tọa độ GPS của sân.
-  - Nút "Mở chỉ đường trên Google Maps" dẫn trực tiếp đến vị trí thực tế của sân.
-- **Bảng giá niêm yết theo ca:**
-  - Phân chia rõ ràng: Ca sáng (6:00 - 16:00), Ca chiều vàng (16:00 - 18:30), Ca tối đèn cao áp (18:30 - 23:00).
+- **Bản đồ tương tác (`FieldMap`):**
+  - Mặc định hiển thị bản đồ **Google Maps Embed**, kèm nút chuyển đổi sang chế độ **Leaflet + CARTO Voyager** (có fallback geocoding Nominatim).
+  - Nút `"Chỉ đường ↗"` dẫn trực tiếp đến vị trí thực tế của sân trên Google Maps.
+- **Bảng giá niêm yết theo ca (60 phút/ca):**
+  - Phân chia trực quan theo 2 nhóm: *Ca Sáng & Chiều (Khung giờ phổ thông)* và *Buổi Tối (Giờ vàng thi đấu)* với đơn giá động từng khung giờ từ API (tự động bỏ khung giờ trưa `11:00 – 15:00` khi sinh hàng loạt).
+  - Hỗ trợ chọn trực tiếp dịch vụ kèm size giày, xem giới hạn chống spam (tối đa 3 ca/ngày/sân) và gửi đánh giá thực tế (chỉ dành cho đơn đã `Completed`).
 - **Thanh Bottom Bar cố định (Mobile / Tablet):**
   - Hiển thị giá và nút *"Chọn giờ & Đặt sân ngay"*.
 
@@ -240,43 +244,40 @@
   - **Ca đang chọn:** Nền xanh ngọc đậm `#16a34a`, chữ trắng, có icon tích chọn và biểu tượng ngọn lửa giờ vàng (nếu là giờ Prime).
   - **Ca đã có người đặt:** Nền xám nhạt `#f1f5f9`, chữ xám mờ, icon ổ khóa `lock`, không thể bấm chọn để chống xung đột đơn.
 - **Khối dịch vụ gia tăng tùy chọn (Add-on Services):**
-  - Dạng danh sách kèm checkbox: Nước khoáng Lavie ướp lạnh, Nước bù khoáng Revive/Pocari, Thuê áo pitch phân đội, Thuê bóng thi đấu đạt chuẩn, Thuê trọng tài bắt giải.
+  - Dạng danh sách kèm số lượng & tùy chọn **size giày** (đối với dịch vụ thuê giày): Nước khoáng, nước bù điện giải, áo bib phân đội, bóng thi đấu, giày đá bóng...
   - Tự động cộng dồn tiền tức thời vào bảng tổng kết.
-- **Khối áp dụng mã giảm giá (Voucher Input):**
-  - Ô nhập mã khuyến mãi, nút "Áp dụng" kiểm tra tính hợp lệ qua API và hiển thị ngay số tiền được giảm trừ.
-- **Thanh tóm tắt chi phí (Sticky Order Summary):**
-  - Tiền thuê sân: `...đ`
-  - Tiền dịch vụ cộng thêm: `...đ`
-  - Giảm giá voucher: `-...đ`
-  - **Tổng tiền:** `...đ`
-  - **Tiền cọc cần thanh toán trước (50%):** Nổi bật với màu xanh lá to bản.
-  - Nút bấm *"Tiến hành cọc & Giữ chỗ ➔"*.
+- **Khối áp dụng mã giảm giá (Voucher Input & Ví Voucher):**
+  - Ô nhập mã khuyến mãi hoặc chọn nhanh từ Ví Voucher cá nhân / voucher đổi điểm thưởng, kiểm tra tính hợp lệ qua API và hiển thị ngay số tiền được giảm trừ.
+- **Thanh tóm tắt chi phí (Sticky Order Summary) & Phương thức thanh toán:**
+  - Bộ đếm giữ chỗ **15 phút** trên trang đặt sân.
+  - Hỗ trợ 3 tùy chọn thanh toán: **Chuyển khoản VietQR 100%**, **Đặt cọc 50% qua VietQR**, hoặc **Thanh toán tiền mặt tại quầy**.
+  - Hiển thị rõ tiền thuê sân, tiền dịch vụ, giảm giá voucher, tổng tiền và số tiền cần thanh toán ngay.
 
 ---
 
 ### 3.6 Màn hình Thanh toán & Vé điện tử VietQR (Payment & Booking Success - `/booking/success`)
 - **Thẻ vé trận đấu điện tử (Digital Match Pass):**
   - Thiết kế dạng vé bóng đá chuyên nghiệp với đường viền đục lỗ (perforation cutout dots) phân cách hai phần.
-  - **Đầu vé:** Tên giải đấu/trận bóng, mã đơn đặt sân in hoa, trạng thái thanh toán.
-  - **Mã QR VietQR Napas chuẩn quốc gia:**
-    - Sinh mã QR động tích hợp sẵn thông tin tài khoản thụ hưởng, số tiền cọc chính xác đến từng đồng và nội dung chuyển khoản tự động.
-    - Bộ đếm thời gian giữ chỗ an toàn: 15 phút đếm ngược.
-    - Nút "Sao chép số tài khoản" và "Sao chép nội dung chuyển khoản" 1 chạm.
+  - **Đầu vé:** Tên sân bóng/trận đấu, mã đơn đặt sân in hoa (`#BKxxxxxxxx`), trạng thái thanh toán.
+  - **Mã QR VietQR Napas (qua `qr.sepay.vn`):**
+    - Sinh mã QR động tích hợp sẵn thông tin tài khoản thụ hưởng, số tiền chính xác đến từng đồng và nội dung chuyển khoản tự động (`BKxxxxxxxx` hoặc `TRxxxxxxxx`).
+    - Bộ đếm thời gian giữ mã QR trong modal: **10 phút** (`600s`) đếm ngược.
+    - Nút "Sao chép số tài khoản", "Sao chép nội dung chuyển khoản" 1 chạm và nút **Simulate Payment** phục vụ kiểm thử nhanh.
   - **Cơ chế xác nhận tự động:**
-    - Hệ thống lắng nghe Webhook ngân hàng SePay thời gian thực. Khi người dùng quét mã và chuyển khoản thành công trên app ngân hàng (Vietcombank, MB, Techcombank,...), màn hình lập tức chuyển sang trạng thái "ĐÃ THANH TOÁN THÀNH CÔNG" kèm hiệu ứng pháo hoa chúc mừng mà không cần bấm gì thêm.
-  - **Các nút hành động bổ trợ:**
-    - "Lưu vé vào Google / Apple Wallet"
-    - "Mở bản đồ chỉ đường đến sân"
-    - "Tải file vé trận đấu (PDF / Ảnh)"
+    - Hệ thống nhận Webhook ngân hàng SePay tại Backend, đồng thời Frontend thực hiện **Smart Polling mỗi 2 giây** (`checkPaymentStatus`). Khi giao dịch được xác nhận thành công, màn hình lập tức chuyển sang trang vé điện tử `/booking/success`.
+  - **Các nút hành động trên Vé điện tử (`BookingSuccess.jsx`):**
+    - `"Tải vé (PNG)"` (tải mã QR Check-in dạng ảnh PNG)
+    - `"In vé"` (`window.print()`)
+    - `"Chia sẻ mã"` (`navigator.share` / sao chép vào clipboard)
 
 ---
 
 ### 3.7 Tra cứu thông tin đặt sân (Booking Lookup - `/lookup`)
 - **Mục đích:** Giúp khách hàng (kể cả khách vãng lai không đăng nhập) kiểm tra nhanh tình trạng sân đã đặt.
 - **Giao diện:**
-  - Ô nhập Mã đơn hàng (VD: `PP-20261112-ABCD`) hoặc Số điện thoại người đặt.
-  - Kết quả hiển thị thẻ vé điện tử hoàn chỉnh: Tên sân, giờ đá, ngày đá, số tiền đã cọc, số tiền còn lại phải thanh toán tại quầy khi nhận sân.
-  - Mã QR Check-in riêng để đưa cho nhân viên lễ tân quét xác nhận vào sân.
+  - Ô nhập Mã đơn hàng (định dạng `#BKxxxxxxxx`, VD: `BK123456`) hoặc Số điện thoại người đặt.
+  - Kết quả hiển thị thẻ vé điện tử hoàn chỉnh: Tên sân, giờ đá, ngày đá, số tiền đã thanh toán/cọc, số tiền còn lại và trạng thái đơn.
+  - Mã QR Check-in điện tử (`api.qrserver.com`) kèm nút tải QR để đưa cho nhân viên lễ tân quét xác nhận vào sân, và modal gửi đánh giá 1–5 sao cho các đơn đã hoàn thành.
 
 ---
 
@@ -317,17 +318,16 @@
 ### 3.11 Xác thực người dùng (Login & Register - `/login`, `/register`)
 - **Bố cục AuthLayout thanh lịch:**
   - Khung chia 2 cột: Cột trái là hình ảnh sân bóng thi đấu ban đêm kèm trích dẫn truyền cảm hứng thể thao; Cột phải là form nhập liệu tinh gọn.
-  - Form Đăng nhập: Tên tài khoản / Email / SĐT, Mật khẩu, Checkbox "Ghi nhớ đăng nhập", Quên mật khẩu.
-  - Form Đăng ký: Họ và tên, Số điện thoại, Email, Mật khẩu và Xác nhận mật khẩu.
-  - Kiểm tra tính hợp lệ dữ liệu ngay khi gõ (Realtime inline validation).
+  - Form Đăng nhập: Email (Gmail) / SĐT, Mật khẩu, nút **Đăng nhập bằng Google** (`social-auth`), và modal **Quên mật khẩu bằng OTP Email** (mã OTP 6 chữ số hiệu lực 10 phút, cooldown 45 giây).
+  - Form Đăng ký: Họ và tên, Số điện thoại, Email (`@gmail.com`), Mật khẩu và Xác nhận mật khẩu; kiểm tra trùng lặp thời gian thực (`onBlur` gọi `checkUserExists`).
 
 ---
 
-### 3.12 Hồ sơ cá nhân (User Profile - `/profile`)
+### 3.12 Hồ sơ cá nhân, Tích điểm & Hạng thành viên (User Profile - `/profile`)
 - **Các khối chức năng:**
-  - Thông tin cá nhân: Ảnh đại diện (cho phép thay đổi), họ tên, email, số điện thoại, ngày tham gia hệ thống.
-  - Đổi mật khẩu: Mật khẩu hiện tại, mật khẩu mới, xác nhận mật khẩu.
-  - Thống kê cá nhân: Tổng số trận đã đá, số giờ trên sân cỏ, tổng số tiền đã chi tiêu, danh hiệu thành viên (Thành viên Mới, Thân thiết, Cầu thủ Vàng).
+  - **Thông tin cá nhân:** Biểu tượng hồ sơ chuẩn Material, chỉnh sửa họ tên, email, số điện thoại.
+  - **Đổi mật khẩu bảo mật bằng OTP Email:** Xác thực mã OTP 6 chữ số gửi về Gmail (cooldown 45 giây) trước khi cập nhật mật khẩu mới.
+  - **Tích điểm & Hạng thành viên (`#loyalty`):** Hiển thị điểm thưởng khả dụng, tổng điểm tích lũy, thanh tiến độ thăng 4 hạng thành viên (**Thành viên Đồng** 0+đ • **Thành viên Bạc** 100+đ / giảm 3% • **Thành viên Vàng** 300+đ / giảm 5% • **Thành viên Kim Cương** 700+đ / giảm 10%), lịch sử giao dịch điểm và khu vực **Đổi điểm lấy Voucher** cùng Ví Voucher cá nhân.
 
 ---
 
@@ -345,13 +345,14 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
   2. `Quản lý sân bóng`: `/admin/fields` (Quyền: `fields`)
   3. `Quản lý đặt sân`: `/admin/bookings` (Quyền: `bookings`)
   4. `Yêu cầu giải đấu`: `/admin/tournaments` (Quyền: `bookings`)
-  5. `Người dùng`: `/admin/users` (Quyền: `users`) — Submenu: *Tài khoản hệ thống*, *Khách vãng lai* (`?tab=guests`), *Phân quyền* (`/admin/users/roles`).
+  5. `Người dùng`: `/admin/users` (Quyền: `users`) — Submenu: *Tài khoản người dùng* (`/admin/users`), *Tài khoản hệ thống* (`?tab=staff`), *Khách vãng lai* (`?tab=guests`), *Phân quyền* (`/admin/users/roles` — chỉ `admin`).
   6. `Doanh thu`: `/admin/revenue` (Quyền: `revenue`)
   7. `Khung giờ`: `/admin/timeslots` (Quyền: `timeslots`)
   8. `Dịch vụ`: `/admin/services` (Quyền: `services`)
   9. `Quản lý voucher`: `/admin/vouchers` (Quyền: `vouchers`) — Submenu: *Chính sách voucher*, *Lịch sử phát voucher* (`?tab=history`).
   10. `Vệ sinh sân`: `/admin/cleaning` (Quyền: `cleaning`)
   11. `Bảo trì sân & thiết bị`: `/admin/maintenance` (Quyền: `maintenance`)
+  12. `Hệ thống`: `/admin/settings` (Quyền: `settings` — chỉ `admin` & `field_owner`) — Submenu: *Cài đặt hệ thống* (`/admin/settings`), *Nhật ký hoạt động* (`/admin/logs`).
 - **Nút Đăng xuất riêng biệt:** Đăng xuất tài khoản quản trị `admin_user` mà không làm ảnh hưởng phiên đăng nhập của trang khách hàng.
 
 ---
@@ -381,16 +382,13 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
 
 ---
 
-### 4.3 Quản lý đặt sân & Lịch thi đấu trực quan (Bookings & Calendar - `/admin/bookings`)
-- **Chế độ Lịch biểu (Interactive Grid Calendar):**
-  - Trục ngang là các sân bóng (Sân 1, Sân 2, Sân 3...).
-  - Trục dọc là các khung giờ từ 06:00 đến 23:00.
-  - Các khối màu thể hiện trạng thái: Xanh lá (Đã check-in vào sân), Vàng (Đã cọc 50%, chờ thanh toán nốt), Xám (Sân trống), Cam (Đang dọn dẹp vệ sinh).
-  - Bấm vào một ô trống để **Tạo đơn đặt trực tiếp tại quầy (Walk-in booking)** cho khách đến sân không qua web.
-  - Bấm vào một ca đã đặt để mở modal chi tiết đơn: Xem thông tin khách, nút *Check-in*, nút *Nhắc cọc qua Zalo*, nút *Thu nốt tiền mặt/VietQR*, nút *Hủy ca hoàn cọc*.
-- **Chế độ Danh sách bảng (Table View):**
-  - Tìm kiếm theo mã đơn, tên khách, số điện thoại.
-  - Bộ lọc trạng thái đơn và ngày đặt.
+### 4.3 Quản lý đặt sân & Lịch thi đấu trực quan (Bookings & Calendar - `/admin/bookings`, `/admin/bookings/calendar`)
+- **Trang Quản lý đặt sân (`/admin/bookings` — `bookings.jsx`):**
+  - Tích hợp widget `AdminScheduleOverview` hiển thị tổng quan lịch sân trong ngày.
+  - Chế độ danh sách bảng với tìm kiếm theo mã đơn, tên khách, số điện thoại và bộ lọc trạng thái (*Tất cả, Chờ duyệt, Đã xác nhận, Đã nhận sân, Đã hoàn thành, Đã hủy, Khách vãng lai*).
+  - Tạo đơn trực tiếp tại quầy (Walk-in booking), mở modal chi tiết đơn để *Check-in*, chỉnh sửa giờ/dịch vụ, xác nhận thanh toán, in hóa đơn hoặc hủy đơn.
+- **Chế độ Lịch biểu (`/admin/bookings/calendar` — `BookingCalendar.jsx`):**
+  - Route chuyên biệt hiển thị lưới lịch trực quan theo sân bóng và khung giờ với màu sắc trạng thái rõ ràng.
 
 ---
 
@@ -450,7 +448,7 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
 - **Biểu đồ phân tích:**
   - Biểu đồ phân bổ doanh thu theo từng sân bóng (sân nào sinh lời tốt nhất).
   - Biểu đồ hình thức thanh toán (Tỷ lệ chuyển khoản VietQR Napas vs Tiền mặt tại quầy).
-- **Bảng lịch sử giao dịch SePay:** Mã giao dịch ngân hàng, số tài khoản người chuyển, thời gian, số tiền và mã đơn liên kết. Hỗ trợ xuất dữ liệu ra file Excel/CSV.
+- **Bảng lịch sử giao dịch & Hóa đơn + Chi phí bảo trì:** Liệt kê chi tiết các đơn đã thanh toán kèm badge phương thức thanh toán (`VietQR` / Tiền mặt), thời gian, số tiền và bảng chi phí sửa chữa thiết bị. Hỗ trợ xuất dữ liệu định dạng CSV (`Xuất Excel (.csv)`).
 
 ---
 
@@ -468,15 +466,17 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
   - Danh sách các sân vừa kết thúc trận đấu.
   - Phân công nhân viên phụ trách ca vệ sinh.
   - Danh mục kiểm tra (Checklist): 1. Thu dọn chai lọ vỏ bóng -> 2. Quét dọn băng ghế khán đài -> 3. Kiểm tra thùng rác cụm sân -> 4. Lau dọn phòng thay đồ / WC.
-  - Nút bấm xác nhận "Đã hoàn thành vệ sinh" để mở khóa sân cho ca đá tiếp theo.
+  - Nút bấm xác nhận "Đã hoàn thành vệ sinh" để mở khóa sân cho ca đá tiếp theo và nút chuyển nhanh báo cáo sự cố / đồ thất lạc.
+  - **Bảng thống kê vệ sinh (`CleaningStatsPanel.jsx`):** Tổng hợp số lượt dọn theo sân, hiệu suất từng nhân viên vệ sinh và hỗ trợ xuất báo cáo CSV.
 
 ---
 
 ### 4.12 Quản lý bảo trì sự cố thiết bị & mặt sân (Maintenance - `/admin/maintenance`)
 - **Tiếp nhận & Tạo phiếu sự cố:**
   - Loại hạng mục: Dàn đèn chiếu sáng (cháy bóng LED), Rách lưới khung thành, Lún sụt mặt cỏ nhân tạo, Hỏng vòi tắm nóng lạnh, Hỏng camera an ninh.
-  - Mức độ ưu tiên: *Khẩn cấp (Cần xử lý trong 2 giờ)*, *Trung bình*, *Bình thường*.
-  - Phân công kỹ thuật viên phụ trách, ghi nhận chi phí sửa chữa và ngày hoàn tất.
+  - Mức độ ưu tiên: *Khẩn cấp*, *Cao*, *Bình thường / Trung bình*, *Thấp*.
+  - Phân công kỹ thuật viên phụ trách, khóa sân khi cần thiết, ghi nhận chi phí sửa chữa và ngày hoàn tất.
+  - **Bảng thống kê bảo trì (`MaintenanceStatsPanel.jsx`):** Thống kê tổng số sự cố, tỷ lệ xử lý, tổng chi phí vật tư và hỗ trợ xuất CSV.
 
 ---
 
@@ -497,14 +497,21 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
 
 ---
 
-### 4.14 Cài đặt hệ thống & Cấu hình SePay VietQR (System Settings - `/admin/settings`)
-- Tuyến đường `/admin/settings` trong ứng dụng được thiết lập chuyển hướng an toàn (`Navigate replace`) về Bảng điều khiển quản trị `/admin/dashboard`.
-- **Cấu hình thanh toán tự động VietQR SePay & Ngân hàng:**
-  - Nhằm đảm bảo tính bảo mật và toàn vẹn của cổng tài chính, các tham số tài khoản ngân hàng thụ hưởng (`BANK_CODE`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`) và mã xác thực kết nối SePay Webhook (`SEPAY_API_KEY`) được lưu trữ và quản lý an toàn qua tệp biến môi trường `.env` phía Backend.
-- **Chính sách đặt sân & Giữ chỗ cốt lõi:**
-  - Quy định tỷ lệ cọc trước: Mặc định 50% khi đặt qua cổng trực tuyến VietQR.
-  - Thời gian giữ chỗ chờ cọc: Đếm ngược 15 phút, sau 15 phút không thanh toán hệ thống tự động giải phóng khung giờ.
-  - Hạn mức đặt sân chống spam: Tối đa 3 khung giờ/ngày/sân cho mỗi khách hàng.
+### 4.14 Cài đặt hệ thống động (System Settings - `/admin/settings`)
+- Dành riêng cho `admin` và `field_owner` (`SystemSettings.jsx`), lưu cấu hình trực tiếp vào bảng `system_settings` theo **4 tab chức năng**:
+  1. **Thông tin chung (`general`):** Tên trung tâm (`site_name`), hotline, email, địa chỉ, giờ mở/đóng cửa và **Banner thông báo toàn trang (`announcement`)**.
+  2. **Quy định đặt sân (`booking`):** Thời gian giữ mã QR (mặc định 10 phút), tỷ lệ đặt cọc mặc định (50%), thời hạn cho phép khách tự hủy đơn, bật/tắt tự động tạo phiếu vệ sinh sau trận.
+  3. **Thanh toán (`payment`):** Thông tin ngân hàng thụ hưởng, số tài khoản, chủ tài khoản, tiền tố chuyển khoản (`SBHC`), bật/tắt thanh toán QR & Tiền mặt *(lưu ý: cổng sinh QR SePay tại `apps/payments/views.py` hiện đọc trực tiếp `BANK_CODE`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`, `SEPAY_API_KEY` từ biến môi trường `.env` phía Backend)*.
+  4. **Bảo mật & Hệ thống (`security`):** Bật/tắt **Chế độ bảo trì (`maintenance_mode`)** kèm nội dung thông báo tùy chỉnh, thời hạn OTP (10 phút), cooldown OTP (45 giây) và số ngày lưu trữ nhật ký Audit Logs (mặc định 90 ngày).
+- Hỗ trợ nút **Khôi phục cấu hình mặc định** (`POST /api/system/settings/reset/`).
+
+---
+
+### 4.15 Nhật ký hoạt động hệ thống (Audit Logs - `/admin/logs`)
+- Dành riêng cho `admin` và `field_owner` (`AuditLogs.jsx`), hiển thị toàn bộ thao tác thay đổi dữ liệu (`POST/PUT/PATCH/DELETE`) do `AuditLogMiddleware` ghi nhận tự động:
+  - Thẻ thống kê tổng quan, thanh tìm kiếm và bộ lọc theo phân hệ, hành động, trạng thái kết quả.
+  - Bảng chi tiết người thực hiện, vai trò, đối tượng tác động, nội dung thay đổi đã tiếng Việt hóa (tự động ẩn trường nhạy cảm như mật khẩu/token/OTP), địa chỉ IP và thời gian.
+  - Hỗ trợ phân trang, xuất file CSV và nút **Dọn dẹp nhật ký cũ** (>90 ngày) qua `POST /api/system/logs/cleanup/`.
 
 ---
 
@@ -512,31 +519,45 @@ Khu vực Quản trị được thiết kế riêng biệt theo tiêu chuẩn **
 
 | Component | Vị trí file | Mục đích sử dụng |
 |---|---|---|
-| `Navbar` | `frontend/src/components/Navbar/` | Thanh điều hướng đầu trang cho khách hàng |
-| `Footer` | `frontend/src/components/Footer/` | Chân trang chứa thông tin liên hệ và chứng nhận an toàn |
-| `AdminSidebar` | `frontend/src/components/AdminSidebar/` | Thanh menu điều hướng bên trái màn hình quản trị |
-| `FieldCard` | `frontend/src/components/FieldCard/` | Thẻ hiển thị thông tin sân bóng, giá tiền và nút đặt nhanh |
-| `FieldMap` | `frontend/src/components/FieldMap/` | Bản đồ Leaflet.js tương tác định vị sân bóng |
+| `Navbar` | `frontend/src/components/Navbar/` | Thanh điều hướng đầu trang cho khách hàng kèm chuông thông báo & Ví voucher |
+| `Footer` | `frontend/src/components/Footer/` | Chân trang chứa thông tin liên hệ, tra cứu đơn và hotline 24/7 |
+| `AdminSidebar` | `frontend/src/components/AdminSidebar/` | Thanh menu điều hướng bên trái màn hình quản trị (12 mục lọc theo RBAC) |
+| `AuthLayout` | `frontend/src/components/AuthLayout/` | Bố cục 2 cột cho trang Đăng nhập và Đăng ký |
+| `ConfirmModal` | `frontend/src/components/ConfirmModal/` | Hộp thoại xác nhận thao tác an toàn dùng chung |
+| `PageHero` | `frontend/src/components/PageHero/` | Banner tiêu đề đầu trang dùng chung cho các trang khách hàng |
+| `FieldCard` | `frontend/src/components/FieldCard/` | Thẻ hiển thị thông tin sân bóng, `min_price`, sao đánh giá và nút đặt nhanh |
+| `FieldMap` | `frontend/src/components/FieldMap/` | Bản đồ Google Maps Embed & Leaflet/CARTO tương tác định vị sân bóng |
 | `BookingForm` | `frontend/src/components/BookingForm/` | Biểu mẫu nhập thông tin người đặt và chọn dịch vụ |
 | `Toast` | `frontend/src/components/Toast/` | Thông báo nổi góc màn hình (Thành công, Thất bại, Cảnh báo) |
-| `ProtectedRoute`| `frontend/src/components/ProtectedRoute/` | Bảo vệ các route yêu cầu đăng nhập và kiểm tra phân quyền RBAC |
-| `AdminScheduleOverview` | `frontend/src/components/AdminScheduleOverview/` | Widget lịch tóm tắt nhanh cho lễ tân tại quầy |
+| `ProtectedRoute` | `frontend/src/components/ProtectedRoute/` | Bảo vệ các route yêu cầu đăng nhập và kiểm tra phân quyền RBAC |
+| `AdminScheduleOverview` | `frontend/src/components/AdminScheduleOverview/` | Widget lịch tóm tắt nhanh tích hợp trong trang quản lý đặt sân (`bookings.jsx`) |
 | `LostFoundPanel` | `frontend/src/pages/admin/bookings/` | Khung quản lý đồ thất lạc của cầu thủ |
-| `BookingModals` | `frontend/src/pages/admin/bookings/` | Hộp thoại chi tiết đơn đặt sân, check-in và hủy ca |
+| `CleaningStatsPanel` | `frontend/src/pages/admin/cleaning/` | Bảng thống kê hiệu suất vệ sinh sân bãi và xuất CSV |
+| `MaintenanceStatsPanel` | `frontend/src/pages/admin/maintenance/` | Bảng thống kê sự cố, chi phí bảo trì và xuất CSV |
+| `SystemSettings` & `AuditLogs` | `frontend/src/pages/admin/system/` | Màn hình cài đặt hệ thống động 4 nhóm và tra cứu nhật ký kiểm toán |
 
 ---
 
 ## 6. TƯƠNG TÁC THỜI GIAN THỰC & VI HÀNH ĐỘNG (INTERACTIONS & REALTIME)
 
 1. **Cơ chế Cross-tab Event Synchronization (`realtimeSync.js`):**
-   - Ứng dụng tích hợp công nghệ HTML5 `StorageEvent` và `CustomEvent` nội bộ. Khi một nhân viên lễ tân check-in hoặc khách đặt cọc thành công trên một tab, tất cả các tab khác đang mở (cả màn hình Admin và màn hình Khách) tự động cập nhật ngay lập tức mà không cần bấm F5.
-2. **Xác nhận thanh toán tự động qua Webhook SePay Napas:**
-   - Khi khách hàng quét mã VietQR bằng ứng dụng ngân hàng, tiền về tài khoản cụm sân trong vòng 1-3 giây.
-   - Hệ thống SePay phát tín hiệu Webhook về Backend Django. Backend cập nhật trạng thái đơn sang `confirmed` (Đã cọc) và bắn sự kiện thời gian thực đến trình duyệt của khách hàng, màn hình tự động chuyển sang trang xác nhận thành công.
+   - Ứng dụng tích hợp HTML5 `StorageEvent` (`football_booking_sync_event`) và `CustomEvent` (`football_sync`) nội bộ. Khi một nhân viên lễ tân check-in hoặc khách đặt sân thành công trên một tab, các tab khác đang mở trên cùng trình duyệt tự động đồng bộ lại dữ liệu mà không cần bấm F5.
+2. **Xác nhận thanh toán tự động qua Webhook SePay & Smart Polling:**
+   - Khi khách hàng quét mã VietQR (`qr.sepay.vn`) bằng ứng dụng ngân hàng, SePay gửi HTTP POST Webhook về Backend Django (`/api/payments/webhook/sepay/`).
+   - Backend cập nhật trạng thái đơn sang `Confirmed`, khóa timeslot và cộng điểm Loyalty; phía Frontend tự động kiểm tra trạng thái qua **Smart Polling mỗi 2 giây** (`checkPaymentStatus`) và lập tức chuyển sang màn hình vé điện tử `/booking/success`.
 3. **Hiệu ứng vi tương tác (Micro-interactions):**
    - Nút bấm khi di chuột vào (Hover) nâng nhẹ độ cao (`transform: translateY(-2px)`), tăng bóng đổ xanh ngọc.
    - Bảng khung giờ khi được chọn có hiệu ứng chuyển đổi mượt mà (`transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1)`).
    - Huy hiệu trạng thái có chấm tròn phát sáng nhấp nháy (Pulse effect) biểu thị các ca đang diễn ra trực tiếp trên sân cỏ.
+
+---
+
+## 7. ỨNG DỤNG DI ĐỘNG QUẢN TRỊ & VẬN HÀNH (MOBILE OPERATIONS CONSOLE)
+
+Bên cạnh giao diện Web, dự án phát triển riêng ứng dụng di động **`mobile/`** (React Native `0.88.1`, Expo SDK `~58.0.26`, React Navigation v7) dành riêng cho **8 vai trò Quản trị & Nhân viên vận hành nội bộ** (chặn đăng nhập tài khoản `customer`):
+- **Điều hướng thích ứng theo vai trò (`AppNavigator.js` & `rbac.js`):** Tự động thay đổi bố cục Bottom Tabs (`AdminBottomNav` / `StaffBottomTabBar`) cho từng nhóm chức năng (`admin`/`field_owner`/`field_manager`, `receptionist`/`cashier`, `service_staff`, `cleaner`, `maintenance`).
+- **17 màn hình chuyên trách:** Bao phủ toàn bộ luồng vận hành từ `AdminDashboardScreen`, `StaffBookingsScreen` (kèm modal check-in thủ công theo mã `#BK...`/SĐT), `BookingDetailScreen`, `AdminFieldsScreen`, `AdminTimeslotsScreen`, `AdminServicesScreen`, `AdminVouchersScreen`, `AdminRevenueScreen`, `AdminTournamentsScreen`, `AdminUsersScreen`, `CleaningScreen`, `MaintenanceScreen`, `StaffOperationsScreen`, `SystemSettingsScreen`, `AuditLogsScreen` đến `ProfileScreen` và `LoginScreen`.
+- **Đồng bộ tối ưu pin & hiệu năng:** Sử dụng `useFocusPolling.js` (chỉ làm mới dữ liệu khi màn hình đang mở và ứng dụng ở foreground) kết hợp bộ nhớ đệm RAM `apiCache.js` (TTL 30 giây). Chi tiết xem tại [mobile/README.md](mobile/README.md).
 
 ---
 *Tài liệu được trích xuất và tổng hợp hoàn chỉnh từ mã nguồn đề tài Xây dựng hệ thống quản lý sân bóng đá nhân tạo Hải Châu, Đà Nẵng.*
